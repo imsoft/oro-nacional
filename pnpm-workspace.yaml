@@ -4,3 +4,9 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
+# Versiones corregidas de dependencias internas con avisos de seguridad
+overrides:
+  engine.io: ^6.6.13
+  'ws@>=8.0.0 <8.23.0': ^8.23.0
+  fast-uri: ^3.1.9
+  uuid@<11.1.1: ^11.1.1
