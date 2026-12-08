@@ -1,19 +1,24 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useCartStore } from "@/stores/cart-store";
+import {
+  selectCustomPairs,
+  selectPackagePairs,
+  useBroquelCartStore,
+} from "@/stores/broquel-cart-store";
 
 /**
- * Número de piezas en el carrito, en 0 hasta que el store se rehidrata desde
+ * Pares en el carrito (paquetes listos + pedido personalizado), como el
+ * contador del diseño. Vale 0 hasta que el store se rehidrata desde
  * localStorage: así el HTML del servidor y el primer render del cliente
  * coinciden.
  */
 export function useCartCount(): number {
   const hydrated = useSyncExternalStore(
-    (onChange) => useCartStore.persist.onFinishHydration(onChange),
-    () => useCartStore.persist.hasHydrated(),
+    (onChange) => useBroquelCartStore.persist.onFinishHydration(onChange),
+    () => useBroquelCartStore.persist.hasHydrated(),
     () => false
   );
-  const count = useCartStore((state) => state.getItemCount());
+  const count = useBroquelCartStore((s) => selectCustomPairs(s) + selectPackagePairs(s));
   return hydrated ? count : 0;
 }

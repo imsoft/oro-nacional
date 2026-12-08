@@ -31,7 +31,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Base: tipografías, CSS del diseño, barra de avisos, encabezado (con menú de admin solo para admins), encabezado fijo y pie | hecho |
-| 1 | Catálogo por familias, oreja a escala, modelos próximos, paquetes, descuentos, carrito lateral y pedido por WhatsApp | 1a (datos) hecho; falta la interfaz |
+| 1 | Catálogo por familias, oreja a escala, modelos próximos, paquetes, descuentos, carrito lateral y pedido por WhatsApp | hecho (1a datos, 1b interfaz) |
 | 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | pendiente |
 | 3 | Inicio, Nosotros, Blog, Contacto y Legal | pendiente |
 | 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | pendiente |
@@ -51,6 +51,16 @@ Migración `supabase/migrations/060_broquel_catalog.sql` (la corre una persona e
 - **Siembra:** 105 modelos del diseño (100 disponibles, 3 próximos, 2 ocultos: BB-3 y BRR-4), todos con costos; 24 familias. Los nombres de las 18 subcategorías existentes no se cambian.
 - **Archivos en `public/rediseno/`:** foto de la oreja (`catalogo/oreja.jpg`), fotos de tarjeta y de zoom de los 105 modelos (`modelos/<CLAVE>.jpg` y `modelos/<CLAVE>-zoom.jpg`), recortes para la oreja de los 7 modelos con visor de foto (`oreja/<CLAVE>.png`), cajas de paquetes (`paquetes/<pares>.jpg`) y PDFs (`pdf/paquete-{15,20,30,60,90}.pdf`, `pdf/catalogo-digital-2026.pdf`, `pdf/proximos-modelos-2026.pdf`). La siembra apunta `photo_path`, `photo_full_path`, `face_photo_path` y la foto de cada paquete a estos archivos.
 - **Fotos:** están todas las del catálogo. Una nueva corrida de la 060 completa las fotos que sigan vacías sin tocar lo demás.
+
+## Etapa 1b: página del catálogo
+
+`/catalog` (`src/app/[locale]/(catalog)/catalog/page.tsx`) lee `getBroquelCatalog()` en el servidor (se regenera cada 60 s) y pinta `BroquelCatalogView` (`src/components/broquel-catalog/`). Estilos del diseño en `src/styles/on-catalog.css` bajo `.on-cat`; textos en `messages/*.json`, espacio `bcat`.
+
+- **Carrito:** `src/stores/broquel-cart-store.ts` (zustand, clave `on-broquel-cart`) guarda solo cantidades: pares por modelo, tamaño del paquete personalizado y paquetes listos. Los precios vienen del servidor. `src/lib/broquel-catalog/cart.ts` arma el resumen (descuento `dApl`/`dCard` del diseño, totales y mensaje de WhatsApp) y sirve también para el cobro de la etapa 2.
+- **Encabezado:** en `/catalog` el botón «Carrito» abre el panel lateral; en las demás páginas lleva a `/catalog?carrito=1`. El contador cuenta pares. `?tab=proximos` abre la pestaña de próximos.
+- **«Avísame»:** `/api/catalog/avisame` guarda nombre y WhatsApp en `catalog_leads` (migración `061_catalog_leads.sql`, la corre una persona). Si repiten el teléfono se actualiza el mismo registro.
+- **Ajustes al diseño:** la barra «Tu paquete» se pega debajo del encabezado fijo (en el diseño quedaba tapada) y en móvil es compacta; la pestaña «Ver mi carrito» va abajo a la derecha en móvil para no tapar las tarjetas.
+- **Pendiente para la etapa 2:** «Finalizar compra» todavía lleva al checkout anterior; los PDF (catálogo digital, próximos y paquetes) abren los archivos fijos del diseño y aún no se generan con los modelos del día; las opciones de paquete del panel llegan en la etapa 4.
 
 ## Pendiente del cliente
 

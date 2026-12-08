@@ -1676,7 +1676,7 @@
       "contact": "Contacto"
     },
     "cart": "Carrito",
-    "cartWithCount": "Carrito, {count, plural, =0 {vacío} one {# pieza} other {# piezas}}",
+    "cartWithCount": "Carrito, {count, plural, =0 {vacío} one {# par} other {# pares}}",
     "locale": {
       "button": "País, idioma y moneda: {country}, {language}",
       "language": "Idioma",
@@ -1721,6 +1721,190 @@
       "terms": "Aviso legal y términos de uso",
       "cookies": "Política de cookies",
       "copyright": "© {year} Oro Nacional. Todos los derechos reservados."
+    }
+  },
+  "bcat": {
+    "aria": "Catálogo",
+    "meta": {
+      "title": "Catálogo de broqueles de oro 10K por mayoreo | Oro Nacional Guadalajara",
+      "description": "Más de 100 modelos de broqueles de oro 10K: bolas, biseles, arracadas, figuras y más. Paquetes listos con caja y descuento desde 10 pares. Envíos a todo México."
+    },
+    "hero": {
+      "kicker": "BROQUEL",
+      "title": "Catálogo"
+    },
+    "tabs": {
+      "aria": "Tipo de modelos",
+      "available": "Disponibles",
+      "upcoming": "Próximos modelos"
+    },
+    "pdf": {
+      "digital": "Ver catálogo digital (PDF) · {count} modelos",
+      "upcoming": "Ver nuevos modelos (PDF) · {count, plural, one {# modelo} other {# modelos}}"
+    },
+    "packages": {
+      "aria": "Paquetes",
+      "eyebrow": "Paquetes listos",
+      "title": "Elige tu paquete",
+      "boxTitle": "Todos incluyen caja",
+      "boxText": "Cada paquete está formado según el análisis de los <strong>modelos más vendidos del mercado</strong>. Elige uno y ajusta tus pares abajo, o arma un pedido libre.",
+      "alt": "Caja con el paquete de {pairs} pares de broqueles",
+      "openPhoto": "Ver foto en grande: {alt}",
+      "zoomCaption": "Paquete de {pairs} pares · desde {price} · {models} modelos · incluye caja",
+      "from": "Desde {price}",
+      "perPair": "≈ {price} por par",
+      "meta": "{models} modelos · {pairs} pares",
+      "add": "Agregar al pedido",
+      "inCart": "✓ En tu pedido · {count, plural, one {# paquete} other {# paquetes}}",
+      "basic": "Básico",
+      "pdf": "Ver PDF · {option}"
+    },
+    "bar": {
+      "aria": "Tu paquete",
+      "step1": "Paquete personalizado · 1 · Elige el tamaño",
+      "step2": "2 · Selecciona tus pares",
+      "packOf": "Paquete de {n}",
+      "free": "Pedido libre",
+      "fromOne": "Desde 1 pieza",
+      "ofPack": "de {n} pares",
+      "progress": "Pares seleccionados",
+      "over": "Te pasas por {n} pares: quita algunos o elige un paquete mayor.",
+      "complete": "¡Paquete completo! Ya tienes el {d}% de descuento.",
+      "missing": "{n, plural, one {Falta # par} other {Faltan # pares}} para completar tu paquete.",
+      "from10": "Desde 10 pares ya tienes descuento.",
+      "current": "Llevas {d}% de descuento por pares.",
+      "viewCart": "Ver mi carrito · {count} pares"
+    },
+    "filters": {
+      "all": "Todos",
+      "search": "Buscar por código o nombre",
+      "searchAria": "Buscar",
+      "more": "Más filtros",
+      "none": "Sin resultados",
+      "of": "de {n}",
+      "families": "Rubros",
+      "design": "Diseño",
+      "price": "Rango de precio · por par",
+      "min": "Precio mínimo",
+      "max": "Precio máximo",
+      "notePack": "Con el descuento de tu paquete de {pack}: {d}%",
+      "noteCurrent": "Con tu descuento actual: {d}%",
+      "noteNone": "Precio sin descuento (elige un paquete o suma pares para ver el precio con descuento)",
+      "measures": "Medidas",
+      "onlyMeasures": "Solo con medidas",
+      "clear": "Limpiar filtros",
+      "howto": "<strong>Cómo ver las medidas:</strong> toca un modelo para verlo en la oreja. Las medidas con número (#) son una escala estimada, tomando cada número como milímetros; las demás son aproximadas, con una oreja artificial de 6 cm de alto."
+    },
+    "tags": {
+      "heart": "Corazón",
+      "beads": "Con bolitas",
+      "diamond": "Diamantado",
+      "stone": "Con piedra",
+      "pearl": "Perla",
+      "3d": "3D",
+      "florentine": "Florentino",
+      "enamel": "Esmaltado",
+      "mini": "Mini"
+    },
+    "upcoming": {
+      "note": "<strong>Colección de invierno · Primera etapa.</strong> Modelos nuevos 2026 que aún no están a la venta. Precios y fecha de lanzamiento se confirman al salir."
+    },
+    "avisame": {
+      "eyebrow": "Avísame",
+      "title": "Entérate cuando lleguen los nuevos modelos",
+      "text": "Déjanos tu nombre y tu teléfono y te enviamos la información en cuanto lleguen los nuevos modelos.",
+      "name": "Nombre",
+      "namePh": "Tu nombre o el de tu negocio",
+      "phone": "Teléfono (WhatsApp)",
+      "submit": "Quiero que me avisen",
+      "sending": "Enviando…",
+      "privacy": "Usaremos tus datos solo para enviarte información de los nuevos modelos.",
+      "errName": "Escribe tu nombre.",
+      "errPhone": "Escribe un teléfono de 10 dígitos.",
+      "errSend": "No pudimos guardar tus datos. Intenta de nuevo o escríbenos por WhatsApp.",
+      "okTitle": "¡Listo, {name}!",
+      "okText": "Te avisaremos al {phone} en cuanto lleguen los nuevos modelos."
+    },
+    "section": {
+      "models": "{count, plural, one {# modelo} other {# modelos}}",
+      "pairs": "{count, plural, one {# par} other {# pares}}",
+      "showEar": "Ver oreja",
+      "hideEar": "Ocultar oreja"
+    },
+    "ear": {
+      "aria": "Oreja con la medida del modelo seleccionado",
+      "title": "En la oreja",
+      "photoAlt": "Oreja artificial de silicón sobre fondo negro para comparar medidas",
+      "approx": "aprox."
+    },
+    "card": {
+      "zoom": "Ampliar foto: {name}",
+      "soon": "Próximamente",
+      "priceTbd": "Precio por confirmar",
+      "minus": "Quitar un par",
+      "plus": "Agregar un par",
+      "pairs": "Cantidad de pares"
+    },
+    "empty": {
+      "title": "Sin resultados",
+      "text": "Ningún modelo coincide con esos filtros."
+    },
+    "steps": {
+      "eyebrow": "Paso a paso",
+      "title": "Cómo comprar",
+      "1": {
+        "title": "Elige tu paquete",
+        "text": "Agrega un paquete listo (todos incluyen caja) o arma uno personalizado: pedido libre desde 1 pieza, o el tamaño de paquete que prefieras."
+      },
+      "2": {
+        "title": "Selecciona tus pares",
+        "text": "Suma pares de cualquier modelo con + y − hasta completar tu paquete."
+      },
+      "3": {
+        "title": "Envía tu pedido",
+        "text": "Revisa tu resumen y envíalo. El envío se calcula al finalizar y se suma al total."
+      }
+    },
+    "cart": {
+      "tab": "Ver mi carrito",
+      "title": "Mi carrito",
+      "close": "Cerrar",
+      "empty": "Tu carrito está vacío. Agrega un paquete o usa + en cualquier modelo.",
+      "packages": "Paquetes",
+      "custom": "Pedido personalizado",
+      "withBox": "Incluye caja",
+      "remove": "Quitar",
+      "pair": "par",
+      "pairs": "pares",
+      "packageName": "Paquete de {pairs} pares",
+      "option": "Opción {n}",
+      "lessPackage": "Quitar un paquete",
+      "morePackage": "Agregar un paquete",
+      "freeOrder": "Pedido libre",
+      "customPack": "Personalizado · paquete de {pack}",
+      "noDiscount": "Sin descuento",
+      "packagesRow": "Paquetes (con caja)",
+      "discount": "Descuento del personalizado",
+      "total": "Total",
+      "note": "Precios en pesos mexicanos (MXN), antes de envío. En el pedido personalizado el precio final varía según los modelos y se confirma al finalizar.",
+      "checkout": "Finalizar compra",
+      "keep": "Seguir comprando",
+      "whatsapp": "Enviar mi pedido por WhatsApp"
+    },
+    "wa": {
+      "greeting": "Hola, quiero hacer un pedido:",
+      "withBox": "con caja",
+      "customPack": "Paquete personalizado de {pack} pares:",
+      "freeOrder": "Pedido libre:",
+      "customPairs": "Pares personalizados"
+    },
+    "zoom": {
+      "aria": "Foto ampliada",
+      "in": "Acercar",
+      "out": "Alejar",
+      "close": "Cerrar",
+      "closeAria": "Cerrar foto",
+      "hint": "Toca la foto para acercar · pellizca o usa la rueda para ajustar · arrastra para mover"
     }
   }
 }

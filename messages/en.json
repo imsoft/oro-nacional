@@ -1684,7 +1684,7 @@
       "contact": "Contact"
     },
     "cart": "Cart",
-    "cartWithCount": "Cart, {count, plural, =0 {empty} one {# piece} other {# pieces}}",
+    "cartWithCount": "Cart, {count, plural, =0 {empty} one {# pair} other {# pairs}}",
     "locale": {
       "button": "Country, language and currency: {country}, {language}",
       "language": "Language",
@@ -1729,6 +1729,190 @@
       "terms": "Legal notice and terms of use",
       "cookies": "Cookie policy",
       "copyright": "© {year} Oro Nacional. All rights reserved."
+    }
+  },
+  "bcat": {
+    "aria": "Catalog",
+    "meta": {
+      "title": "10K Gold Stud Earrings Wholesale Catalog | Oro Nacional Guadalajara",
+      "description": "Over 100 models of 10K gold stud earrings: balls, bezels, hoops, figures and more. Ready packages with box and discounts from 10 pairs. Shipping across Mexico."
+    },
+    "hero": {
+      "kicker": "STUDS",
+      "title": "Catalog"
+    },
+    "tabs": {
+      "aria": "Model type",
+      "available": "Available",
+      "upcoming": "Upcoming models"
+    },
+    "pdf": {
+      "digital": "View digital catalog (PDF) · {count} models",
+      "upcoming": "View new models (PDF) · {count, plural, one {# model} other {# models}}"
+    },
+    "packages": {
+      "aria": "Packages",
+      "eyebrow": "Ready packages",
+      "title": "Choose your package",
+      "boxTitle": "All include a box",
+      "boxText": "Each package is built from an analysis of the <strong>best-selling models on the market</strong>. Pick one and adjust your pairs below, or build a free order.",
+      "alt": "Box with the {pairs}-pair stud earring package",
+      "openPhoto": "View larger photo: {alt}",
+      "zoomCaption": "{pairs}-pair package · from {price} · {models} models · box included",
+      "from": "From {price}",
+      "perPair": "≈ {price} per pair",
+      "meta": "{models} models · {pairs} pairs",
+      "add": "Add to order",
+      "inCart": "✓ In your order · {count, plural, one {# package} other {# packages}}",
+      "basic": "Basic",
+      "pdf": "View PDF · {option}"
+    },
+    "bar": {
+      "aria": "Your package",
+      "step1": "Custom package · 1 · Choose the size",
+      "step2": "2 · Pick your pairs",
+      "packOf": "Package of {n}",
+      "free": "Free order",
+      "fromOne": "From 1 piece",
+      "ofPack": "of {n} pairs",
+      "progress": "Selected pairs",
+      "over": "You are {n} pairs over: remove some or choose a bigger package.",
+      "complete": "Package complete! You now get {d}% off.",
+      "missing": "{n, plural, one {# pair} other {# pairs}} left to complete your package.",
+      "from10": "Discounts start at 10 pairs.",
+      "current": "You have {d}% off for pairs.",
+      "viewCart": "View my cart · {count} pairs"
+    },
+    "filters": {
+      "all": "All",
+      "search": "Search by code or name",
+      "searchAria": "Search",
+      "more": "More filters",
+      "none": "No results",
+      "of": "of {n}",
+      "families": "Families",
+      "design": "Design",
+      "price": "Price range · per pair",
+      "min": "Minimum price",
+      "max": "Maximum price",
+      "notePack": "With your package of {pack} discount: {d}%",
+      "noteCurrent": "With your current discount: {d}%",
+      "noteNone": "Price without discount (choose a package or add pairs to see the discounted price)",
+      "measures": "Sizes",
+      "onlyMeasures": "Only with sizes",
+      "clear": "Clear filters",
+      "howto": "<strong>How to see sizes:</strong> tap a model to see it on the ear. Numbered sizes (#) are an estimated scale, taking each number as millimeters; the rest are approximate, on a 6 cm tall artificial ear."
+    },
+    "tags": {
+      "heart": "Heart",
+      "beads": "With beads",
+      "diamond": "Diamond-cut",
+      "stone": "With stone",
+      "pearl": "Pearl",
+      "3d": "3D",
+      "florentine": "Florentine",
+      "enamel": "Enameled",
+      "mini": "Mini"
+    },
+    "upcoming": {
+      "note": "<strong>Winter collection · First stage.</strong> New 2026 models not yet on sale. Prices and launch date are confirmed at release."
+    },
+    "avisame": {
+      "eyebrow": "Notify me",
+      "title": "Find out when the new models arrive",
+      "text": "Leave your name and phone and we will send you the details as soon as the new models arrive.",
+      "name": "Name",
+      "namePh": "Your name or your business name",
+      "phone": "Phone (WhatsApp)",
+      "submit": "Notify me",
+      "sending": "Sending…",
+      "privacy": "We will only use your details to send you information about the new models.",
+      "errName": "Enter your name.",
+      "errPhone": "Enter a 10-digit phone number.",
+      "errSend": "We could not save your details. Try again or message us on WhatsApp.",
+      "okTitle": "Done, {name}!",
+      "okText": "We will let you know at {phone} as soon as the new models arrive."
+    },
+    "section": {
+      "models": "{count, plural, one {# model} other {# models}}",
+      "pairs": "{count, plural, one {# pair} other {# pairs}}",
+      "showEar": "Show ear",
+      "hideEar": "Hide ear"
+    },
+    "ear": {
+      "aria": "Ear showing the size of the selected model",
+      "title": "On the ear",
+      "photoAlt": "Silicone artificial ear on a black background to compare sizes",
+      "approx": "approx."
+    },
+    "card": {
+      "zoom": "Enlarge photo: {name}",
+      "soon": "Coming soon",
+      "priceTbd": "Price to be confirmed",
+      "minus": "Remove one pair",
+      "plus": "Add one pair",
+      "pairs": "Number of pairs"
+    },
+    "empty": {
+      "title": "No results",
+      "text": "No model matches those filters."
+    },
+    "steps": {
+      "eyebrow": "Step by step",
+      "title": "How to buy",
+      "1": {
+        "title": "Choose your package",
+        "text": "Add a ready package (all include a box) or build a custom one: a free order from 1 piece, or the package size you prefer."
+      },
+      "2": {
+        "title": "Pick your pairs",
+        "text": "Add pairs of any model with + and − until your package is complete."
+      },
+      "3": {
+        "title": "Send your order",
+        "text": "Review your summary and send it. Shipping is calculated at checkout and added to the total."
+      }
+    },
+    "cart": {
+      "tab": "View my cart",
+      "title": "My cart",
+      "close": "Close",
+      "empty": "Your cart is empty. Add a package or use + on any model.",
+      "packages": "Packages",
+      "custom": "Custom order",
+      "withBox": "Includes box",
+      "remove": "Remove",
+      "pair": "pair",
+      "pairs": "pairs",
+      "packageName": "Package of {pairs} pairs",
+      "option": "Option {n}",
+      "lessPackage": "Remove one package",
+      "morePackage": "Add one package",
+      "freeOrder": "Free order",
+      "customPack": "Custom · package of {pack}",
+      "noDiscount": "No discount",
+      "packagesRow": "Packages (with box)",
+      "discount": "Custom order discount",
+      "total": "Total",
+      "note": "Prices in Mexican pesos (MXN), before shipping. For custom orders the final price depends on the models and is confirmed at checkout.",
+      "checkout": "Checkout",
+      "keep": "Keep shopping",
+      "whatsapp": "Send my order by WhatsApp"
+    },
+    "wa": {
+      "greeting": "Hi, I would like to place an order:",
+      "withBox": "with box",
+      "customPack": "Custom package of {pack} pairs:",
+      "freeOrder": "Free order:",
+      "customPairs": "Custom pairs"
+    },
+    "zoom": {
+      "aria": "Enlarged photo",
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "close": "Close",
+      "closeAria": "Close photo",
+      "hint": "Tap the photo to zoom in · pinch or use the wheel to adjust · drag to move"
     }
   }
 }

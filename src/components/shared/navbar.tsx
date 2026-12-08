@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
 import { useCartCount } from "@/hooks/use-cart-count";
+import { useBroquelCartStore } from "@/stores/broquel-cart-store";
 import {
   CartIcon,
   SiteNavLinks,
@@ -48,8 +49,12 @@ const Navbar = () => {
   };
 
   const cartLabel = t("cartWithCount", { count: cartCount });
+  // En el catálogo el carrito es el panel lateral; en las demás páginas
+  // «Carrito» lleva al catálogo con el panel abierto.
+  const onCatalog = pathname === "/catalog";
+  const toggleCart = useBroquelCartStore((s) => s.toggleOpen);
   // En el diseño la barra fija no repite «Carrito» dentro del catálogo
-  const stickyCart = !pathname.startsWith("/catalog");
+  const stickyCart = !onCatalog;
 
   return (
     <>
@@ -68,13 +73,29 @@ const Navbar = () => {
           <SiteNavLinks label={t("mainNav")} />
           <div className="hdr-actions">
             <SiteLocaleMenu />
-            <Link href="/cart" aria-label={cartLabel} className="cartl cartb">
-              <CartIcon />
-              {t("cart")}
-              {cartCount > 0 && (
-                <span className="cbadge" aria-hidden="true">{cartCount}</span>
-              )}
-            </Link>
+            {onCatalog ? (
+              <button
+                type="button"
+                aria-label={cartLabel}
+                aria-controls="carrito"
+                className="hbtn cartb"
+                onClick={toggleCart}
+              >
+                <CartIcon />
+                <span>{t("cart")}</span>
+                {cartCount > 0 && (
+                  <span className="cbadge" aria-hidden="true">{cartCount}</span>
+                )}
+              </button>
+            ) : (
+              <Link href="/catalog?carrito=1" aria-label={cartLabel} className="cartl cartb">
+                <CartIcon />
+                {t("cart")}
+                {cartCount > 0 && (
+                  <span className="cbadge" aria-hidden="true">{cartCount}</span>
+                )}
+              </Link>
+            )}
             <SiteAccountMenu />
           </div>
         </header>
@@ -95,7 +116,7 @@ const Navbar = () => {
           </Link>
           <SiteNavLinks label={t("stickyNav")} />
           {stickyCart && (
-            <Link href="/cart" aria-label={cartLabel} className="stk-cart">
+            <Link href="/catalog?carrito=1" aria-label={cartLabel} className="stk-cart">
               {t("cart")}
               {cartCount > 0 && (
                 <span className="cbadge" aria-hidden="true">{cartCount}</span>
