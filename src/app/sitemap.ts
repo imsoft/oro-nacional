@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/blog',
     // /rings, /necklaces, /earrings y /bracelets salen del sitemap: el catálogo
     // del rediseño es de broqueles y esas categorías no tienen productos activos.
-    // Sus redirecciones al catálogo quedan para la etapa 5.
+    // Redirigen al catálogo (next.config.ts).
     '/shipping',
     '/care',
     '/faq',

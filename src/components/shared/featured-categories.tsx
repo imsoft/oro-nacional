@@ -9,13 +9,6 @@ import { getFeaturedCategories } from "@/lib/supabase/products";
 import type { FeaturedCategory } from "@/types/product";
 import { PRODUCT_PLACEHOLDER_IMAGE } from "@/components/catalog/product-display";
 
-// Mapping from category slugs to routes
-const categoryRoutes: Record<string, string> = {
-  anillos: "/rings",
-  collares: "/necklaces",
-  aretes: "/earrings",
-  pulseras: "/bracelets",
-};
 
 const FeaturedCategories = () => {
   const t = useTranslations('featuredCategories');
@@ -61,7 +54,8 @@ const FeaturedCategories = () => {
 
         <div className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-6 sm:grid-cols-2 lg:mx-0 lg:max-w-none lg:grid-cols-4">
           {categories.map((category) => {
-            const href = categoryRoutes[category.slug] || `/catalog?category=${category.slug}`;
+            // Rediseño 2026: las categorías viejas redirigen al catálogo de broqueles
+            const href = "/catalog";
             // Extract the correct translation based on locale
             const categoryName = typeof category.name === 'object'
               ? (category.name as Record<string, string>)[locale] || (category.name as Record<string, string>)['es'] || ''

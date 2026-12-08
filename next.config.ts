@@ -17,6 +17,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
+  // Rediseño 2026: las categorías viejas se reemplazan por el catálogo de
+  // broqueles. Redirección permanente para conservar el posicionamiento.
+  async redirects() {
+    const old = ["rings", "necklaces", "earrings", "bracelets"];
+    return old.flatMap((c) => [
+      { source: `/${c}`, destination: "/catalog", permanent: true },
+      { source: `/en/${c}`, destination: "/en/catalog", permanent: true },
+    ]);
+  },
   images: {
     // Sin optimizador de Vercel: el plan Hobby agota su cuota de imágenes
     // optimizadas y responde 402, dejando el sitio sin imágenes. Se sirven

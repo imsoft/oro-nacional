@@ -35,7 +35,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 | 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | pendiente |
 | 3 | Inicio, Nosotros, Blog, Contacto y Legal | pendiente |
 | 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | pendiente |
-| 5 | Inglés, pruebas en escritorio y móvil, SEO, redirecciones de categorías viejas y publicación | pendiente |
+| 5 | Inglés, pruebas en escritorio y móvil, SEO y publicación (las redirecciones de categorías viejas ya se hicieron en la etapa 1b) | pendiente |
 
 Se trabaja en la rama `rediseno`; Vercel genera una URL de vista previa para el cliente. Se une a `main` al terminar.
 
