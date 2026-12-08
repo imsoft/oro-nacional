@@ -30,38 +30,6 @@
     "ctaSecondary": "Learn more",
     "imageAlt": "Elegant gold jewelry from Jalisco - Bracelets, chains and earrings from Oro Nacional"
   },
-  "featuredCategories": {
-    "title": "Gold Jewelry Categories",
-    "subtitle": "Find gold rings, necklaces, earrings and bracelets for every special occasion",
-    "imageAlt": "{name} - Fine jewelry in Guadalajara"
-  },
-  "benefits": {
-    "title": "Why Shop Jewelry at Oro Nacional?",
-    "subtitle": "Your trusted jeweler in Guadalajara with guarantee, secure shipping and artisan tradition",
-    "certified": {
-      "title": "Certified Gold",
-      "description": "10k gold jewelry with guaranteed authenticity certificate"
-    },
-    "shipping": {
-      "title": "Secure National Shipping",
-      "description": "Insured shipping throughout Mexico with real-time tracking"
-    },
-    "tradition": {
-      "title": "Jalisco Tradition",
-      "description": "Over 30 years of artisan experience in fine jewelry from Guadalajara"
-    },
-    "financing": {
-      "title": "Flexible Payments",
-      "description": "Installments with interest on participating credit cards"
-    }
-  },
-  "cta": {
-    "title": "Custom Gold Jewelry - Unique Designs in Guadalajara",
-    "description": "Looking for a unique engagement ring or a special piece? Our artisan master jewelers create personalized gold jewelry designed exclusively for you in Guadalajara, Jalisco.",
-    "primaryButton": "Request Custom Design",
-    "secondaryButton": "Contact Jeweler",
-    "imageAlt": "Artisan jewelry workshop in Guadalajara - Custom gold designs"
-  },
   "footer": {
     "tagline": "Elegance and Jalisco tradition since 1990",
     "shop": {
@@ -999,23 +967,6 @@
     "installmentsMinimum": "This term requires a minimum purchase of {min}.",
     "installmentsRequest": "Request installment link",
     "installmentsWhatsapp": "Hi, I would like to pay for {product} in {months} months with interest ({total})."
-  },
-  "featuredCollection": {
-    "title": "Our Gold Jewelry Collection",
-    "subtitle": "Explore all of our fine jewelry pieces crafted with Jalisco's artisan mastery",
-    "viewAll": "View the entire jewelry collection",
-    "loadMore": "Load more pieces",
-    "showing": "Showing {shown} of {total} pieces",
-    "empty": "No products are available at the moment.",
-    "defaultCategory": "Jewelry",
-    "defaultMaterial": "Gold"
-  },
-  "marketTicker": {
-    "loading": "Loading market information...",
-    "goldQuotation": "Gold Quotation",
-    "exchangeRate": "Exchange Rate",
-    "goldPerOunce": "Gold per ounce",
-    "goldInUSD": "Gold in USD"
   },
   "admin": {
     "title": "Admin Panel",

@@ -30,38 +30,6 @@
     "ctaSecondary": "Conocer más",
     "imageAlt": "Joyería elegante de oro en Jalisco - Esclavas, cadenas y broqueles de Oro Nacional"
   },
-  "featuredCategories": {
-    "title": "Categorías de Joyería en Oro",
-    "subtitle": "Encuentra anillos, collares, aretes y pulseras de oro para cada ocasión especial",
-    "imageAlt": "{name} - Joyería fina en Guadalajara"
-  },
-  "benefits": {
-    "title": "¿Por qué comprar joyería en Oro Nacional?",
-    "subtitle": "Tu joyería de confianza en Guadalajara con envíos seguros y tradición artesanal",
-    "certified": {
-      "title": "Oro Certificado",
-      "description": "Joyería de oro 10k con certificado de autenticidad garantizado"
-    },
-    "shipping": {
-      "title": "Envío Nacional Seguro",
-      "description": "Envío asegurado a toda la República Mexicana con rastreo en tiempo real"
-    },
-    "tradition": {
-      "title": "Tradición Jalisciense",
-      "description": "Más de 30 años de experiencia artesanal en joyería fina de Guadalajara"
-    },
-    "financing": {
-      "title": "Pagos Flexibles",
-      "description": "Pago a meses con intereses con tarjetas de crédito participantes"
-    }
-  },
-  "cta": {
-    "title": "Joyería Personalizada de Oro - Diseños Únicos en Guadalajara",
-    "description": "¿Buscas un anillo de compromiso único o una pieza especial? Nuestros maestros joyeros artesanales crean joyas de oro personalizadas diseñadas exclusivamente para ti en Guadalajara, Jalisco.",
-    "primaryButton": "Solicitar Diseño Personalizado",
-    "secondaryButton": "Contactar Joyería",
-    "imageAlt": "Taller de joyería artesanal en Guadalajara - Diseños personalizados de oro"
-  },
   "footer": {
     "tagline": "Elegancia y tradición jalisciense desde 1990",
     "shop": {
@@ -991,23 +959,6 @@
     "installmentsMinimum": "Este plazo requiere una compra mínima de {min}.",
     "installmentsRequest": "Pedir enlace a meses",
     "installmentsWhatsapp": "Hola, quiero pagar {product} a {months} meses con intereses ({total})."
-  },
-  "featuredCollection": {
-    "title": "Nuestra Colección de Joyería de Oro",
-    "subtitle": "Explora todas nuestras piezas de joyería fina elaboradas con maestría artesanal jalisciense",
-    "viewAll": "Ver toda la colección de joyería",
-    "loadMore": "Cargar más piezas",
-    "showing": "Mostrando {shown} de {total} piezas",
-    "empty": "No hay productos disponibles en este momento.",
-    "defaultCategory": "Joyería",
-    "defaultMaterial": "Oro"
-  },
-  "marketTicker": {
-    "loading": "Cargando información del mercado...",
-    "goldQuotation": "Cotización del Oro",
-    "exchangeRate": "Tasa de Cambio",
-    "goldPerOunce": "Oro por onza",
-    "goldInUSD": "Oro en USD"
   },
   "admin": {
     "title": "Panel de Administración",

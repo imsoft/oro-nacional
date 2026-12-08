@@ -33,7 +33,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 | 0 | Base: tipografías, CSS del diseño, barra de avisos, encabezado (con menú de admin solo para admins), encabezado fijo y pie | hecho |
 | 1 | Catálogo por familias, oreja a escala, modelos próximos, paquetes, descuentos, carrito lateral y pedido por WhatsApp | hecho (1a datos, 1b interfaz) |
 | 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | pendiente |
-| 3 | Inicio, Nosotros, Blog, Contacto y Legal | pendiente |
+| 3 | Inicio, Nosotros, Blog, Contacto y Legal | hecho |
 | 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | pendiente |
 | 5 | Inglés, pruebas en escritorio y móvil, SEO y publicación (las redirecciones de categorías viejas ya se hicieron en la etapa 1b) | pendiente |
 
