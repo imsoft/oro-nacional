@@ -42,3 +42,6 @@ next-env.d.ts
 
 # claude
 .claude/
+
+# Archivos de referencia del rediseño (no se publican)
+.design/
