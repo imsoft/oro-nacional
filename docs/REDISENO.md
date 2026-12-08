@@ -49,8 +49,8 @@ Migración `supabase/migrations/060_broquel_catalog.sql` (la corre una persona e
 - **RLS:** familias y modelos no ocultos se leen en público; solo el admin escribe. Los costos no son públicos: el precio lo calcula el servidor.
 - **Código:** `src/lib/broquel-catalog/`. `server.ts` (`getBroquelCatalog()`, solo servidor, con service role) devuelve familias con modelos y precio por par (`calculateBroquelBreakdown` con 1 pieza = 1 par y los parámetros actuales; `null` en próximos) y los paquetes. `discounts.ts` (escala `tierD`) y `packages.ts` (paquetes, precios de referencia y reescalado `ONP_RAT`) no tienen dependencias y sirven en cliente y servidor.
 - **Siembra:** 105 modelos del diseño (100 disponibles, 3 próximos, 2 ocultos: BB-3 y BRR-4), todos con costos; 24 familias. Los nombres de las 18 subcategorías existentes no se cambian.
-- **Archivos en `public/rediseno/`:** foto de la oreja (`catalogo/oreja.jpg`) y PDFs (`pdf/paquete-{15,20,30,60,90}.pdf`, `pdf/catalogo-digital-2026.pdf`, `pdf/proximos-modelos-2026.pdf`).
-- **Faltan del diseño:** las fotos de los 105 modelos (tarjeta y zoom), los 7 recortes para la oreja y las 5 fotos de paquetes no venían en la copia local (`photo_path` queda en `NULL`). Sus hashes están en `MODTXT`, `FACE` y `PK` de `Catalogo.dc.html`.
+- **Archivos en `public/rediseno/`:** foto de la oreja (`catalogo/oreja.jpg`), fotos de tarjeta de los 105 modelos (`modelos/<CLAVE>.jpg`), recortes para la oreja de los 7 modelos con visor de foto (`oreja/<CLAVE>.png`), cajas de paquetes (`paquetes/<pares>.jpg`) y PDFs (`pdf/paquete-{15,20,30,60,90}.pdf`, `pdf/catalogo-digital-2026.pdf`, `pdf/proximos-modelos-2026.pdf`). La siembra apunta `photo_path`, `face_photo_path` y la foto de cada paquete a estos archivos.
+- **Faltan del diseño:** las fotos grandes del zoom de los 105 modelos (cuarto campo de `MODTXT`) no se descargaron: `photo_full_path` queda en `NULL` y se usa la de la tarjeta. Una nueva corrida de la 060 completa las fotos que sigan vacías.
 
 ## Pendiente del cliente
 

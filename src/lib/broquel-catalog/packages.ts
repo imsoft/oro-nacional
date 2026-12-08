@@ -16,30 +16,30 @@ export interface BroquelPackageDefinition {
   contents: Record<string, number>;
 }
 
-// La foto de cada paquete (caja) no venía en la copia local del diseño: photo queda en null.
+// Fotos de las cajas en public/rediseno/paquetes; PDFs en public/rediseno/pdf.
 export const BROQUEL_PACKAGES: readonly BroquelPackageDefinition[] = [
   {
-    pairs: 15, basePrice: 4618.94, list: "Lista 5", discount: 15, models: 15, photo: null,
+    pairs: 15, basePrice: 4618.94, list: "Lista 5", discount: 15, models: 15, photo: "/rediseno/paquetes/15.jpg",
     pdf: "/rediseno/pdf/paquete-15.pdf", pdfFileName: "Paquete_15_pares_Oro_Nacional.pdf",
     contents: { "BB-2": 1, "BB-4": 1, "BB-5": 1, "BR-1": 1, "BR-2": 1, "BR-CO1": 1, "BR-CO2": 1, "BR-CO3": 1, "BR-CU4": 1, "BRR-1": 1, "BRR-2": 1, "BRR-3": 1, "BRR-4": 1, "BL-1": 1, "BT-CO1": 1 },
   },
   {
-    pairs: 20, basePrice: 5774.14, list: "Lista 4", discount: 22, models: 20, photo: null,
+    pairs: 20, basePrice: 5774.14, list: "Lista 4", discount: 22, models: 20, photo: "/rediseno/paquetes/20.jpg",
     pdf: "/rediseno/pdf/paquete-20.pdf", pdfFileName: "Paquete_20_pares_Oro_Nacional.pdf",
     contents: { "BB-2": 1, "BB-4": 1, "BR-F2": 1, "BR-CO1": 1, "BR-CO2": 1, "BR-CO3": 1, "BR-CO4": 1, "BR-CU4": 1, "BR-1": 1, "BR-2": 1, "BR-3": 1, "BR-4": 1, "BRR-1": 1, "BRR-2": 1, "BRR-3": 1, "BRR-4": 1, "BL-1": 1, "BL-2": 1, "BA-1": 1, "BT-CO1": 1 },
   },
   {
-    pairs: 30, basePrice: 7396.88, list: "Lista 3", discount: 26, models: 21, photo: null,
+    pairs: 30, basePrice: 7396.88, list: "Lista 3", discount: 26, models: 21, photo: "/rediseno/paquetes/30.jpg",
     pdf: "/rediseno/pdf/paquete-30.pdf", pdfFileName: "Paquete_30_pares_Oro_Nacional.pdf",
     contents: { "BB-1": 2, "BB-2": 2, "BR-F2": 1, "BR-CO1": 2, "BR-CO2": 1, "BR-CU4": 1, "BR-D3": 1, "BR-1": 2, "BR-2": 2, "BR-3": 1, "BR-B2": 1, "BR-B3": 1, "BRR-1": 2, "BRR-2": 2, "BRR-3": 2, "BRR-4": 2, "BAB-1": 1, "BH-1": 1, "BL-1": 1, "BA-1": 1, "BT-CO1": 1 },
   },
   {
-    pairs: 60, basePrice: 17401.07, list: "Lista 2", discount: 32, models: 43, photo: null,
+    pairs: 60, basePrice: 17401.07, list: "Lista 2", discount: 32, models: 43, photo: "/rediseno/paquetes/60.jpg",
     pdf: "/rediseno/pdf/paquete-60.pdf", pdfFileName: "Paquete_60_pares_Oro_Nacional.pdf",
     contents: { "BB-1": 2, "BB-2": 1, "BB-3": 1, "BB-4": 1, "BB-5": 2, "BB-6": 1, "BB-7": 1, "BR-F2": 1, "BR-CO1": 2, "BR-CO2": 2, "BR-CO3": 2, "BR-CO4": 1, "BR-CU4": 1, "BR-D3": 1, "BR-D4": 1, "BR-1": 2, "BR-2": 2, "BR-3": 2, "BR-4": 2, "BR-B2": 1, "BR-B3": 1, "BR-B4": 1, "BRR-1": 2, "BRR-2": 2, "BRR-3": 2, "BRR-4": 2, "BAB-1": 2, "BAB-2": 1, "BAB-3": 2, "BH-1": 2, "BH-2": 1, "BH-3": 1, "BL-1": 2, "BL-2": 1, "BL-3": 1, "BA-1": 1, "BA-2": 1, "BA-3": 1, "BA-M1": 1, "BF-VI2": 1, "BF-CR1": 1, "BT-GL1": 1, "BT-CO1": 1 },
   },
   {
-    pairs: 90, basePrice: 23012.71, list: "Lista 1", discount: 37, models: 42, photo: null,
+    pairs: 90, basePrice: 23012.71, list: "Lista 1", discount: 37, models: 42, photo: "/rediseno/paquetes/90.jpg",
     pdf: "/rediseno/pdf/paquete-90.pdf", pdfFileName: "Paquete_90_pares_Oro_Nacional.pdf",
     contents: { "BB-1": 3, "BB-2": 3, "BB-4": 2, "BB-5": 2, "BB-6": 1, "BB-7": 1, "BR-F2": 2, "BR-CO1": 3, "BR-CO2": 3, "BR-CO3": 2, "BR-CO4": 2, "BR-CU4": 2, "BR-D3": 2, "BR-D4": 2, "BR-1": 4, "BR-2": 3, "BR-3": 3, "BR-4": 3, "BR-B2": 2, "BR-B3": 2, "BR-B4": 2, "BRR-1": 4, "BRR-2": 4, "BRR-3": 4, "BRR-4": 3, "BAB-1": 3, "BAB-2": 1, "BAB-3": 2, "BH-1": 2, "BH-2": 2, "BH-3": 1, "BL-1": 2, "BL-2": 2, "BL-3": 1, "BA-1": 2, "BA-2": 1, "BA-3": 1, "BA-M1": 1, "BF-VI2": 1, "BF-CR1": 1, "BT-GL1": 1, "BT-CO1": 2 },
   },
