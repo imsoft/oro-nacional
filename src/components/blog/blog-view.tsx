@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/routing";
 import { AvisameForm } from "@/components/broquel-catalog/avisame-form";
 import type { BlogPostCard as BlogPostCardData } from "@/types/blog";
 import { BlogPostCard } from "./post-card";
 import { OrderedSections } from "@/components/site-editor/ordered-sections";
+import { EditableImage, EditableLink } from "@/components/site-editor/site-media";
 import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
 
 const DEFAULT_SLOTS = toSlots(defaultSections("blog"), false);
@@ -32,8 +32,7 @@ export async function BlogView({
     // ---------- Portada ----------
     hero: (
       <section className="bl-hero">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="bl-hero-img" src="/rediseno/inicio/hero-modelo.jpg" alt="" />
+        <EditableImage slot="blog.hero" className="bl-hero-img" src="/rediseno/inicio/hero-modelo.jpg" alt="" />
         <div className="bl-hero-fade" aria-hidden="true" />
         <div className="wrap bl-hero-in">
           <div className="bl-hero-txt">
@@ -63,9 +62,9 @@ export async function BlogView({
             <div className="eyebrow">{t("emptyEyebrow")}</div>
             <h2>{t("emptyTitle")}</h2>
             <p>{t("emptyText")}</p>
-            <Link className="btn btn-gold" href="/catalog">
+            <EditableLink slot="blog.emptyCta" className="btn btn-gold" href="/catalog">
               {t("emptyCta")}
-            </Link>
+            </EditableLink>
           </div>
         )}
       </div>

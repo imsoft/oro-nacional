@@ -14,6 +14,8 @@ import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { ogLocale } from "@/lib/seo";
 import { isEditMode } from "@/lib/site-content/server";
 import { SiteEditorLoader } from "@/components/site-editor/site-editor-loader";
+import { getSiteMedia } from "@/lib/site-content/media-server";
+import { SiteMediaProvider } from "@/components/site-editor/site-media";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -139,6 +141,8 @@ export default async function LocaleLayout({
   const messages = await getMessages();
   // «Editar en la página»: solo con Draft Mode, que activa un admin desde el panel
   const editing = await isEditMode();
+  // Fotos y enlaces cambiados desde la página (migración 065; sin ella, los del código)
+  const media = await getSiteMedia();
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -172,10 +176,12 @@ export default async function LocaleLayout({
           disableTransitionOnChange
         >
           <NextIntlClientProvider messages={messages}>
-            <CurrencyProvider>
-              {children}
-            </CurrencyProvider>
-            {editing && <SiteEditorLoader />}
+            <SiteMediaProvider media={media} editing={editing}>
+              <CurrencyProvider>
+                {children}
+              </CurrencyProvider>
+              {editing && <SiteEditorLoader />}
+            </SiteMediaProvider>
           </NextIntlClientProvider>
           <Toaster />
         </ThemeProvider>

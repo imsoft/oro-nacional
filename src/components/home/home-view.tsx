@@ -11,6 +11,7 @@ import type { BroquelCatalog, BroquelModel } from "@/lib/broquel-catalog/types";
 import { AvisameForm } from "@/components/broquel-catalog/avisame-form";
 import { ZoomViewer, type ZoomPhoto } from "@/components/broquel-catalog/zoom-viewer";
 import { OrderedSections } from "@/components/site-editor/ordered-sections";
+import { EditableImage, EditableLink, useSiteImageSrc } from "@/components/site-editor/site-media";
 import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
 
 const IMG = "/rediseno/inicio";
@@ -125,6 +126,13 @@ export function HomeView({
     if (w) w.style.transform = "scale(1)";
   };
 
+  // Fotos de la portada (editables desde la página): la del zoom es la misma que se ve
+  const imageSrc = useSiteImageSrc();
+  const heroMain = imageSrc("home.hero.main", `${IMG}/hero-modelo.jpg`);
+  const heroSide1 = imageSrc("home.hero.side1", `${IMG}/hero-calabaza.jpg`);
+  const heroSide2 = imageSrc("home.hero.side2", `${IMG}/hero-flor.jpg`);
+  const promoPic = imageSrc("home.promo", `${IMG}/promo-perfil.jpg`);
+
   const zoomable = (src: string, alt: string, caption = alt) => (
     <button type="button" className="zbtn" aria-label={t("gallery.openPhoto", { alt })} onClick={() => setZoom({ src, alt, caption })} />
   );
@@ -150,19 +158,16 @@ export function HomeView({
           <div className="hero-pics">
             <div className="hmos">
               <div className="hmos-main">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${IMG}/hero-modelo.jpg`} alt={t("hero.alt1")} fetchPriority="high" />
-                {zoomable(`${IMG}/hero-modelo.jpg`, t("hero.alt1"))}
+                <EditableImage slot="home.hero.main" src={`${IMG}/hero-modelo.jpg`} alt={t("hero.alt1")} fetchPriority="high" />
+                {zoomable(heroMain, t("hero.alt1"))}
               </div>
               <div className="hmos-side">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${IMG}/hero-calabaza.jpg`} alt={t("hero.alt2")} style={{ objectPosition: "50% 70%" }} />
-                {zoomable(`${IMG}/hero-calabaza.jpg`, t("hero.alt2"))}
+                <EditableImage slot="home.hero.side1" src={`${IMG}/hero-calabaza.jpg`} alt={t("hero.alt2")} style={{ objectPosition: "50% 70%" }} />
+                {zoomable(heroSide1, t("hero.alt2"))}
               </div>
               <div className="hmos-side">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${IMG}/hero-flor.jpg`} alt={t("hero.alt3")} style={{ objectPosition: "60% 55%" }} />
-                {zoomable(`${IMG}/hero-flor.jpg`, t("hero.alt3"))}
+                <EditableImage slot="home.hero.side2" src={`${IMG}/hero-flor.jpg`} alt={t("hero.alt3")} style={{ objectPosition: "60% 55%" }} />
+                {zoomable(heroSide2, t("hero.alt3"))}
               </div>
             </div>
           </div>
@@ -183,38 +188,37 @@ export function HomeView({
             {hasUpcoming && (
               <article id="invierno-aviso" className="wnotice">
                 <div className="wnotice-pic">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`${IMG}/hero-flor.jpg`} alt={t("hero.alt3")} loading="lazy" />
+                  <EditableImage slot="home.board.winter" src={`${IMG}/hero-flor.jpg`} alt={t("hero.alt3")} loading="lazy" />
                 </div>
                 <div className="wnotice-txt">
                   <span className="chipk">{t("board.winterChip")}</span>
                   <h3>{t("board.winterTitle")}</h3>
                   <p>{t("board.winterText", { count: proximos.length, names: namesText })}</p>
                   <div>
-                    <a className="btn btn-ghost" href="#invierno">{t("board.winterCta")}</a>
+                    <EditableLink slot="home.board.winterCta" className="btn btn-ghost" href="#invierno">{t("board.winterCta")}</EditableLink>
                   </div>
                 </div>
               </article>
             )}
             <div className="avisos">
-              <a className="aviso" href="#paquetes">
+              <EditableLink slot="home.board.a1" className="aviso" href="#paquetes">
                 <span className="chipk">{t("board.a1Chip")}</span>
                 <span className="avt">{t("board.a1Title")}</span>
                 <span className="avd">{t("board.a1Text")}</span>
                 <span className="avl">{t("board.a1Link")}</span>
-              </a>
-              <a className="aviso" href="#promo">
+              </EditableLink>
+              <EditableLink slot="home.board.a2" className="aviso" href="#promo">
                 <span className="chipk">{t("board.a2Chip")}</span>
                 <span className="avt">{t("board.a2Title")}</span>
                 <span className="avd">{t("board.a2Text")}</span>
                 <span className="avl">{t("board.a2Link")}</span>
-              </a>
-              <a className="aviso" href="#descargas">
+              </EditableLink>
+              <EditableLink slot="home.board.a3" className="aviso" href="#descargas">
                 <span className="chipk">{t("board.a3Chip")}</span>
                 <span className="avt">{t("board.a3Title")}</span>
                 <span className="avd">{t("board.a3Text")}</span>
                 <span className="avl">{t("board.a3Link")}</span>
-              </a>
+              </EditableLink>
             </div>
           </div>
           <div className="g4 infos">
@@ -312,7 +316,7 @@ export function HomeView({
               <p>{t("packages.customText")}</p>
             </div>
             <div className="pkcustom-cta">
-              <Link className="btn btn-gold" href="/catalog#personalizado">{t("packages.customCta")}</Link>
+              <EditableLink slot="home.packages.customCta" className="btn btn-gold" href="/catalog#personalizado">{t("packages.customCta")}</EditableLink>
               <span>{t("packages.customNote")}</span>
             </div>
           </article>
@@ -324,9 +328,8 @@ export function HomeView({
       <section id="promo" className="sec" aria-labelledby="promo-t">
         <div className="wrap sec-in promo-in">
           <div className="promo-pic">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${IMG}/promo-perfil.jpg`} alt={t("promo.alt")} loading="lazy" />
-            {zoomable(`${IMG}/promo-perfil.jpg`, t("promo.alt"))}
+            <EditableImage slot="home.promo" src={`${IMG}/promo-perfil.jpg`} alt={t("promo.alt")} loading="lazy" />
+            {zoomable(promoPic, t("promo.alt"))}
           </div>
           <div className="promo">
             <div className="promo-head">
@@ -367,8 +370,7 @@ export function HomeView({
           <div className="dls-row">
             <div className="dcat">
               <div className="dcat-cover">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${IMG}/portada-catalogo.jpg`} alt={t("downloads.coverAlt")} loading="lazy" />
+                <EditableImage slot="home.downloads.cover" src={`${IMG}/portada-catalogo.jpg`} alt={t("downloads.coverAlt")} loading="lazy" />
               </div>
               <div className="dcat-txt">
                 <span className="chipk">{t("downloads.catChip", { count: disponibles.length })}</span>
@@ -425,15 +427,15 @@ export function HomeView({
             {LOOKS.map((l) => {
               const m = byCode.get(l.code);
               const alt = t(`gallery.l${l.n}` as "gallery.l1");
-              const src = `${IMG}/look-${l.n}.jpg`;
+              const src = imageSrc(`home.looks.${l.n}`, `${IMG}/look-${l.n}.jpg`);
               const price = formatMxn(m?.pricePerPair ?? l.fallback);
               const name = m ? nameOf(m) : l.code;
               return (
                 <div key={l.n} className={`tile ${l.cls}`} onMouseMove={onTileMove} onMouseLeave={onTileLeave}>
                   <div className="zw">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={src}
+                    <EditableImage
+                      slot={`home.looks.${l.n}`}
+                      src={`${IMG}/look-${l.n}.jpg`}
                       alt={alt}
                       loading="lazy"
                       style={{ objectPosition: l.pos, transform: `scale(${l.zoom})`, transformOrigin: l.origin }}
@@ -482,7 +484,7 @@ export function HomeView({
               </div>
             </div>
             <div>
-              <Link className="btn btn-ghost" href="/catalog?tab=proximos">{t("winter.cta")}</Link>
+              <EditableLink slot="home.winter.cta" className="btn btn-ghost" href="/catalog?tab=proximos">{t("winter.cta")}</EditableLink>
             </div>
           </div>
           <AvisameForm idPrefix="avh" variant="home" />

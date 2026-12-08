@@ -7,6 +7,7 @@ import { getWhatsAppHref } from "@/lib/whatsapp";
 import { ContactForm } from "@/components/contact/contact-form";
 import { CONTACT_FAQ_COUNT } from "@/components/contact/faq";
 import { OrderedSections } from "@/components/site-editor/ordered-sections";
+import { EditableImage, EditableLink } from "@/components/site-editor/site-media";
 import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
 
 const Icon = ({ children }: { children: ReactNode }) => (
@@ -32,8 +33,7 @@ export function ContactView({ sections = DEFAULT_SLOTS }: { sections?: SectionSl
     // ---------- Portada ----------
     hero: (
       <section className="ct-hero">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="ct-hero-img" src="/rediseno/inicio/promo-perfil.jpg" alt="" fetchPriority="high" />
+        <EditableImage slot="contact.hero" className="ct-hero-img" src="/rediseno/inicio/promo-perfil.jpg" alt="" fetchPriority="high" />
         <div className="ct-hero-fade" />
         <div className="wrap ct-hero-in">
           <div className="eyebrow">{t("hero.eyebrow")}</div>
@@ -102,9 +102,9 @@ export function ContactView({ sections = DEFAULT_SLOTS }: { sections?: SectionSl
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.5 3c.3 2.2 1.6 3.6 3.8 3.9v3c-1.4 0-2.7-.4-3.8-1.2v5.6a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.8 2.4V3h2.9z" /></svg>
               </a>
             </div>
-            <a className="btn btn-gold ct-maps" href={SITE_CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer">
+            <EditableLink slot="contact.maps" className="btn btn-gold ct-maps" href={SITE_CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer">
               {t("info.maps")}
-            </a>
+            </EditableLink>
           </div>
         </aside>
       </section>

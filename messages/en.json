@@ -2149,6 +2149,7 @@
       "title": "What our customers say",
       "open": "Enlarge: {title}",
       "stars": "5 out of 5 stars",
+      "starsN": "{n} out of 5 stars",
       "tap": "Tap to enlarge",
       "r1Tag": "Customer",
       "r1Title": "Paola L.",

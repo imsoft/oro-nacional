@@ -2141,6 +2141,7 @@
       "title": "Lo que dicen nuestros clientes",
       "open": "Ampliar: {title}",
       "stars": "5 de 5 estrellas",
+      "starsN": "{n} de 5 estrellas",
       "tap": "Toca para ampliar",
       "r1Tag": "Clienta",
       "r1Title": "Paola L.",

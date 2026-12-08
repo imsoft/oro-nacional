@@ -20,6 +20,18 @@ html.onp-edit [data-onp-t] { outline: 1.5px dashed #C5AB78; outline-offset: 2px;
 html.onp-edit [data-onp-t]:hover { outline-color: #7E6637; background-color: rgba(247, 235, 196, .6); }
 html.onp-edit [data-onp-sel] { outline: 2px solid #7E6637; background-color: rgba(247, 235, 196, .75); }
 
+/* Fotos y enlaces editables (EditableImage / EditableLink, migración 065) */
+html.onp-edit img[data-onp-img] { outline: 2px dashed #C5AB78; outline-offset: -2px; cursor: pointer; }
+html.onp-edit img[data-onp-img]:hover { outline-color: #7E6637; }
+html.onp-edit img[data-onp-sel] { outline: 3px solid #7E6637; outline-offset: -3px; background-color: transparent; }
+html.onp-edit [data-onp-link] { outline: 1.5px dotted #7E6637; outline-offset: 4px; }
+html.onp-edit [data-onp-link][data-onp-sel] { outline: 2px solid #7E6637; }
+.onp-chip { position: fixed; z-index: 2147483644; pointer-events: none; background: #1B1515; color: #fff; font: 700 12px/1 var(--font-inter), system-ui, sans-serif; padding: 7px 10px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
+/* Acceso al panel desde las referencias de Nosotros (solo modo edición) */
+.ab-refs-edit { margin: 0 0 18px; text-align: center; }
+.ab-refs-edit a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px dashed #B08D4A; border-radius: 999px; background: #F7F1E3; color: #5F4E2A; font: 600 13px/1.2 var(--font-inter), system-ui, sans-serif; text-decoration: none; }
+.ab-refs-edit a:hover { background: #EFE5CC; }
+
 /* ---------- Barra ---------- */
 .onp-root { font-family: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
 .onp-root button { font-family: inherit; }
@@ -71,6 +83,24 @@ html.onp-edit [data-onp-sel] { outline: 2px solid #7E6637; background-color: rgb
 .onp-grow { flex: 1; }
 .onp-reset { width: 100%; justify-content: center; color: #7B2420; border-color: #E2C3BF; }
 .onp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.onp-slot { font-size: 13px; }
+.onp-fld { margin-top: 12px; }
+.onp-flbl { display: block; font-size: 12.5px; font-weight: 700; color: #4A433A; margin: 10px 0 6px; }
+.onp-fld .onp-flbl { margin-top: 0; }
+.onp-in { width: 100%; box-sizing: border-box; min-height: 38px; border: 1px solid #D8D1C2; border-radius: 8px; padding: 0 10px; font: 14px/1.3 var(--font-inter), system-ui, sans-serif; color: #1B1515; background: #fff; }
+.onp-in[aria-invalid=true] { border-color: #B3261E; }
+.onp-ta-sm { min-height: 54px; }
+.onp-help code { font-size: 11.5px; background: #F4F1EB; border-radius: 6px; padding: 1px 5px; word-break: break-all; }
+.onp-up { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 1px dashed #B08D4A; border-radius: 10px; background: #F7F1E3; color: #5F4E2A; font-weight: 700; font-size: 13.5px; cursor: pointer; box-sizing: border-box; }
+.onp-up:hover { background: #EFE5CC; }
+.onp-up:focus-within { outline: 2px solid #7A6232; outline-offset: 2px; }
+.onp-up input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.onp-lib { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 196px; overflow: auto; padding: 2px; }
+.onp-lib button { aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #F4F1EB; cursor: pointer; }
+.onp-lib button[aria-pressed=true] { border-color: #7E6637; box-shadow: 0 0 0 2px #fff inset; }
+.onp-lib img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.onp-fld input[type=range] { width: 100%; accent-color: #A38A56; }
+.onp-range-l { display: flex; justify-content: space-between; font-size: 12px; color: #6F675E; }
 .onp-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 2147483647; background: #1B1515; color: #fff; font-size: 14px; padding: 11px 18px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); max-width: 90vw; box-sizing: border-box; }
 
 @media (max-width: 640px) {

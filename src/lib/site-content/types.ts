@@ -1,5 +1,6 @@
 // Respuesta de GET /api/admin/site-content (panel y modo edición).
 import type { SitePage, StoredSections } from "./sections";
+import type { ImageValue, LinkValue, MediaKind } from "./media";
 
 export interface SiteTextRow {
   key: string;
@@ -18,11 +19,27 @@ export interface SiteSectionsRow {
   draft: StoredSections | null;
 }
 
+/** Foto o enlace guardado de un espacio (migración 065). */
+export interface SiteMediaRow {
+  slot: string;
+  kind: MediaKind;
+  /** Publicado; null = el del código */
+  published: ImageValue | LinkValue | null;
+  /** Borrador; si pending y es null, el borrador es «volver al original» */
+  draft: ImageValue | LinkValue | null;
+  pending: boolean;
+}
+
 export interface SiteContentState {
   /** false si la migración 063 aún no se corre */
   available: boolean;
+  /** false si la migración 065 (fotos, enlaces y referencias) aún no se corre */
+  mediaAvailable: boolean;
   texts: SiteTextRow[];
   sections: SiteSectionsRow[];
-  /** Cambios sin publicar (textos + páginas con orden en borrador) */
+  media: SiteMediaRow[];
+  /** Referencias con cambios sin publicar */
+  referencesPending: number;
+  /** Cambios sin publicar (textos + páginas con orden en borrador + fotos, enlaces y referencias) */
   pending: number;
 }

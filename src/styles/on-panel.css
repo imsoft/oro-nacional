@@ -212,7 +212,30 @@
   .on-panel .pn-secrow strong.off { opacity: .45; text-decoration: line-through; }
   .on-panel .pn-secrow .btn-sm { padding: 0 9px; }
   .on-panel .pn-secrow small { font-size: 11.5px; color: #6F675E; white-space: nowrap; }
+  /* Contenido → Referencias (s_refs del diseño) */
+  .on-panel .pn-refs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; margin-bottom: 12px; }
+  .on-panel .pn-up-off { opacity: .55; cursor: not-allowed; }
+  .on-panel .pn-refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .on-panel .pn-ref { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .on-panel .pn-ref.off .pn-ref-img { opacity: .5; }
+  .on-panel .pn-ref-img { aspect-ratio: 4 / 3; background: #E9E4D6; overflow: hidden; }
+  .on-panel .pn-ref-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .on-panel .pn-ref-img.fit img { object-fit: contain; background: #F4F1EB; }
+  .on-panel .pn-ref-b { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .on-panel .pn-ref-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; }
+  .on-panel .pn-ref-n { font-size: 12px; color: #6F675E; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .on-panel .pn-ref-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+  .on-panel .pn-ref-btns { display: flex; gap: 4px; }
+  .on-panel .pn-ref-btns .btn-sm { padding: 0 10px; min-width: 32px; }
+  .on-panel .pn-ref-sw { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: #4A433A; }
+  .on-panel .pn-ref .stars { color: #7E6637; letter-spacing: 1px; font-size: 15px; }
+  .on-panel .pn-refdlg { display: flex; flex-wrap: wrap; gap: 16px; }
+  .on-panel .pn-refdlg-pic { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .on-panel .pn-refdlg-txt { flex: 1.4 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .on-panel .pn-refdlg-pic .pn-ref-img { border-radius: 10px; }
+  .on-panel .pn-refdlg-lang { display: flex; gap: 6px; }
   @media (max-width: 640px) {
+    .on-panel .pn-refs { grid-template-columns: 1fr; }
     .on-panel .pn-pglist { flex-direction: row; flex-wrap: wrap; min-width: 0; flex-basis: 100%; }
     .on-panel .pn-pgcard { flex-basis: 100%; }
   }

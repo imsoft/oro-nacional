@@ -2,10 +2,13 @@
 
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/routing";
 import { SITE_CONTACT } from "@/lib/site-contact";
 import { DocViewer, type ViewerDoc } from "@/components/about/doc-viewer";
 import { OrderedSections } from "@/components/site-editor/ordered-sections";
+import { EditableImage, EditableLink, useSiteEditing } from "@/components/site-editor/site-media";
 import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
+import { yOf, type PublicReference } from "@/lib/site-content/media";
 
 const IMG = "/rediseno/nosotros";
 const HOME_IMG = "/rediseno/inicio";
@@ -17,7 +20,11 @@ const PILLARS = [
   { key: "making", img: `${HOME_IMG}/look-3.jpg`, pos: "50% 52%", pages: [`${IMG}/fabricacion-1.jpg`, `${IMG}/fabricacion-2.jpg`] },
 ] as const;
 
-/** Referencias de clientes (refs del diseño). `fit`: capturas de chat completas. */
+/**
+ * Referencias de clientes del diseño, para cuando falta la migración 065
+ * (con ella se administran en Contenido → Referencias y llegan por props).
+ * `fit`: capturas de chat completas.
+ */
 const REFS = [
   { n: 1, img: `${IMG}/ref-caja.jpg`, pos: "50% 55%", fit: false, stars: true },
   { n: 2, img: `${IMG}/ref-gracias.jpg`, pos: "50% 50%", fit: false, stars: false },
@@ -26,11 +33,17 @@ const REFS = [
   { n: 5, img: `${IMG}/chat-pago.jpg`, pos: "50% 50%", fit: true, stars: false },
 ] as const;
 
-const Star = () => (
+const Star = ({ off = false }: { off?: boolean }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-    <path fill="#C5AB78" stroke="#A38A56" strokeWidth=".6" strokeLinejoin="round" d="M12 2.6l2.9 6 6.5.9-4.8 4.6 1.2 6.5L12 17.4l-5.8 3.2 1.2-6.5L2.6 9.5l6.5-.9z" />
+    <path fill={off ? "none" : "#C5AB78"} stroke="#A38A56" strokeWidth={off ? 1.2 : 0.6} strokeLinejoin="round" d="M12 2.6l2.9 6 6.5.9-4.8 4.6 1.2 6.5L12 17.4l-5.8 3.2 1.2-6.5L2.6 9.5l6.5-.9z" />
   </svg>
 );
+
+/** Referencia que se pinta (de la base o del diseño). */
+interface RefCard extends PublicReference {
+  /** Título del visor al ampliar */
+  doc: string;
+}
 
 const DEFAULT_SLOTS = toSlots(defaultSections("about"), false);
 
@@ -42,15 +55,37 @@ export function AboutView({
   models,
   families,
   sections = DEFAULT_SLOTS,
+  references = null,
 }: {
   models: number;
   families: number;
   sections?: SectionSlot[];
+  /** Referencias de Contenido → Referencias; null = las del diseño (sin migración 065) */
+  references?: PublicReference[] | null;
 }) {
   const t = useTranslations("aboutPage");
   const tSite = useTranslations("site");
   const [doc, setDoc] = useState<ViewerDoc | null>(null);
   const closeDoc = useCallback(() => setDoc(null), []);
+  const editing = useSiteEditing();
+
+  const refCards: RefCard[] = references
+    ? references.map((r) => ({ ...r, doc: r.title }))
+    : REFS.map((r) => {
+        const title = t(`refs.r${r.n}Title` as "refs.r1Title");
+        return {
+          id: `r${r.n}`,
+          img: r.img,
+          y: yOf(r.pos),
+          fit: r.fit,
+          stars: r.stars ? 5 : 0,
+          tag: t(`refs.r${r.n}Tag` as "refs.r1Tag"),
+          title,
+          text: t(`refs.r${r.n}Text` as "refs.r1Text"),
+          alt: t(`refs.r${r.n}Alt` as "refs.r1Alt"),
+          doc: r.n === 1 ? t("refs.r1Doc") : title,
+        };
+      });
 
   const facts = [
     { n: "1990", label: t("facts.origin") },
@@ -64,8 +99,7 @@ export function AboutView({
     // ---------- Portada ----------
     hero: (
       <section className="ab-hero">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="ab-hero-img" src={`${HOME_IMG}/look-2.jpg`} alt="" fetchPriority="high" />
+        <EditableImage slot="about.hero" className="ab-hero-img" src={`${HOME_IMG}/look-2.jpg`} alt="" fetchPriority="high" />
         <div className="ab-hero-fade" />
         <div className="wrap ab-hero-in">
           <div className="eyebrow">{t("hero.eyebrow")}</div>
@@ -152,8 +186,13 @@ export function AboutView({
               const open = () => setDoc({ title: t(`pillars.${p.key}Doc`), pages: [...p.pages] });
               return (
                 <article key={p.key} className="pil" onClick={open}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.img} alt={t(`pillars.${p.key}Alt`)} loading="lazy" style={{ objectPosition: p.pos, transformOrigin: p.pos }} />
+                  <EditableImage
+                    slot={`about.pillars.${p.key}`}
+                    src={p.img}
+                    alt={t(`pillars.${p.key}Alt`)}
+                    loading="lazy"
+                    style={{ objectPosition: p.pos, transformOrigin: p.pos }}
+                  />
                   <div className="sh" />
                   <span className="tag">{p.key === "families" ? t("pillars.familiesTag", { count: families }) : t(`pillars.${p.key}Tag`)}</span>
                   <div className="bd">
@@ -180,44 +219,49 @@ export function AboutView({
       </section>
     ),
     // ---------- Referencias ----------
-    refs: (
+    // Sin referencias visibles la sección no se pinta (salvo en el modo edición)
+    refs: refCards.length === 0 && !editing ? null : (
       <section className="ab-refs" aria-labelledby="referencias-t">
         <div className="wrap ab-refs-in">
           <div className="ab-head ab-head-c">
             <div className="eyebrow">{t("refs.eyebrow")}</div>
             <h2 id="referencias-t" className="h2">{t("refs.title")}</h2>
           </div>
+          {editing && references && (
+            <p className="ab-refs-edit" data-onp-ui="1">
+              <Link href="/admin/referencias" prefetch={false}>
+                ✎ Las referencias se cambian en el panel: Contenido → Referencias
+              </Link>
+            </p>
+          )}
           <div className="rg">
-            {REFS.map((r) => {
-              const title = t(`refs.r${r.n}Title` as "refs.r1Title");
-              return (
-                <button
-                  key={r.n}
-                  type="button"
-                  className="rc"
-                  aria-label={t("refs.open", { title })}
-                  onClick={() =>
-                    setDoc({ title: r.n === 1 ? t("refs.r1Doc") : title, pages: [r.img] })
-                  }
-                >
-                  <span className={`ri${r.fit ? " fit" : ""}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={r.img} alt={t(`refs.r${r.n}Alt` as "refs.r1Alt")} loading="lazy" style={{ objectPosition: r.pos }} />
-                  </span>
-                  <span className="rb">
-                    <span className="rt">{t(`refs.r${r.n}Tag` as "refs.r1Tag")}</span>
-                    {r.stars && (
-                      <span className="rs" role="img" aria-label={t("refs.stars")}>
-                        <Star /><Star /><Star /><Star /><Star />
-                      </span>
-                    )}
-                    <strong>{title}</strong>
-                    <span className="rx">{t(`refs.r${r.n}Text` as "refs.r1Text")}</span>
-                    <em>{t("refs.tap")}</em>
-                  </span>
-                </button>
-              );
-            })}
+            {refCards.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className="rc"
+                aria-label={t("refs.open", { title: r.title })}
+                onClick={() => setDoc({ title: r.doc, pages: [r.img] })}
+              >
+                <span className={`ri${r.fit ? " fit" : ""}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={r.img} alt={r.alt} loading="lazy" style={{ objectPosition: `50% ${r.y}%` }} />
+                </span>
+                <span className="rb">
+                  {r.tag && <span className="rt">{r.tag}</span>}
+                  {r.stars > 0 && (
+                    <span className="rs" role="img" aria-label={r.stars === 5 ? t("refs.stars") : t("refs.starsN", { n: r.stars })}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Star key={n} off={n > r.stars} />
+                      ))}
+                    </span>
+                  )}
+                  <strong>{r.title}</strong>
+                  {r.text && <span className="rx">{r.text}</span>}
+                  <em>{t("refs.tap")}</em>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       </section>
@@ -227,17 +271,16 @@ export function AboutView({
       <section className="ab-visit" aria-labelledby="visitanos-t">
         <div className="wrap ab-visit-in">
           <div className="ab-visit-pic">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${HOME_IMG}/promo-perfil.jpg`} alt={t("visit.alt")} loading="lazy" />
+            <EditableImage slot="about.visit" src={`${HOME_IMG}/promo-perfil.jpg`} alt={t("visit.alt")} loading="lazy" />
           </div>
           <div className="ab-visit-txt">
             <div className="eyebrow">{t("visit.eyebrow")}</div>
             <h2 id="visitanos-t" className="h2">{t("visit.title")}</h2>
             <p>{SITE_CONTACT.fullAddress}</p>
             <p>{tSite("footer.hours")}</p>
-            <a className="btn btn-gold" href={SITE_CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer">
+            <EditableLink slot="about.visit.cta" className="btn btn-gold" href={SITE_CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer">
               {t("visit.cta")}
-            </a>
+            </EditableLink>
           </div>
         </div>
       </section>

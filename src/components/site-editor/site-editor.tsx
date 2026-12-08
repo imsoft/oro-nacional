@@ -9,14 +9,19 @@
 // - Al hacer clic abre el editor de la derecha; el cambio se ve al escribir y
 //   «Aceptar» lo guarda como borrador (/api/admin/site-content). La página se
 //   vuelve a pintar en el servidor con los borradores, que solo ve el admin.
+// - Fotos (<EditableImage>, atributo data-onp-img) y enlaces (<EditableLink>,
+//   data-onp-link): al hacer clic se abre el editor de foto (subir una nueva,
+//   elegir una del sitio, encuadre y texto alternativo) o de enlace. También
+//   se ven en la página antes de aceptar (migración 065).
 // - «Secciones ▾» oculta secciones; «Publicar cambios» y «Descartar» aplican
-//   a todo lo pendiente, en los dos idiomas.
+//   a todo lo pendiente (textos, orden, fotos, enlaces y referencias), en los
+//   dos idiomas.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useMessages } from "next-intl";
 import { useRouter as useNextRouter } from "next/navigation";
 import { Link, usePathname } from "@/i18n/routing";
 import { useAuthStore } from "@/stores/auth-store";
-import { adminFetch, errorText } from "@/lib/admin/client";
+import { adminFetch, errorText, toPdfFriendlyImage } from "@/lib/admin/client";
 import { exitEditMode, localizedHref } from "@/lib/site-content/client";
 import {
   decodeIndex,
@@ -30,6 +35,15 @@ import {
 import { analyzeMessage, validateEdit } from "@/lib/site-content/icu";
 import { normalizeSections, PAGE_SECTIONS, pageForPath, type StoredSections } from "@/lib/site-content/sections";
 import type { SiteContentState } from "@/lib/site-content/types";
+import {
+  MEDIA_SLOTS,
+  normalizeHref,
+  objectPositionFor,
+  sameValue,
+  yOf,
+  type ImageValue,
+  type LinkValue,
+} from "@/lib/site-content/media";
 import es from "../../../messages/es.json";
 import en from "../../../messages/en.json";
 
@@ -70,6 +84,42 @@ interface Selection {
   edited: boolean;
   /** Hay vista previa directa en el texto (sin valores ni etiquetas y en un solo nodo) */
   live: boolean;
+  /** El texto está dentro de un enlace editable */
+  link: LinkEdit | null;
+}
+
+/** Enlace editable que contiene el texto seleccionado (o que se edita solo). */
+interface LinkEdit {
+  slot: string;
+  el: HTMLElement;
+  /** Enlace del código */
+  original: string;
+  /** Al abrir (borrador o publicado) */
+  initial: string;
+  value: string;
+  pending: boolean;
+  edited: boolean;
+}
+
+/** Foto editable seleccionada. */
+interface ImageSel {
+  slot: string;
+  el: HTMLImageElement;
+  /** Foto y posición del código */
+  originalSrc: string;
+  originalPos: string;
+  /** Lo que tenía el elemento al abrir (para Cancelar) */
+  beforeSrc: string;
+  beforePos: string;
+  initial: ImageValue | null;
+  value: ImageValue | null;
+  pending: boolean;
+  edited: boolean;
+  /** Texto alternativo editable (clave de messages) */
+  altKey: string | null;
+  altOriginal: string;
+  altInitial: string;
+  alt: string;
 }
 
 /** Nodo de texto que se cambia al escribir y su valor antes de editar. */
@@ -137,6 +187,27 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   return r ? { node: r.startContainer, offset: r.startOffset } : null;
 }
 
+/** Foto editable bajo un punto (también si la tapa un botón o un degradado). */
+function imageAt(x: number, y: number): HTMLImageElement | null {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el.closest("[data-onp-ui]")) return null;
+    if (el instanceof HTMLImageElement && el.hasAttribute("data-onp-img")) return el;
+  }
+  return null;
+}
+
+/** Clave del texto alternativo de una foto (si viene de messages, lleva marcas). */
+function altKeyOf(img: HTMLImageElement, keys: string[]): string | null {
+  const alt = img.getAttribute("alt") ?? "";
+  if (alt[0] !== MARK_START) return null;
+  const index = decodeIndex(alt, 1);
+  return index >= 0 ? (keys[index] ?? null) : null;
+}
+
+const slotLabel = (slot: string) => MEDIA_SLOTS[slot]?.label ?? slot;
+
+const LINK_HELP = "Ruta del sitio (/catalog), ancla de esta página (#paquetes) o dirección completa (https://…).";
+
 const pendingLabel = (n: number) => (n ? `${n} ${n === 1 ? "cambio sin publicar" : "cambios sin publicar"}` : "Sin cambios");
 
 export default function SiteEditor() {
@@ -160,6 +231,14 @@ export default function SiteEditor() {
   const previewRef = useRef<Preview | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const [img, setImg] = useState<ImageSel | null>(null);
+  const [linkOnly, setLinkOnly] = useState<LinkEdit | null>(null);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [library, setLibrary] = useState<{ site: string[]; uploaded: string[] } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [hover, setHover] = useState<{ top: number; left: number } | null>(null);
+  const imgRef = useRef<ImageSel | null>(null);
+  const linkOnlyRef = useRef<LinkEdit | null>(null);
 
   const isPanel = /^\/admin(\/|$)/.test(pathname);
   const editable = !isPanel && EDIT_PAGES.some((p) => p.match.includes(pathname.replace(/\/+$/, "") || "/"));
@@ -174,6 +253,12 @@ export default function SiteEditor() {
   useEffect(() => {
     selRef.current = sel;
   }, [sel]);
+  useEffect(() => {
+    imgRef.current = img;
+  }, [img]);
+  useEffect(() => {
+    linkOnlyRef.current = linkOnly;
+  }, [linkOnly]);
 
   const say = useCallback((text: string) => {
     setToast(text);
@@ -268,6 +353,11 @@ export default function SiteEditor() {
     setError(null);
   }, [restorePreview]);
 
+  const closeEditorRef = useRef(closeEditor);
+  useEffect(() => {
+    closeEditorRef.current = closeEditor;
+  }, [closeEditor]);
+
   const textInfo = useCallback(
     (key: string) => {
       const original = getMessageAt(BASE[locale] ?? es, key) ?? "";
@@ -280,6 +370,232 @@ export default function SiteEditor() {
     [locale, state]
   );
 
+  /** Foto o enlace guardado de un espacio: valor vigente para el admin y estado. */
+  const mediaInfo = useCallback(
+    (slot: string) => {
+      const row = state?.media.find((r) => r.slot === slot);
+      const current = row ? (row.pending ? row.draft : row.published) : null;
+      return { current, pending: !!row?.pending, edited: !!row?.published };
+    },
+    [state]
+  );
+
+  // ---------- Fotos y enlaces ----------
+  const closeMedia = useCallback((restore: boolean) => {
+    const current = imgRef.current;
+    if (current) {
+      if (restore && current.el.isConnected) {
+        current.el.src = current.beforeSrc;
+        current.el.style.objectPosition = current.beforePos;
+      }
+      current.el.removeAttribute("data-onp-sel");
+    }
+    linkOnlyRef.current?.el.removeAttribute("data-onp-sel");
+    imgRef.current = null;
+    linkOnlyRef.current = null;
+    setImg(null);
+    setLinkOnly(null);
+    setMediaError(null);
+  }, []);
+
+  /** Datos del enlace editable que contiene un elemento, o null. */
+  const linkEditFor = useCallback(
+    (el: Element): LinkEdit | null => {
+      const a = el.closest<HTMLElement>("[data-onp-link]");
+      const slot = a?.getAttribute("data-onp-link");
+      if (!a || !slot) return null;
+      const original = a.getAttribute("data-onp-href") ?? "";
+      const info = mediaInfo(slot);
+      const initial = (info.current as LinkValue | null)?.href ?? original;
+      return { slot, el: a, original, initial, value: initial, pending: info.pending, edited: info.edited };
+    },
+    [mediaInfo]
+  );
+
+  const loadLibrary = useCallback(() => {
+    if (library) return;
+    adminFetch<{ site: string[]; uploaded: string[] }>("/api/admin/site-content/upload")
+      .then(setLibrary)
+      .catch(() => setLibrary({ site: [], uploaded: [] }));
+  }, [library]);
+
+  const openImage = useCallback(
+    (el: HTMLImageElement) => {
+      closeEditorRef.current(true);
+      closeMedia(true);
+      setSecOpen(false);
+      const slot = el.getAttribute("data-onp-img") ?? "";
+      const info = mediaInfo(slot);
+      const altKey = altKeyOf(el, keys);
+      const altInfo = altKey ? textInfo(altKey) : null;
+      const current = info.current as ImageValue | null;
+      el.setAttribute("data-onp-sel", "");
+      const next: ImageSel = {
+        slot,
+        el,
+        originalSrc: el.getAttribute("data-onp-src") ?? el.src,
+        originalPos: el.getAttribute("data-onp-pos") ?? "",
+        beforeSrc: el.getAttribute("src") ?? "",
+        beforePos: el.style.objectPosition,
+        initial: current,
+        value: current,
+        pending: info.pending,
+        edited: info.edited,
+        altKey,
+        altOriginal: altInfo?.original ?? "",
+        altInitial: altInfo?.draft ?? "",
+        alt: altInfo?.draft ?? "",
+      };
+      imgRef.current = next;
+      setImg(next);
+      setMediaError(null);
+      loadLibrary();
+    },
+    [closeMedia, mediaInfo, keys, textInfo, loadLibrary]
+  );
+
+  const openLink = useCallback(
+    (el: Element) => {
+      closeEditorRef.current(true);
+      closeMedia(true);
+      setSecOpen(false);
+      const edit = linkEditFor(el);
+      if (!edit) return;
+      edit.el.setAttribute("data-onp-sel", "");
+      linkOnlyRef.current = edit;
+      setLinkOnly(edit);
+      setMediaError(null);
+    },
+    [closeMedia, linkEditFor]
+  );
+
+  /** Vista previa de la foto en la página antes de aceptar. */
+  const previewImage = (next: ImageValue | null) => {
+    const current = imgRef.current;
+    if (!current) return;
+    const src = next?.src ?? current.originalSrc;
+    const pos = objectPositionFor(current.originalPos || undefined, next?.y) ?? current.originalPos;
+    if (current.el.isConnected) {
+      current.el.src = src;
+      current.el.style.objectPosition = pos;
+    }
+    const updated = { ...current, value: next };
+    imgRef.current = updated;
+    setImg(updated);
+  };
+
+  const pickImage = (src: string) => {
+    const current = imgRef.current;
+    if (!current) return;
+    previewImage({ src, y: current.value?.y ?? yOf(current.originalPos || undefined) });
+  };
+
+  const onUpload = async (file: File | undefined) => {
+    if (!file || !imgRef.current) return;
+    if (!file.type.startsWith("image/")) {
+      setMediaError("Elige un archivo de imagen (JPG, PNG o WebP).");
+      return;
+    }
+    setUploading(true);
+    setMediaError(null);
+    try {
+      const ready = await toPdfFriendlyImage(file);
+      if (ready.size > 6 * 1024 * 1024) throw new Error("La foto pesa más de 6 MB: usa una más ligera.");
+      const form = new FormData();
+      form.append("file", ready);
+      const res = await adminFetch<{ url: string }>("/api/admin/site-content/upload", { method: "POST", body: form });
+      setLibrary((lib) => (lib ? { ...lib, uploaded: [res.url, ...lib.uploaded] } : lib));
+      pickImage(res.url);
+    } catch (e) {
+      setMediaError(errorText(e));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  /** Guarda un enlace como borrador (reset = volver al original). false si no cambió. */
+  const saveLink = async (edit: LinkEdit, reset = false): Promise<boolean> => {
+    let value: { href: string } | null = null;
+    if (!reset) {
+      const clean = edit.value.trim();
+      if (clean === edit.initial) return false;
+      const href = clean ? normalizeHref(clean) : null;
+      if (!href) throw new Error(`El enlace no es válido. ${LINK_HELP}`);
+      value = href === edit.original ? null : { href };
+    }
+    await adminFetch("/api/admin/site-content", {
+      method: "PUT",
+      body: JSON.stringify({ type: "media", slot: edit.slot, value }),
+    });
+    return true;
+  };
+
+  const acceptImage = async (reset = false) => {
+    const current = imgRef.current;
+    if (!current) return;
+    let value = reset ? null : current.value;
+    if (value && value.src === current.originalSrc && (value.y === undefined || value.y === yOf(current.originalPos || undefined))) {
+      value = null;
+    }
+    const imageChanged = reset ? current.edited || current.pending : !sameValue(value, current.initial);
+    const altChanged = !reset && !!current.altKey && current.alt !== current.altInitial;
+    if (altChanged) {
+      const problem = validateEdit(current.altOriginal, current.alt);
+      if (problem) {
+        setMediaError(problem);
+        return;
+      }
+    }
+    if (!imageChanged && !altChanged) {
+      closeMedia(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      if (imageChanged) {
+        await adminFetch("/api/admin/site-content", {
+          method: "PUT",
+          body: JSON.stringify({ type: "media", slot: current.slot, value }),
+        });
+      }
+      if (altChanged && current.altKey) {
+        await adminFetch("/api/admin/site-content", {
+          method: "PUT",
+          body: JSON.stringify({ type: "text", key: current.altKey, locale, value: current.alt }),
+        });
+      }
+      // La vista previa se deja: el servidor pinta lo mismo al refrescar
+      if (reset) previewImage(null);
+      closeMedia(false);
+      say(reset ? "La foto quedó como estaba." : "Cambio aceptado. Falta publicar.");
+      await load();
+      router.refresh();
+    } catch (e) {
+      setMediaError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const acceptLinkOnly = async (reset = false) => {
+    const current = linkOnlyRef.current;
+    if (!current) return;
+    setBusy(true);
+    try {
+      const changed = await saveLink(current, reset);
+      closeMedia(false);
+      if (changed) {
+        say(reset ? "El enlace quedó como estaba." : "Cambio aceptado. Falta publicar.");
+        await load();
+        router.refresh();
+      }
+    } catch (e) {
+      setMediaError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openEditor = useCallback(
     (mark: Mark) => {
       const previous = selRef.current;
@@ -287,6 +603,7 @@ export default function SiteEditor() {
         restorePreview();
         previous.mark.el.removeAttribute("data-onp-sel");
       }
+      closeMedia(true);
       setSecOpen(false);
       const info = textInfo(mark.key);
       const shape = analyzeMessage(info.original);
@@ -306,10 +623,11 @@ export default function SiteEditor() {
         pending: info.pending,
         edited: info.edited,
         live: simple,
+        link: linkEditFor(mark.el),
       });
       setTimeout(() => taRef.current?.focus(), 30);
     },
-    [textInfo, restorePreview]
+    [textInfo, restorePreview, closeMedia, linkEditFor]
   );
 
   const onInput = (value: string) => {
@@ -323,8 +641,26 @@ export default function SiteEditor() {
 
   const saveText = async (value: string | null, okText: string) => {
     if (!sel) return;
-    if (value !== null && value === sel.initial) {
+    const link = sel.link;
+    const linkChanged = value !== null && !!link && link.value.trim() !== link.initial;
+    if (value !== null && value === sel.initial && !linkChanged) {
       closeEditor(true);
+      return;
+    }
+    if (link && linkChanged && value === sel.initial) {
+      // Solo cambió el enlace
+      setBusy(true);
+      try {
+        await saveLink(link);
+        closeEditor(true);
+        say(okText);
+        await load();
+        router.refresh();
+      } catch (e) {
+        setError(errorText(e));
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     if (value !== null) {
@@ -336,6 +672,7 @@ export default function SiteEditor() {
     }
     setBusy(true);
     try {
+      if (link && linkChanged) await saveLink(link);
       await adminFetch("/api/admin/site-content", {
         method: "PUT",
         body: JSON.stringify({ type: "text", key: sel.mark.key, locale, value }),
@@ -398,7 +735,18 @@ export default function SiteEditor() {
         openEditor(mark);
         return;
       }
+      // Enlace editable sin texto marcado (p. ej. su borde) y fotos
+      if (target.closest("[data-onp-link]")) {
+        openLink(target);
+        return;
+      }
+      const photo = imageAt(ev.clientX, ev.clientY);
+      if (photo) {
+        openImage(photo);
+        return;
+      }
       if (selRef.current) closeEditor(true);
+      if (imgRef.current || linkOnlyRef.current) closeMedia(true);
       if (link) say("En el modo edición los enlaces no navegan: cambia de página con la barra de arriba.");
     };
     const onSubmit = (ev: Event) => {
@@ -412,17 +760,51 @@ export default function SiteEditor() {
       window.removeEventListener("click", onClick, true);
       window.removeEventListener("submit", onSubmit, true);
     };
-  }, [active, editable, openEditor, closeEditor, say]);
+  }, [active, editable, openEditor, closeEditor, openImage, openLink, closeMedia, say]);
+
+  // «✎ Cambiar foto» sobre la foto bajo el cursor (también si la tapa un botón)
+  useEffect(() => {
+    if (!active || !editable) return;
+    let frame = 0;
+    let last: HTMLImageElement | null = null;
+    const onMove = (ev: MouseEvent) => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const photo = (ev.target as Element | null)?.closest?.("[data-onp-ui]") ? null : imageAt(ev.clientX, ev.clientY);
+        if (photo === last) return;
+        last = photo;
+        if (!photo) {
+          setHover(null);
+          return;
+        }
+        const r = photo.getBoundingClientRect();
+        setHover({ top: Math.max(r.top, 56) + 8, left: Math.max(r.left, 0) + 8 });
+      });
+    };
+    const clear = () => {
+      last = null;
+      setHover(null);
+    };
+    window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("scroll", clear, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("scroll", clear);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [active, editable]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (selRef.current) closeEditor(true);
+      if (imgRef.current || linkOnlyRef.current) closeMedia(true);
       setSecOpen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [closeEditor]);
+  }, [closeEditor, closeMedia]);
 
   // ---------- Secciones ----------
   const pageSections: StoredSections | null = useMemo(() => {
@@ -457,6 +839,7 @@ export default function SiteEditor() {
       return;
     }
     closeEditor(true);
+    closeMedia(true);
     setBusy(true);
     try {
       await adminFetch("/api/admin/site-content", { method: "POST", body: JSON.stringify({ action }) });
@@ -473,6 +856,7 @@ export default function SiteEditor() {
   // Al cambiar de página o de idioma se cierra el editor
   const leavePage = () => {
     closeEditor(true);
+    closeMedia(true);
     setSecOpen(false);
   };
 
@@ -646,6 +1030,32 @@ export default function SiteEditor() {
               <span>Publicado ahora:</span> {sel.published}
             </div>
           )}
+          {sel.link && (
+            <div className="onp-fld">
+              <label htmlFor="onp-href" className="onp-flbl">
+                Enlace al que lleva
+              </label>
+              <input
+                id="onp-href"
+                className="onp-in"
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                value={sel.link.value}
+                aria-describedby="onp-href-help"
+                onChange={(e) => {
+                  setSel({ ...sel, link: sel.link ? { ...sel.link, value: e.target.value } : null });
+                  // Si el aviso era del enlace, se vuelve a revisar solo el texto
+                  setError(validateEdit(sel.original, sel.value));
+                }}
+              />
+              <p id="onp-href-help" className="onp-help">
+                {LINK_HELP}
+                {sel.link.value.trim() !== sel.link.original && <> Original: <code>{sel.link.original}</code></>}
+              </p>
+            </div>
+          )}
           <div className="onp-foot">
             <button
               type="button"
@@ -668,6 +1078,195 @@ export default function SiteEditor() {
             </button>
           </div>
         </div>
+      )}
+
+      {img && (
+        <div className="onp-box onp-ins onp-imgbox" role="dialog" aria-labelledby="onp-img-t">
+          <div className="onp-lbl" id="onp-img-t">
+            Foto
+          </div>
+          <div className="onp-meta">
+            <span className={`onp-pill ${img.pending ? "warn" : img.edited ? "ok" : "mute"}`}>
+              {img.pending ? "Borrador sin publicar" : img.edited ? "Publicada" : "Foto original"}
+            </span>
+            <strong className="onp-slot">{slotLabel(img.slot)}</strong>
+          </div>
+          {state && !state.mediaAvailable ? (
+            <p className="onp-err" role="alert">
+              Para cambiar fotos falta correr la migración 065_site_media.sql en Supabase.
+            </p>
+          ) : (
+            <>
+              <label className="onp-up" htmlFor="onp-file">
+                <input
+                  id="onp-file"
+                  type="file"
+                  accept="image/*"
+                  disabled={uploading || busy}
+                  onChange={(e) => {
+                    void onUpload(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                {uploading ? "Subiendo…" : "⬆ Subir una foto nueva"}
+              </label>
+              <p className="onp-help">JPG, PNG o WebP de hasta 6 MB. Otros formatos se convierten al subirlos.</p>
+              <div className="onp-flbl" id="onp-lib-t">
+                O elige una del sitio
+              </div>
+              <div className="onp-lib" role="group" aria-labelledby="onp-lib-t">
+                {[...new Set([img.originalSrc, ...(library?.uploaded ?? []), ...(library?.site ?? [])])].map((src) => {
+                  const on = (img.value?.src ?? img.originalSrc) === src;
+                  return (
+                    <button
+                      key={src}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={src === img.originalSrc ? "Usar la foto original" : "Usar esta foto"}
+                      onClick={() => pickImage(src)}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt="" loading="lazy" />
+                    </button>
+                  );
+                })}
+                {!library && <span className="onp-help">Cargando fotos…</span>}
+              </div>
+              <div className="onp-fld">
+                <label className="onp-flbl" htmlFor="onp-y">
+                  Encuadre vertical
+                </label>
+                <input
+                  id="onp-y"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={img.value?.y ?? yOf(img.originalPos || undefined)}
+                  onChange={(e) =>
+                    previewImage({ src: img.value?.src ?? img.originalSrc, y: Number(e.target.value) })
+                  }
+                />
+                <div className="onp-range-l" aria-hidden="true">
+                  <span>Arriba</span>
+                  <span>Abajo</span>
+                </div>
+              </div>
+            </>
+          )}
+          {img.altKey && (
+            <div className="onp-fld">
+              <label htmlFor="onp-alt" className="onp-flbl">
+                Texto alternativo · {LOCALE_NAME[locale] ?? locale}
+              </label>
+              <textarea
+                id="onp-alt"
+                className="onp-ta onp-ta-sm"
+                rows={2}
+                value={img.alt}
+                aria-describedby="onp-alt-help"
+                onChange={(e) => setImg({ ...img, alt: e.target.value })}
+              />
+              <p id="onp-alt-help" className="onp-help">
+                Describe la foto para quien no la ve (lectores de pantalla y buscadores).
+              </p>
+            </div>
+          )}
+          {mediaError && (
+            <p className="onp-err" role="alert">
+              {mediaError}
+            </p>
+          )}
+          <p className="onp-help">Ya se ve en la página. Si no te gusta, cancela y queda como estaba.</p>
+          <div className="onp-foot">
+            <button
+              type="button"
+              className="onp-gold onp-grow"
+              disabled={busy || uploading || (!!state && !state.mediaAvailable && !img.altKey)}
+              onClick={() => void acceptImage()}
+            >
+              Aceptar
+            </button>
+            <button type="button" className="onp-btn" onClick={() => closeMedia(true)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="onp-btn onp-reset"
+              disabled={busy || uploading || (!img.edited && !img.pending)}
+              onClick={() => void acceptImage(true)}
+            >
+              Volver a la foto original
+            </button>
+          </div>
+        </div>
+      )}
+
+      {linkOnly && (
+        <div className="onp-box onp-ins" role="dialog" aria-labelledby="onp-link-t">
+          <div className="onp-lbl" id="onp-link-t">
+            Enlace
+          </div>
+          <div className="onp-meta">
+            <span className={`onp-pill ${linkOnly.pending ? "warn" : linkOnly.edited ? "ok" : "mute"}`}>
+              {linkOnly.pending ? "Borrador sin publicar" : linkOnly.edited ? "Publicado" : "Enlace original"}
+            </span>
+            <strong className="onp-slot">{slotLabel(linkOnly.slot)}</strong>
+          </div>
+          <label htmlFor="onp-href2" className="onp-flbl">
+            Enlace al que lleva
+          </label>
+          <input
+            id="onp-href2"
+            className="onp-in"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            value={linkOnly.value}
+            aria-invalid={!!mediaError}
+            aria-describedby={mediaError ? "onp-link-err" : "onp-link-help"}
+            onChange={(e) => {
+              setLinkOnly({ ...linkOnly, value: e.target.value });
+              setMediaError(null);
+            }}
+          />
+          {mediaError && (
+            <p id="onp-link-err" className="onp-err" role="alert">
+              {mediaError}
+            </p>
+          )}
+          <p id="onp-link-help" className="onp-help">
+            {LINK_HELP} Original: <code>{linkOnly.original}</code>
+          </p>
+          <div className="onp-foot">
+            <button
+              type="button"
+              className="onp-gold onp-grow"
+              disabled={busy || (!!state && !state.mediaAvailable)}
+              onClick={() => void acceptLinkOnly()}
+            >
+              Aceptar
+            </button>
+            <button type="button" className="onp-btn" onClick={() => closeMedia(false)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="onp-btn onp-reset"
+              disabled={busy || (!linkOnly.edited && !linkOnly.pending)}
+              onClick={() => void acceptLinkOnly(true)}
+            >
+              Volver al enlace original
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hover && !img && (
+        <span className="onp-chip" style={{ top: hover.top, left: hover.left }} aria-hidden="true">
+          ✎ Cambiar foto
+        </span>
       )}
 
       {toast && (
