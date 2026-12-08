@@ -3,8 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-/** Bloque «Avísame» de la pestaña Próximos (div.avisame del diseño). */
-export function AvisameForm() {
+/**
+ * Bloque «Avísame» (div.avisame del diseño): pestaña Próximos del catálogo y
+ * sección de invierno del inicio. idPrefix evita ids repetidos; en el inicio
+ * el título va en Inter (variant "home") y en el catálogo en letra manuscrita.
+ */
+export function AvisameForm({ idPrefix = "av", variant = "catalog" }: { idPrefix?: string; variant?: "catalog" | "home" }) {
   const t = useTranslations("bcat.avisame");
   const locale = useLocale();
   const [name, setName] = useState("");
@@ -47,7 +51,7 @@ export function AvisameForm() {
     <div className="avisame">
       <div className="av-txt">
         <span className="eyebrow">{t("eyebrow")}</span>
-        <h3 className="gv">{t("title")}</h3>
+        <h3 className={variant === "catalog" ? "gv" : undefined}>{t("title")}</h3>
         <p>{t("text")}</p>
       </div>
       {done ? (
@@ -57,9 +61,9 @@ export function AvisameForm() {
         </div>
       ) : (
         <form className="avform" onSubmit={submit} noValidate>
-          <label htmlFor="av-nombre">{t("name")}</label>
+          <label htmlFor={`${idPrefix}-nombre`}>{t("name")}</label>
           <input
-            id="av-nombre"
+            id={`${idPrefix}-nombre`}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -67,9 +71,9 @@ export function AvisameForm() {
             maxLength={120}
             placeholder={t("namePh")}
           />
-          <label htmlFor="av-tel">{t("phone")}</label>
+          <label htmlFor={`${idPrefix}-tel`}>{t("phone")}</label>
           <input
-            id="av-tel"
+            id={`${idPrefix}-tel`}
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -80,8 +84,8 @@ export function AvisameForm() {
           />
           {/* Campo trampa para bots: oculto a personas y lectores de pantalla */}
           <div className="hp" aria-hidden="true">
-            <label htmlFor="av-web">Web</label>
-            <input id="av-web" name="website" type="text" tabIndex={-1} autoComplete="off" />
+            <label htmlFor={`${idPrefix}-web`}>Web</label>
+            <input id={`${idPrefix}-web`} name="website" type="text" tabIndex={-1} autoComplete="off" />
           </div>
           {error && (
             <span className="aver" role="alert">

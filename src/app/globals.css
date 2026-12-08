@@ -3,6 +3,7 @@
 /* Rediseño 2026: estilos del sitio público, encerrados en .on-site */
 @import "../styles/on-site.css";
 @import "../styles/on-catalog.css";
+@import "../styles/on-home.css";
 
 @custom-variant dark (&:is(.dark *));
 

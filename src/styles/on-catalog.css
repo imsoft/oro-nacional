@@ -55,10 +55,6 @@
   .on-cat .pkbox { margin-top: 6px; font-family: var(--on-font-alt); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #7E6637; border: 1px solid #D9BC67; padding: 3px 10px; }
   .on-cat .pkbtn { margin-top: 16px; min-height: 42px; width: 100%; border: 0; background: #EADCB8; color: #1B1515; font-family: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
   .on-cat .pkbtn:hover { background: #E3D09A; }
-  /* Paquetes en el inicio (home-packages.tsx): la tarjeta lleva al catálogo */
-  .on-cat .home-pk { background: #fff; border-top: 1px solid #E7E2D8; padding: 72px 0; }
-  .on-cat .home-pk .pkn { margin: 0; font-size: inherit; }
-  .on-cat a.pkbtn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; }
   .on-cat .pkc.on .pkbtn { background: #DDBF6B; }
   .on-cat .pkin { font-size: 12px; font-weight: 600; color: #7E6637; margin-top: 8px; }
   .on-cat .pklink { margin-top: 14px; font-size: 13px; font-weight: 600; color: #7E6637; border-bottom: 1px solid #DDBF6B; padding-bottom: 1px; }

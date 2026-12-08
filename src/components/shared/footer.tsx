@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
 import { SITE_CONTACT } from "@/lib/site-contact";
+import { DIGITAL_CATALOG_PDF } from "@/lib/broquel-catalog/pdfs";
 import { SITE_LOGO_HEIGHT, SITE_LOGO_SRC, SITE_LOGO_WIDTH } from "./site-nav";
 
 const ICON_PROPS = {
@@ -29,7 +30,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { key: "upcoming", href: "/catalog?tab=proximos" },
       // Mientras el inicio nuevo (etapa 3) no tenga sus secciones, van al catálogo
       { key: "packages", href: "/catalog#paquetes" },
-      { key: "digitalCatalog", href: "/rediseno/pdf/catalogo-digital-2026.pdf", file: true },
+      { key: "digitalCatalog", href: DIGITAL_CATALOG_PDF, file: true },
     ],
   },
   {

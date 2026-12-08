@@ -20,6 +20,7 @@ import { EarGradients, EarViewer } from "./ear-viewer";
 import { ZoomViewer, type ZoomPhoto } from "./zoom-viewer";
 import { CartDrawer, CartTab } from "./cart-drawer";
 import { AvisameForm } from "./avisame-form";
+import { DIGITAL_CATALOG_PDF, UPCOMING_PDF } from "@/lib/broquel-catalog/pdfs";
 
 type Vista = "disp" | "prox";
 
@@ -36,8 +37,6 @@ const DESIGN_TAGS: ReadonlyArray<[string, RegExp]> = [
   ["mini", /mini/i],
 ];
 
-const DIGITAL_CATALOG_PDF = "/rediseno/pdf/catalogo-digital-2026.pdf";
-const UPCOMING_PDF = "/rediseno/pdf/proximos-modelos-2026.pdf";
 
 /** true cuando el carrito ya se leyó de localStorage (evita diferencias con el HTML del servidor). */
 function useCartHydrated(): boolean {
