@@ -19,12 +19,12 @@
 -- parámetros generales de broquel_pricing_parameters.
 --
 -- Idempotente: se puede correr más de una vez. No borra nada.
+-- Sin BEGIN/COMMIT a propósito (ver el bloque DO de la siembra).
 -- OJO: al volver a correrla, los costos de los modelos del diseño se
 -- sobrescriben con los del diseño (oro, merma, mano de obra, piedra, kilataje).
 -- Los datos de broquel_catalog NO se sobrescriben si el modelo ya existe (solo
 -- se completan las fotos que sigan vacías).
 
-BEGIN;
 
 -- ============================================
 -- 1. Familias
@@ -184,13 +184,15 @@ ON CONFLICT (key) DO NOTHING;
 -- BR-2 = $377, BB-1 = $333, BA-1 = $441, BT-GL1 = $675 y BB-7 = $911 por par.
 -- Fotos en public/rediseno: modelos/<CLAVE>.jpg (tarjeta), modelos/<CLAVE>-zoom.jpg
 -- (foto grande del zoom) y oreja/<CLAVE>.png (recorte para la oreja a escala).
--- Tablas de apoyo en un esquema privado (no expuesto por la API). No se usan
--- tablas temporales porque el SQL Editor de Supabase ejecuta cada instrucción
--- por separado y las temporales con ON COMMIT DROP desaparecen de inmediato.
-CREATE SCHEMA IF NOT EXISTS mig060;
+-- Toda la siembra va en UN solo bloque DO: el SQL Editor de Supabase reparte las
+-- instrucciones entre distintas conexiones, así que las tablas de apoyo
+-- (temporales) solo funcionan si todo se ejecuta como una sola instrucción.
+-- El bloque es atómico: si algo falla, no se guarda nada de la siembra.
+DO $seed$
+BEGIN
 
-DROP TABLE IF EXISTS mig060._broquel_seed;
-CREATE TABLE mig060._broquel_seed (
+DROP TABLE IF EXISTS _broquel_seed;
+CREATE TEMP TABLE _broquel_seed (
   code TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   family_key TEXT NOT NULL,
@@ -213,7 +215,7 @@ CREATE TABLE mig060._broquel_seed (
   face_photo_path TEXT
 );
 
-INSERT INTO mig060._broquel_seed
+INSERT INTO _broquel_seed
   (code, name, family_key, status, sort_order, measure_label, measure_mm, measure_approx, viewer_shape,
    face_width, face_height, tags, gold_grams, merma, labor_cost, stone_cost, sia_price,
    photo_path, photo_full_path, face_photo_path)
@@ -332,8 +334,8 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.internal_categories WHERE lower(trim(name)) IN ('broquel', 'broqueles')
 );
 
-DROP TABLE IF EXISTS mig060._broquel_cat;
-CREATE TABLE mig060._broquel_cat AS
+DROP TABLE IF EXISTS _broquel_cat;
+CREATE TEMP TABLE _broquel_cat AS
 SELECT id
 FROM public.internal_categories
 WHERE lower(trim(name)) IN ('broquel', 'broqueles')
@@ -343,8 +345,8 @@ LIMIT 1;
 -- 5.2 Subcategorías: crear las que faltan (se empata por special_code)
 INSERT INTO public.internal_subcategories (internal_category_id, name, special_code, is_active, display_order)
 SELECT c.id, s.name, s.code, true, s.sort_order
-FROM mig060._broquel_seed s
-CROSS JOIN mig060._broquel_cat c
+FROM _broquel_seed s
+CROSS JOIN _broquel_cat c
 WHERE NOT EXISTS (
   SELECT 1
   FROM public.internal_subcategories sub
@@ -355,17 +357,17 @@ WHERE NOT EXISTS (
 -- Los nombres existentes no se tocan, salvo que estén vacíos
 UPDATE public.internal_subcategories sub
 SET name = s.name, updated_at = now()
-FROM mig060._broquel_seed s, mig060._broquel_cat c
+FROM _broquel_seed s, _broquel_cat c
 WHERE sub.internal_category_id = c.id
   AND upper(trim(sub.special_code)) = s.code
   AND coalesce(trim(sub.name), '') = '';
 
 -- Modelo → subcategoría (si hubiera claves repetidas, se toma la más antigua)
-DROP TABLE IF EXISTS mig060._broquel_map;
-CREATE TABLE mig060._broquel_map AS
+DROP TABLE IF EXISTS _broquel_map;
+CREATE TEMP TABLE _broquel_map AS
 SELECT DISTINCT ON (s.code) s.code, sub.id AS subcategory_id
-FROM mig060._broquel_seed s
-JOIN mig060._broquel_cat c ON true
+FROM _broquel_seed s
+JOIN _broquel_cat c ON true
 JOIN public.internal_subcategories sub
   ON sub.internal_category_id = c.id
  AND upper(trim(sub.special_code)) = s.code
@@ -375,8 +377,8 @@ ORDER BY s.code, sub.created_at NULLS LAST, sub.id;
 INSERT INTO public.subcategory_broquel_pricing
   (subcategory_id, gold_grams, carats, merma, labor_cost, stone_cost)
 SELECT m.subcategory_id, s.gold_grams, 10, s.merma, s.labor_cost, s.stone_cost
-FROM mig060._broquel_seed s
-JOIN mig060._broquel_map m ON m.code = s.code
+FROM _broquel_seed s
+JOIN _broquel_map m ON m.code = s.code
 WHERE s.gold_grams IS NOT NULL
 ON CONFLICT (subcategory_id) DO UPDATE
 SET gold_grams = EXCLUDED.gold_grams,
@@ -395,8 +397,8 @@ INSERT INTO public.broquel_catalog
 SELECT m.subcategory_id, s.code, s.name, s.family_key, s.status, s.measure_label, s.measure_mm, s.measure_approx,
        s.viewer_shape, s.face_width, s.face_height, s.tags, s.sort_order, s.sia_price,
        s.photo_path, s.photo_full_path, s.face_photo_path
-FROM mig060._broquel_seed s
-JOIN mig060._broquel_map m ON m.code = s.code
+FROM _broquel_seed s
+JOIN _broquel_map m ON m.code = s.code
 ON CONFLICT (subcategory_id) DO UPDATE
 SET photo_path = COALESCE(broquel_catalog.photo_path, EXCLUDED.photo_path),
     photo_full_path = COALESCE(broquel_catalog.photo_full_path, EXCLUDED.photo_full_path),
@@ -405,9 +407,12 @@ SET photo_path = COALESCE(broquel_catalog.photo_path, EXCLUDED.photo_path),
     face_height = COALESCE(broquel_catalog.face_height, EXCLUDED.face_height);
 
 -- Limpiar las tablas de apoyo
-DROP SCHEMA IF EXISTS mig060 CASCADE;
+DROP TABLE IF EXISTS _broquel_map;
+DROP TABLE IF EXISTS _broquel_cat;
+DROP TABLE IF EXISTS _broquel_seed;
+END
+$seed$;
 
-COMMIT;
 
 -- Verificación sugerida (solo lectura):
 --   SELECT status, count(*) FROM public.broquel_catalog GROUP BY status;
