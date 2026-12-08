@@ -3,6 +3,7 @@ import Footer from "@/components/shared/footer";
 import { BlogView } from "@/components/blog/blog-view";
 import { getPublishedPosts } from "@/lib/supabase/blog";
 import { toSiteLocale } from "@/lib/seo";
+import { getSectionSlots } from "@/lib/site-content/server";
 import type { BlogPostCard } from "@/types/blog";
 
 // Artículos publicados desde /admin/blog: se recargan cada minuto como máximo
@@ -20,10 +21,12 @@ const BlogPage = async ({ params }: { params: Promise<{ locale: string }> }) => 
     console.error("Error loading blog posts:", error);
   }
 
+  const sections = await getSectionSlots("blog");
+
   return (
     <>
       <Navbar />
-      <BlogView locale={locale} posts={posts} />
+      <BlogView locale={locale} posts={posts} sections={sections} />
       <Footer />
     </>
   );

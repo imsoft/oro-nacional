@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
 import { useAuthStore } from "@/stores/auth-store";
 import { Chevron } from "./site-nav";
+import { enterEditMode } from "@/lib/site-content/client";
 
 function UserIcon() {
   return (
@@ -29,6 +30,7 @@ function UserIcon() {
 export function SiteAccountMenu() {
   const t = useTranslations("site.account");
   const pathname = usePathname();
+  const locale = useLocale();
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const user = useAuthStore((s) => s.user);
   const isAdmin = useAuthStore((s) => s.hasCheckedSession && s.isAdmin);
@@ -95,10 +97,24 @@ export function SiteAccountMenu() {
           <div className="usr-m">{user?.email}</div>
         </div>
         {isAdmin ? (
-          <Link className="usr-it" href="/admin" onClick={close}>
-            <span>{t("adminPanel")}</span>
-            <span className="usr-ar" aria-hidden="true">→</span>
-          </Link>
+          <>
+            <Link className="usr-it" href="/admin" onClick={close}>
+              <span>{t("adminPanel")}</span>
+              <span className="usr-ar" aria-hidden="true">→</span>
+            </Link>
+            {/* «Editar en la página»: abre esta misma página en el modo edición */}
+            <button
+              type="button"
+              className="usr-it"
+              onClick={() => {
+                close();
+                void enterEditMode(pathname, locale).catch(() => undefined);
+              }}
+            >
+              <span>{t("editPage")}</span>
+              <span className="usr-ar" aria-hidden="true">✎</span>
+            </button>
+          </>
         ) : (
           <>
             <Link className="usr-it" href="/profile" onClick={close}>

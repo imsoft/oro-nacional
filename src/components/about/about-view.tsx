@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { SITE_CONTACT } from "@/lib/site-contact";
 import { DocViewer, type ViewerDoc } from "@/components/about/doc-viewer";
+import { OrderedSections } from "@/components/site-editor/ordered-sections";
+import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
 
 const IMG = "/rediseno/nosotros";
 const HOME_IMG = "/rediseno/inicio";
@@ -30,8 +32,21 @@ const Star = () => (
   </svg>
 );
 
-/** Nosotros del rediseño 2026 (Nosotros.dc.html). Los conteos llegan del catálogo. */
-export function AboutView({ models, families }: { models: number; families: number }) {
+const DEFAULT_SLOTS = toSlots(defaultSections("about"), false);
+
+/**
+ * Nosotros del rediseño 2026 (Nosotros.dc.html). Los conteos llegan del
+ * catálogo; el orden de las secciones, de getSectionSlots("about").
+ */
+export function AboutView({
+  models,
+  families,
+  sections = DEFAULT_SLOTS,
+}: {
+  models: number;
+  families: number;
+  sections?: SectionSlot[];
+}) {
   const t = useTranslations("aboutPage");
   const tSite = useTranslations("site");
   const [doc, setDoc] = useState<ViewerDoc | null>(null);
@@ -44,9 +59,10 @@ export function AboutView({ models, families }: { models: number; families: numb
     { n: String(models), label: t("facts.models", { families }) },
   ];
 
-  return (
-    <div className="on-site on-about">
-      {/* ---------- Portada ---------- */}
+  // Secciones en el orden de Contenido → «Páginas y orden» (ver OrderedSections)
+  const blocks: Record<string, ReactNode> = {
+    // ---------- Portada ----------
+    hero: (
       <section className="ab-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="ab-hero-img" src={`${HOME_IMG}/look-2.jpg`} alt="" fetchPriority="high" />
@@ -62,8 +78,9 @@ export function AboutView({ models, families }: { models: number; families: numb
           </div>
         </div>
       </section>
-
-      {/* ---------- Cifras ---------- */}
+    ),
+    // ---------- Cifras ----------
+    facts: (
       <section className="ab-facts">
         <div className="wrap">
           <div className="facts">
@@ -76,8 +93,9 @@ export function AboutView({ models, families }: { models: number; families: numb
           </div>
         </div>
       </section>
-
-      {/* ---------- Registro de contraste ---------- */}
+    ),
+    // ---------- Registro de contraste ----------
+    contrast: (
       <section className="ab-contrast" aria-labelledby="contraste-t">
         <div className="wrap ab-contrast-in">
           <div className="ab-seal">
@@ -119,8 +137,9 @@ export function AboutView({ models, families }: { models: number; families: numb
           </div>
         </div>
       </section>
-
-      {/* ---------- Lo que nos distingue ---------- */}
+    ),
+    // ---------- Lo que nos distingue ----------
+    pillars: (
       <section className="pilsec" aria-labelledby="distingue-t">
         <div className="wrap ab-pil-in">
           <div className="ab-head">
@@ -159,8 +178,9 @@ export function AboutView({ models, families }: { models: number; families: numb
           </div>
         </div>
       </section>
-
-      {/* ---------- Referencias ---------- */}
+    ),
+    // ---------- Referencias ----------
+    refs: (
       <section className="ab-refs" aria-labelledby="referencias-t">
         <div className="wrap ab-refs-in">
           <div className="ab-head ab-head-c">
@@ -201,8 +221,9 @@ export function AboutView({ models, families }: { models: number; families: numb
           </div>
         </div>
       </section>
-
-      {/* ---------- Visítanos ---------- */}
+    ),
+    // ---------- Visítanos ----------
+    visit: (
       <section className="ab-visit" aria-labelledby="visitanos-t">
         <div className="wrap ab-visit-in">
           <div className="ab-visit-pic">
@@ -220,6 +241,12 @@ export function AboutView({ models, families }: { models: number; families: numb
           </div>
         </div>
       </section>
+    ),
+  };
+
+  return (
+    <div className="on-site on-about">
+      <OrderedSections slots={sections} blocks={blocks} />
 
       {doc && <DocViewer doc={doc} onClose={closeDoc} />}
     </div>

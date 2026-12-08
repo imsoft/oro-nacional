@@ -10,6 +10,8 @@ import { digitalCatalogPdfUrl, packagePdfUrl, upcomingPdfUrl } from "@/lib/broqu
 import type { BroquelCatalog, BroquelModel } from "@/lib/broquel-catalog/types";
 import { AvisameForm } from "@/components/broquel-catalog/avisame-form";
 import { ZoomViewer, type ZoomPhoto } from "@/components/broquel-catalog/zoom-viewer";
+import { OrderedSections } from "@/components/site-editor/ordered-sections";
+import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
 
 const IMG = "/rediseno/inicio";
 
@@ -52,7 +54,16 @@ const IconMedal = () => (<Svg size={28} sw={1.5}><circle cx="12" cy="9" r="5" />
 const IconCard = () => (<Svg size={28} sw={1.5}><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></Svg>);
 
 /** Inicio del rediseño 2026 (Main.dc.html). Los precios llegan calculados del servidor. */
-export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
+const DEFAULT_SLOTS = toSlots(defaultSections("home"), false);
+
+export function HomeView({
+  catalog,
+  sections = DEFAULT_SLOTS,
+}: {
+  catalog: BroquelCatalog;
+  /** Orden y visibilidad de las secciones (getSectionSlots("home")) */
+  sections?: SectionSlot[];
+}) {
   const t = useTranslations("home");
   const tSite = useTranslations("site");
   const locale = useLocale();
@@ -118,9 +129,10 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
     <button type="button" className="zbtn" aria-label={t("gallery.openPhoto", { alt })} onClick={() => setZoom({ src, alt, caption })} />
   );
 
-  return (
-    <div className="on-site on-home">
-      {/* ---------- Portada ---------- */}
+  // Secciones en el orden de Contenido → «Páginas y orden» (ver OrderedSections)
+  const blocks: Record<string, ReactNode> = {
+    // ---------- Portada ----------
+    hero: (
       <section className="hero">
         <div className="wrap hero-in">
           <div className="hero-txt">
@@ -156,8 +168,9 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
           </div>
         </div>
       </section>
-
-      {/* ---------- Tablero de avisos ---------- */}
+    ),
+    // ---------- Tablero de avisos ----------
+    avisos: (
       <section id="avisos" className="board" aria-labelledby="avisos-t">
         <div className="wrap board-in">
           <div className="sec-head">
@@ -224,8 +237,9 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
           </div>
         </div>
       </section>
-
-      {/* ---------- Paquetes listos ---------- */}
+    ),
+    // ---------- Paquetes listos ----------
+    paquetes: (
       <section id="paquetes" className="sec" aria-labelledby="paquetes-t">
         <div className="wrap sec-in">
           <div className="sec-head pkhead">
@@ -304,8 +318,9 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
           </article>
         </div>
       </section>
-
-      {/* ---------- Promoción por pares ---------- */}
+    ),
+    // ---------- Promoción por pares ----------
+    promo: (
       <section id="promo" className="sec" aria-labelledby="promo-t">
         <div className="wrap sec-in promo-in">
           <div className="promo-pic">
@@ -339,8 +354,9 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
           </div>
         </div>
       </section>
-
-      {/* ---------- Descargas ---------- */}
+    ),
+    // ---------- Descargas ----------
+    descargas: (
       <section id="descargas" className="dls" aria-labelledby="descargas-t">
         <div className="wrap sec-in">
           <div className="dls-head">
@@ -393,8 +409,9 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
           </div>
         </div>
       </section>
-
-      {/* ---------- Así se ven en la modelo ---------- */}
+    ),
+    // ---------- Así se ven en la modelo ----------
+    looks: (
       <section className="sec" aria-labelledby="looks-t">
         <div className="wrap sec-in">
           <div className="sec-head">
@@ -448,57 +465,57 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
           </div>
         </div>
       </section>
-
-      {/* ---------- Invierno: próximos modelos ---------- */}
-      {hasUpcoming && (
-        <section id="invierno" className="sec" aria-labelledby="invierno-t">
-          <div className="wrap sec-in">
-            <div className="sec-head whead">
-              <div>
-                <div className="eyebrow">{t("winter.eyebrow")}</div>
-                <h2 id="invierno-t" className="h2">{t("winter.title")}</h2>
-                <p>{t("winter.text")}</p>
-                <div className="wchips">
-                  <span className="chipk">{t("winter.chip1")}</span>
-                  <span className="chipk">{t("winter.chipN", { count: proximos.length })}</span>
-                  <span className="chipk">{t("winter.chipF", { count: families })}</span>
-                </div>
-              </div>
-              <div>
-                <Link className="btn btn-ghost" href="/catalog?tab=proximos">{t("winter.cta")}</Link>
+    ),
+    // ---------- Invierno: próximos modelos ----------
+    invierno: hasUpcoming ? (
+      <section id="invierno" className="sec" aria-labelledby="invierno-t">
+        <div className="wrap sec-in">
+          <div className="sec-head whead">
+            <div>
+              <div className="eyebrow">{t("winter.eyebrow")}</div>
+              <h2 id="invierno-t" className="h2">{t("winter.title")}</h2>
+              <p>{t("winter.text")}</p>
+              <div className="wchips">
+                <span className="chipk">{t("winter.chip1")}</span>
+                <span className="chipk">{t("winter.chipN", { count: proximos.length })}</span>
+                <span className="chipk">{t("winter.chipF", { count: families })}</span>
               </div>
             </div>
-            <AvisameForm idPrefix="avh" variant="home" />
-            <div className="g6">
-              {proximos.slice(0, 12).map((m) => {
-                const name = nameOf(m);
-                return (
-                  <button
-                    key={m.code}
-                    type="button"
-                    className="pxcard"
-                    aria-label={t("winter.open", { name })}
-                    onClick={() =>
-                      setZoom({ src: m.photoFull || m.photo || "", alt: name, caption: t("winter.zoomCaption", { name }) })
-                    }
-                  >
-                    {m.photo && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={m.photo} alt={name} loading="lazy" />
-                    )}
-                    <div>
-                      <strong>{name}</strong>
-                      <span className="pxsoon">{t("winter.soon")}</span>
-                    </div>
-                  </button>
-                );
-              })}
+            <div>
+              <Link className="btn btn-ghost" href="/catalog?tab=proximos">{t("winter.cta")}</Link>
             </div>
           </div>
-        </section>
-      )}
-
-      {/* ---------- ¿Por qué comprar? ---------- */}
+          <AvisameForm idPrefix="avh" variant="home" />
+          <div className="g6">
+            {proximos.slice(0, 12).map((m) => {
+              const name = nameOf(m);
+              return (
+                <button
+                  key={m.code}
+                  type="button"
+                  className="pxcard"
+                  aria-label={t("winter.open", { name })}
+                  onClick={() =>
+                    setZoom({ src: m.photoFull || m.photo || "", alt: name, caption: t("winter.zoomCaption", { name }) })
+                  }
+                >
+                  {m.photo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={m.photo} alt={name} loading="lazy" />
+                  )}
+                  <div>
+                    <strong>{name}</strong>
+                    <span className="pxsoon">{t("winter.soon")}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    ) : null,
+    // ---------- ¿Por qué comprar? ----------
+    whys: (
       <section className="whys" aria-labelledby="why-t">
         <div className="wrap sec-in">
           <div className="whys-head">
@@ -534,6 +551,12 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
           </div>
         </div>
       </section>
+    ),
+  };
+
+  return (
+    <div className="on-site on-home">
+      <OrderedSections slots={sections} blocks={blocks} />
 
       {zoom && <ZoomViewer photo={zoom} onClose={closeZoom} />}
     </div>

@@ -2,6 +2,7 @@ import Navbar from "@/components/shared/navbar";
 import Footer from "@/components/shared/footer";
 import { HomeView } from "@/components/home/home-view";
 import { getBroquelCatalog } from "@/lib/broquel-catalog/server";
+import { getSectionSlots } from "@/lib/site-content/server";
 import { JsonLd, getOrganizationSchema, getWebsiteSchema, getLocalBusinessSchema } from "@/components/seo/json-ld";
 import type { Metadata } from "next";
 import { buildAlternates } from "@/lib/seo";
@@ -24,7 +25,7 @@ export async function generateMetadata({
 const Home = async ({ params }: { params: Promise<{ locale: string }> }) => {
   const { locale } = await params;
   const schemaLocale = locale === "en" ? "en" : "es";
-  const catalog = await getBroquelCatalog();
+  const [catalog, sections] = await Promise.all([getBroquelCatalog(), getSectionSlots("home")]);
 
   return (
     <>
@@ -34,7 +35,7 @@ const Home = async ({ params }: { params: Promise<{ locale: string }> }) => {
       <JsonLd data={getLocalBusinessSchema(schemaLocale)} />
 
       <Navbar />
-      <HomeView catalog={catalog} />
+      <HomeView catalog={catalog} sections={sections} />
       <Footer />
     </>
   );

@@ -6,7 +6,9 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { useAuthStore } from "@/stores/auth-store";
 import { SITE_LOGO_SRC } from "@/components/shared/site-nav";
-import { adminFetch } from "@/lib/admin/client";
+import { adminFetch, errorText } from "@/lib/admin/client";
+import { enterEditMode, exitEditMode } from "@/lib/site-content/client";
+import { toast } from "sonner";
 import type { AdminBadges } from "@/lib/admin/types";
 import { Icon } from "./ui";
 import {
@@ -19,7 +21,7 @@ import {
   type PanelSectionKey,
 } from "./nav";
 
-export function PanelFrame({ children }: { children: ReactNode }) {
+export function PanelFrame({ children, editing = false }: { children: ReactNode; editing?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuthStore();
@@ -57,6 +59,17 @@ export function PanelFrame({ children }: { children: ReactNode }) {
     productos: "con existencia baja",
   };
 
+  const [opening, setOpening] = useState(false);
+  const openEditor = async () => {
+    setOpening(true);
+    try {
+      await enterEditMode("/");
+    } catch (e) {
+      toast.error(errorText(e));
+      setOpening(false);
+    }
+  };
+
   const handleLogout = async () => {
     await logout();
     router.push("/");
@@ -70,6 +83,9 @@ export function PanelFrame({ children }: { children: ReactNode }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={SITE_LOGO_SRC} alt="Oro Nacional 10K" />
           </Link>
+          <button type="button" className="btn btn-gold pn-editpage" onClick={openEditor} disabled={opening}>
+            ✎ Editar en la página
+          </button>
           <nav className="navl" aria-label="Secciones">
             {PANEL_SECTIONS.map((s) => {
               const on = section?.key === s.key;
@@ -119,9 +135,16 @@ export function PanelFrame({ children }: { children: ReactNode }) {
         <main className="main">
           <div className="top">
             <h1>{title}</h1>
-            <Link href="/catalog" className="btn btn-line btn-sm">
-              Ver el catálogo
-            </Link>
+            <div className="pn-topact">
+              {editing && (
+                <button type="button" className="btn btn-line btn-sm" onClick={() => void exitEditMode(window.location.pathname)}>
+                  Salir de la edición
+                </button>
+              )}
+              <Link href="/catalog" className="btn btn-line btn-sm">
+                Ver el catálogo
+              </Link>
+            </div>
           </div>
           <div className="body">
             {section?.tabs && (

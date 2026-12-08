@@ -8,8 +8,11 @@ import { PanelFrame } from "@/components/admin/panel/panel-frame";
 
 export default function AdminShell({
   children,
+  editing = false,
 }: {
   children: React.ReactNode;
+  /** Modo «Editar en la página» activo (Draft Mode) */
+  editing?: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations("auth.session");
@@ -53,5 +56,5 @@ export default function AdminShell({
     return null;
   }
 
-  return <PanelFrame>{children}</PanelFrame>;
+  return <PanelFrame editing={editing}>{children}</PanelFrame>;
 }

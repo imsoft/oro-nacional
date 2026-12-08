@@ -1,21 +1,36 @@
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import { AvisameForm } from "@/components/broquel-catalog/avisame-form";
 import type { BlogPostCard as BlogPostCardData } from "@/types/blog";
 import { BlogPostCard } from "./post-card";
+import { OrderedSections } from "@/components/site-editor/ordered-sections";
+import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
+
+const DEFAULT_SLOTS = toSlots(defaultSections("blog"), false);
 
 /**
  * Blog del rediseño 2026 (Blog.dc.html): portada, artículo destacado (el más
  * reciente), cuadrícula con el resto y bloque «Avísame». Los artículos son los
  * publicados desde /admin/blog; los del diseño eran solo de muestra.
  */
-export async function BlogView({ locale, posts }: { locale: string; posts: BlogPostCardData[] }) {
+export async function BlogView({
+  locale,
+  posts,
+  sections = DEFAULT_SLOTS,
+}: {
+  locale: string;
+  posts: BlogPostCardData[];
+  /** Orden de secciones (getSectionSlots("blog")) */
+  sections?: SectionSlot[];
+}) {
   const t = await getTranslations({ locale, namespace: "blogPage" });
   const [featured, ...rest] = posts;
 
-  return (
-    <main className="on-site on-blog">
-      {/* ---------- Portada ---------- */}
+  // Secciones en el orden de Contenido → «Páginas y orden» (ver OrderedSections)
+  const blocks: Record<string, ReactNode> = {
+    // ---------- Portada ----------
+    hero: (
       <section className="bl-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="bl-hero-img" src="/rediseno/inicio/hero-modelo.jpg" alt="" />
@@ -28,8 +43,9 @@ export async function BlogView({ locale, posts }: { locale: string; posts: BlogP
           </div>
         </div>
       </section>
-
-      {/* ---------- Artículos ---------- */}
+    ),
+    // ---------- Artículos ----------
+    posts: (
       <div className="wrap bl-main">
         {featured ? (
           <>
@@ -53,11 +69,18 @@ export async function BlogView({ locale, posts }: { locale: string; posts: BlogP
           </div>
         )}
       </div>
-
-      {/* ---------- Entérate de los próximos modelos ---------- */}
+    ),
+    // ---------- Entérate de los próximos modelos ----------
+    newsletter: (
       <section className="wrap bl-nl">
         <AvisameForm idPrefix="avb" variant="home" />
       </section>
+    ),
+  };
+
+  return (
+    <main className="on-site on-blog">
+      <OrderedSections slots={sections} blocks={blocks} />
     </main>
   );
 }

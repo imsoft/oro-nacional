@@ -6,6 +6,8 @@ import { SITE_CONTACT } from "@/lib/site-contact";
 import { getWhatsAppHref } from "@/lib/whatsapp";
 import { ContactForm } from "@/components/contact/contact-form";
 import { CONTACT_FAQ_COUNT } from "@/components/contact/faq";
+import { OrderedSections } from "@/components/site-editor/ordered-sections";
+import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <span className="whyi">
@@ -15,17 +17,20 @@ const Icon = ({ children }: { children: ReactNode }) => (
   </span>
 );
 
-/** Contacto del rediseño 2026 (Contacto.dc.html). */
-export function ContactView() {
+const DEFAULT_SLOTS = toSlots(defaultSections("contact"), false);
+
+/** Contacto del rediseño 2026 (Contacto.dc.html). Orden de secciones: getSectionSlots("contact"). */
+export function ContactView({ sections = DEFAULT_SLOTS }: { sections?: SectionSlot[] }) {
   const t = useTranslations("contactPage");
   const tSite = useTranslations("site");
   const [open, setOpen] = useState(0);
   const whatsapp = getWhatsAppHref(SITE_CONTACT.phone);
   const hours = tSite("footer.hours").split(" · ");
 
-  return (
-    <div className="on-site on-contact">
-      {/* ---------- Portada ---------- */}
+  // Secciones en el orden de Contenido → «Páginas y orden» (ver OrderedSections)
+  const blocks: Record<string, ReactNode> = {
+    // ---------- Portada ----------
+    hero: (
       <section className="ct-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="ct-hero-img" src="/rediseno/inicio/promo-perfil.jpg" alt="" fetchPriority="high" />
@@ -36,8 +41,9 @@ export function ContactView() {
           <p>{t("hero.text")}</p>
         </div>
       </section>
-
-      {/* ---------- Formulario y datos ---------- */}
+    ),
+    // ---------- Formulario y datos ----------
+    main: (
       <section className="wrap ct-main">
         <ContactForm />
 
@@ -102,8 +108,9 @@ export function ContactView() {
           </div>
         </aside>
       </section>
-
-      {/* ---------- Preguntas frecuentes ---------- */}
+    ),
+    // ---------- Preguntas frecuentes ----------
+    faq: (
       <section className="wrap ct-faq" aria-labelledby="ct-faq-t">
         <div className="eyebrow">{t("faq.eyebrow")}</div>
         <h2 id="ct-faq-t" className="h2">{t("faq.title")}</h2>
@@ -133,6 +140,12 @@ export function ContactView() {
           })}
         </div>
       </section>
+    ),
+  };
+
+  return (
+    <div className="on-site on-contact">
+      <OrderedSections slots={sections} blocks={blocks} />
     </div>
   );
 }

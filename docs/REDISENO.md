@@ -15,7 +15,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 2. **Donde el diseño define un comportamiento, se sigue el diseño**, por ejemplo: si los pares de paquete cuentan para el descuento o cómo se arma el mensaje de WhatsApp.
 3. **Lo que el diseño simula se hace real:** precios de la calculadora, carrito persistente, cobros en el servidor, formularios que guardan y paneles conectados a Supabase.
 4. **Se conservan del sitio actual:** Stripe (tarjeta y meses con plazo fijo en `/pago/[orderId]`), webhooks, correos, cuentas y es/en con MXN/USD.
-5. **El "modo edición" del diseño no se copia.** Lo que cubre es la edición de textos e imágenes principales y el orden de secciones desde el panel (módulo 12), con botón de publicar. No es un editor libre tipo Wix.
+5. **«Editar en la página» (módulo 12)** cubre los textos y el orden y la visibilidad de las secciones, con borrador y botón de publicar (ver «Edición en la página y orden de secciones»). No es un editor libre tipo Wix: fotos y enlaces no se cambian desde ahí.
 
 ## Datos del diseño (versión 1796670659)
 
@@ -95,6 +95,19 @@ Estructura de `Panel.dc.html` en `src/components/admin/panel/` (menú lateral, b
 - Los artículos del blog solo declaran (hreflang, sitemap) los idiomas en que están escritos.
 - Textos revisados en inglés; se quitaron promesas sin confirmar (devoluciones a 30 días, recogida en tienda, facturas, rastreo en tiempo real).
 - Revisado con Playwright en Chrome, Safari y Firefox de 320 a 1440 px y con axe.
+
+## Edición en la página y orden de secciones
+
+Requiere la migración `supabase/migrations/063_site_content.sql` (la corre una persona en el SQL Editor de Supabase). Mientras no se corra, el sitio se ve igual que con `messages/*.json` y el panel avisa que falta.
+
+- **Datos.** `site_content` guarda por clave de `messages/*.json` e idioma el texto publicado y el borrador (`draft_pending`; borrador `NULL` = volver al original). `site_sections` guarda por página `{ order, hidden }` publicado y en borrador. El público solo lee lo publicado (RLS y permisos por columna); se escribe por `/api/admin/site-content` (verifica el rol con `guardAdmin` y usa el service role). Publicar y descartar aplican todo lo pendiente, en los dos idiomas (`publish_site_content()` y `discard_site_content()`).
+- **Textos publicados.** `src/i18n/request.ts` pone los textos publicados encima de `messages/{locale}.json` (`getPublishedTexts`, en caché con la etiqueta `site-content`; publicar la invalida con `revalidateTag` y regenera todo con `revalidatePath("/[locale]", "layout")`).
+- **Modo edición = Draft Mode de Next.** «✎ Editar en la página» (menú lateral del panel, Contenido → «Páginas y orden» y menú «Administración» del encabezado) llama a `/api/admin/site-content/edit-mode`, que verifica que sea admin y activa Draft Mode. Con Draft Mode las páginas se pintan con los borradores (solo los ve ese admin) y el layout carga el editor (`src/components/site-editor/`), que se descarga solo en ese caso. «Salir» (barra) o «Salir de la edición» (panel) borra la cookie.
+- **Cómo se sabe qué clave es cada texto.** En Draft Mode el servidor envuelve cada texto de los mensajes con marcas invisibles (U+2063 + índice de la clave en base 4 + texto + U+2064 + índice; `src/lib/site-content/messages.ts`). Pasan por `t()`, `t.rich()` y `t.raw()` igual en componentes de servidor y de cliente, así que el código de las páginas no cambia. El editor recorre los nodos de texto, empareja las marcas, pone el borde punteado en el elemento que contiene cada texto y, al hacer clic, usa la posición del cursor para elegir el texto exacto. Fuera del modo edición no hay marcas. Lo que no se puede editar así: textos en atributos (alt, aria-label, placeholder, título de la pestaña) y los que el código parte o arma (p. ej. el horario se parte en líneas: se edita el texto completo).
+- **Editor.** Barra MODO EDICIÓN del diseño (páginas, ES/EN, cambios sin publicar, «Secciones ▾», «Descartar», «Publicar cambios», «Salir») y editor a la derecha (abajo en móvil) con estado (original, publicado, borrador), «Aceptar», «Cancelar» y «Volver al original». Los textos sin valores se ven al escribir; los demás al aceptar (la página se vuelve a pintar con el borrador). Se rechaza (aviso con `role="alert"`) un texto que pierde o inventa valores `{n}`, cambia etiquetas `<strong>…</strong>` o tiene llaves mal cerradas (`src/lib/site-content/icu.ts`, también en el servidor). Como en el diseño, la página no responde a clics en el modo edición (salvo acordeones y preguntas) y se cambia de página con la barra.
+- **Páginas editables:** Inicio, Catálogo, Nosotros, Blog, Contacto, Privacidad y Términos, Envíos, Cuidados y Preguntas frecuentes.
+- **Orden de secciones** (`src/lib/site-content/sections.ts`): Inicio, Nosotros, Contacto y Blog. Cada vista arma sus secciones en un objeto y las pinta con `OrderedSections`; la página pasa `getSectionSlots(page)`. La portada (con el h1) es fija. Las ocultas no se envían a los visitantes; en el modo edición se ven atenuadas con la etiqueta «Oculta en el sitio». En el panel se suben, bajan y apagan; en la barra solo se ocultan («Secciones ▾»), como en el diseño.
+- **No se replicó del diseño:** cambiar fotos y enlaces desde la página (las fotos de la portada siguen en Contenido → «Fotos de la portada»), la pestaña «Referencias» (alta de capturas con estrellas: los textos de las referencias sí se editan en la página) y el orden de Catálogo (sus bloques son pestañas y filtros) y de Legal (el orden lo da la página que se abre).
 
 ## Pendiente del cliente
 

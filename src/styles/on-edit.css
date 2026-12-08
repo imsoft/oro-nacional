@@ -1,0 +1,79 @@
+/*
+ * «Editar en la página» (modo edición del diseño: barra MODO EDICIÓN,
+ * bordes punteados, editor a la derecha y «Secciones ▾»). Valores copiados
+ * del script _onpInit de Main.dc.html. Solo aparece con Draft Mode (admin);
+ * todo lleva el prefijo onp- y vive dentro de [data-onp-ui] o en atributos
+ * data-onp-* que el editor pone en la página.
+ */
+
+/* Secciones ocultas: solo llegan en el modo edición, atenuadas */
+.onp-dim { outline: 2px dashed #B3261E; outline-offset: -2px; position: relative; }
+.onp-dim > * { opacity: .4; }
+.onp-dim::before { content: "Oculta en el sitio"; position: absolute; top: 10px; left: 10px; z-index: 5; background: #7B2420; color: #fff; font: 700 12px/1 var(--font-inter), system-ui, sans-serif; padding: 6px 10px; border-radius: 999px; }
+
+/* Textos editables */
+html.onp-edit { scroll-padding-top: 64px; }
+html.onp-edit body { padding-top: 52px; }
+html.onp-edit .on-site.stk { top: 52px; }
+html.onp-edit .on-cat .pkbar { top: calc(var(--stk-h, 58px) + 52px); }
+html.onp-edit [data-onp-t] { outline: 1.5px dashed #C5AB78; outline-offset: 2px; cursor: pointer; }
+html.onp-edit [data-onp-t]:hover { outline-color: #7E6637; background-color: rgba(247, 235, 196, .6); }
+html.onp-edit [data-onp-sel] { outline: 2px solid #7E6637; background-color: rgba(247, 235, 196, .75); }
+
+/* ---------- Barra ---------- */
+.onp-root { font-family: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.onp-root button { font-family: inherit; }
+.onp-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2147483646; height: 52px; box-sizing: border-box; background: #1B1515; color: #fff; display: flex; align-items: center; gap: 6px; padding: 0 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, .35); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.onp-dot { width: 9px; height: 9px; border-radius: 50%; background: #D7C08A; flex: none; }
+.onp-title { font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
+.onp-pages { display: flex; align-items: center; gap: 2px; }
+.onp-pg { font-size: 13px; padding: 7px 9px; border-radius: 999px; text-decoration: none; white-space: nowrap; color: #EDE6D6; }
+.onp-pg:hover { background: rgba(255, 255, 255, .08); }
+.onp-pg.on { color: #1B1515; background: #D7C08A; }
+.onp-sp { flex: 1; min-width: 8px; }
+.onp-loc { display: inline-flex; border: 1px solid #6F675E; border-radius: 999px; overflow: hidden; flex: none; }
+.onp-lc { font-size: 12px; font-weight: 700; padding: 6px 10px; color: #EDE6D6; text-decoration: none; }
+.onp-lc.on { background: #EDE6D6; color: #1B1515; }
+.onp-lc:not(.on):hover { background: rgba(255, 255, 255, .1); }
+.onp-count { font-size: 12.5px; color: #D7C08A; white-space: nowrap; }
+.onp-btn { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 7px 12px; cursor: pointer; border: 1px solid #C5AB78; background: #fff; color: #4A3A17; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1.1; flex: none; }
+.onp-btn:hover { background: #FBF6E6; }
+.onp-gold { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 9px 16px; cursor: pointer; border: 0; background: linear-gradient(135deg, #D7C08A, #A38A56); color: #1B1515; white-space: nowrap; flex: none; }
+.onp-gold[data-empty] { opacity: .6; }
+.onp-btn:disabled, .onp-gold:disabled { opacity: .5; cursor: not-allowed; }
+.onp-root a:focus-visible, .onp-root button:focus-visible, .onp-root input:focus-visible, .onp-root textarea:focus-visible { outline: 2px solid #D7C08A; outline-offset: 2px; }
+.onp-note-bar { position: fixed; top: 52px; left: 0; right: 0; z-index: 2147483645; margin: 0; background: #F4EAC8; color: #5F4E2A; font-size: 13px; font-weight: 600; text-align: center; padding: 6px 14px; }
+
+/* ---------- Ventanas: editor y secciones ---------- */
+.onp-box { position: fixed; top: 62px; right: 14px; z-index: 2147483646; width: 330px; max-width: calc(100vw - 28px); max-height: calc(100vh - 76px); overflow: auto; box-sizing: border-box; background: #fff; color: #1B1515; border: 1px solid #D8D1C2; border-top: 3px solid #C5AB78; border-radius: 10px; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .45); padding: 18px 18px 16px; font-size: 14px; line-height: 1.4; }
+.onp-secbox { top: 56px; width: 300px; padding: 14px 16px; }
+.onp-box-t { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.onp-box-s { font-size: 12.5px; color: #6F675E; margin-bottom: 10px; }
+.onp-secrow { display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 13.5px; cursor: pointer; }
+.onp-secrow input { width: 16px; height: 16px; accent-color: #7E6637; flex: none; }
+.onp-secrow em { margin-left: auto; font-size: 11.5px; color: #6F675E; font-style: normal; }
+.onp-box-a { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #7A6232; text-decoration: none; }
+.onp-lbl { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7E6637; margin: 2px 0 6px; }
+.onp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.onp-meta code { font-size: 11.5px; color: #5E564B; background: #F4F1EB; border-radius: 6px; padding: 2px 6px; word-break: break-all; }
+.onp-pill { display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.onp-pill.warn { background: #F4EAC8; color: #6B5528; }
+.onp-pill.ok { background: #E8EEE8; color: #3F5A48; }
+.onp-pill.mute { background: #EFEDE8; color: #5E564B; }
+.onp-ta { width: 100%; box-sizing: border-box; border: 1px solid #D8D1C2; border-radius: 8px; padding: 10px; font: 14.5px/1.4 var(--font-inter), system-ui, sans-serif; color: #1B1515; background: #fff; resize: vertical; min-height: 74px; }
+.onp-ta[aria-invalid=true] { border-color: #B3261E; }
+.onp-err { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #F3E3E0; color: #7B2420; font-size: 13px; font-weight: 600; }
+.onp-keep { margin: 8px 0 0; font-size: 12.5px; color: #5F4E2A; }
+.onp-help { margin: 6px 0 0; font-size: 12.5px; color: #6F675E; }
+.onp-pub { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #F7F5F0; font-size: 12.5px; color: #4A433A; white-space: pre-wrap; }
+.onp-pub span { font-weight: 700; color: #5E564B; }
+.onp-foot { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.onp-grow { flex: 1; }
+.onp-reset { width: 100%; justify-content: center; color: #7B2420; border-color: #E2C3BF; }
+.onp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.onp-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 2147483647; background: #1B1515; color: #fff; font-size: 14px; padding: 11px 18px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); max-width: 90vw; box-sizing: border-box; }
+
+@media (max-width: 640px) {
+  .onp-box { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-width: none; max-height: 62vh; }
+  .onp-toast { bottom: auto; top: 62px; }
+}
