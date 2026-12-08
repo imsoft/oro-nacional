@@ -119,7 +119,8 @@ const Navbar = () => {
           <SiteNavLinks label={t("stickyNav")} />
           {stickyCart && (
             <Link href="/catalog?carrito=1" aria-label={cartLabel} className="stk-cart">
-              {t("cart")}
+              <CartIcon />
+              <span className="stk-cart-t">{t("cart")}</span>
               {cartCount > 0 && (
                 <span className="cbadge" aria-hidden="true">{cartCount}</span>
               )}

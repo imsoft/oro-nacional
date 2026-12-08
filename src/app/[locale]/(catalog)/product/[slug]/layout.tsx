@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getProductBySlug } from "@/lib/supabase/products";
 import { supabase } from "@/lib/supabase/client";
+import { notFoundMetadata } from "@/lib/not-found-metadata";
 
 // Force dynamic rendering - don't try to statically generate during build
 export const dynamic = 'force-dynamic';
@@ -29,9 +30,9 @@ export async function generateMetadata({
     const product = await getProductBySlug(slug, locale as 'es' | 'en');
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.oronacional.com';
 
-    // Metadata por defecto si no existe el producto
+    // Producto inexistente: el layout responde 404 (ver ProductLayout)
     if (!product) {
-      return defaultMetadata;
+      return (await activeProductExists(slug)) === false ? notFoundMetadata(locale) : defaultMetadata;
     }
 
     const categoryName = product.category?.name || (locale === 'es' ? "Joyería" : "Jewelry");

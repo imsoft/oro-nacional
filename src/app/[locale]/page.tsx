@@ -1,6 +1,5 @@
 import HeroSection from "@/components/shared/hero-section";
 import { HomePackages } from "@/components/broquel-catalog/home-packages";
-import FeaturedCollection from "@/components/shared/featured-collection";
 import Benefits from "@/components/shared/benefits";
 import CallToAction from "@/components/shared/call-to-action";
 import Footer from "@/components/shared/footer";
@@ -40,7 +39,6 @@ const Home = async ({ params }: { params: Promise<{ locale: string }> }) => {
       <MarketTicker />
 
       <HomePackages />
-      <FeaturedCollection />
       <Benefits />
       <CallToAction />
       <Footer />

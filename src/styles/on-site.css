@@ -149,9 +149,18 @@
     /* Barra fija en móvil: sin logo y con menos relleno (fit() del diseño) */
     .on-site .stk-in { padding: 4px 16px; }
     .on-site .stk-logo { display: none; }
+    .on-site.stk .nav { gap: 4px 20px; }
   }
   @media (max-width: 460px) {
     .on-site .hdr .nav { gap: 4px 14px; }
+    /* Barra fija en teléfonos: el carrito queda solo con su icono (el nombre
+       va en aria-label) y el menú cabe completo desde 360 px. Si aún no cabe
+       (320 px), se desliza de lado y un desvanecido indica que hay más. */
+    /* min-height: misma altura (54 px) que la barra «Tu paquete» del catálogo espera */
+    .on-site.stk .stk-in { gap: 12px; min-height: 53px; }
+    .on-site.stk .nav { gap: 4px 10px; min-width: 0; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); padding-right: 14px; }
+    .on-site.stk .nav a { font-size: 13.5px; }
+    .on-site .stk-cart-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .on-site .g3,
     .on-site .g4 { grid-template-columns: minmax(0, 1fr); }
   }
