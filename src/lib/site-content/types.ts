@@ -1,6 +1,6 @@
 // Respuesta de GET /api/admin/site-content (panel y modo edición).
 import type { SitePage, StoredSections } from "./sections";
-import type { ImageValue, LinkValue, MediaKind } from "./media";
+import type { ImageValue, LinkValue, MediaKind, VideoValue } from "./media";
 
 export interface SiteTextRow {
   key: string;
@@ -24,9 +24,9 @@ export interface SiteMediaRow {
   slot: string;
   kind: MediaKind;
   /** Publicado; null = el del código */
-  published: ImageValue | LinkValue | null;
+  published: ImageValue | LinkValue | VideoValue | null;
   /** Borrador; si pending y es null, el borrador es «volver al original» */
-  draft: ImageValue | LinkValue | null;
+  draft: ImageValue | LinkValue | VideoValue | null;
   pending: boolean;
 }
 
@@ -35,6 +35,8 @@ export interface SiteContentState {
   available: boolean;
   /** false si la migración 065 (fotos, enlaces y referencias) aún no se corre */
   mediaAvailable: boolean;
+  /** false si la migración 069 (videos en las páginas) aún no se corre */
+  videoAvailable: boolean;
   texts: SiteTextRow[];
   sections: SiteSectionsRow[];
   media: SiteMediaRow[];

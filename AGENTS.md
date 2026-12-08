@@ -76,7 +76,7 @@ src/
   types/       tipos por dominio
 messages/es.json, messages/en.json   todos los textos de la interfaz
 emails/        plantillas react-email; emails/components/email-layout.tsx es el diseño común
-supabase/migrations/       migraciones SQL numeradas (la última es 068)
+supabase/migrations/       migraciones SQL numeradas (la última es 069)
 supabase/email-templates/  plantillas HTML de Auth para pegar en el panel de Supabase
 docs/          guías antiguas de configuración (pueden estar desactualizadas)
 ```
@@ -99,6 +99,7 @@ docs/          guías antiguas de configuración (pueden estar desactualizadas)
 - **Meses con intereses.** Son enlaces de pago con plazo fijo de 3, 6 o 12 meses (mínimos $300, $600 y $1,200). El total se "infla" para cubrir la comisión de Stripe más IVA: `total = base / (1 − tasa × 1.16)`. La lógica vive en `src/lib/payment-links/installments.ts`. Stripe Checkout no permite fijar el plazo, por eso existe la página propia `/pago/[orderId]`, que confirma el PaymentIntent con `plan: { type: 'fixed_count', ... }`. Solo tarjetas de crédito mexicanas. En los textos siempre es "meses **con** intereses", nunca "sin intereses".
 - **Importación desde Excel** (`/admin/productos/importar`): una fila por talla, agrupadas por la columna Clave; fotos en un ZIP enlazadas por nombre de archivo; los precios vacíos se calculan con la calculadora. Si agregas un campo al producto, actualiza `src/lib/product-import/columns.ts`, `template.ts` y `parse.ts`.
 - **Contacto oficial.** Teléfono y WhatsApp 33 1608 3664. Desde la migración 066 el teléfono, correo, dirección, redes y horario se editan en el panel (Configuración, `store_settings`) y `src/lib/site-contact.ts` es el respaldo. En el servidor léelos con `getCachedSiteContact()` y en el navegador con `useSiteContact()`; nunca escritos a mano en componentes.
+- **Subidas y medios.** Ningún archivo pasa por una función de Vercel (corta los cuerpos en ~4.5 MB): el panel sube directo a Storage con URL firmada (`uploadMedia` en `src/lib/media/upload-client.ts`, que firma en `/api/admin/media/sign` y registra en `/api/admin/media`). Lo subido queda en la biblioteca (`media_assets`, migración 069, pantalla `/admin/medios`). Los videos de YouTube/Vimeo se insertan solo con `youtube-nocookie.com` y `player.vimeo.com`, los únicos orígenes en el `frame-src` de la CSP (`next.config.ts`); si agregas otro marco (p. ej. un mapa), agrégalo ahí.
 - **Correos.** Todos usan `EmailLayout` (tema claro, logo, pie con contacto). Los asuntos van en español y sin emojis. Hay correo por cada cambio de estado del pedido.
 
 ## Convenciones

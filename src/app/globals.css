@@ -16,6 +16,7 @@
 @import "../styles/on-pay.css";
 /* «Editar en la página» (solo admins, modo edición) */
 @import "../styles/on-edit.css";
+@import "../styles/media-library.css";
 
 @custom-variant dark (&:is(.dark *));
 

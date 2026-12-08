@@ -20,9 +20,11 @@ import {
   MEDIA_SLOTS,
   parseImageValue,
   parseLinkValue,
+  parseSlotVideo,
   sameValue,
   type ImageValue,
   type LinkValue,
+  type VideoValue,
 } from "@/lib/site-content/media";
 import es from "../../../../../messages/es.json";
 import en from "../../../../../messages/en.json";
@@ -48,23 +50,33 @@ const isMissingMedia = (error: { code?: string; message?: string } | null) =>
 
 const MEDIA_MIGRATION_MSG = "Falta correr la migración 065_site_media.sql en Supabase para cambiar fotos, enlaces y referencias.";
 
+const VIDEO_MIGRATION_MSG = "Falta correr la migración 069_media_library.sql en Supabase para poner videos en las páginas.";
+
+/** Parser del valor guardado según el tipo de espacio. */
+const parserFor = (kind: "image" | "link" | "video") =>
+  kind === "image" ? parseImageValue : kind === "link" ? parseLinkValue : parseSlotVideo;
+
 interface MediaState {
   available: boolean;
+  /** Migración 069 (videos y biblioteca de medios) */
+  videoAvailable: boolean;
   rows: SiteMediaRow[];
   referencesPending: number;
 }
 
 /** Fotos y enlaces guardados y referencias pendientes (migración 065). */
 async function readMedia(admin: SupabaseClient): Promise<MediaState> {
-  const [media, refs] = await Promise.all([
+  const [media, refs, library] = await Promise.all([
     admin.from("site_media").select("slot, kind, published, draft, draft_pending"),
     admin.from("site_references").select("id", { count: "exact", head: true }).eq("draft_pending", true),
+    admin.from("media_assets").select("id", { count: "exact", head: true }),
   ]);
-  if (media.error || refs.error) return { available: false, rows: [], referencesPending: 0 };
-  const rows = ((media.data ?? []) as { slot: string; kind: "image" | "link"; published: unknown; draft: unknown; draft_pending: boolean }[])
+  const videoAvailable = !library.error;
+  if (media.error || refs.error) return { available: false, videoAvailable, rows: [], referencesPending: 0 };
+  const rows = ((media.data ?? []) as { slot: string; kind: "image" | "link" | "video"; published: unknown; draft: unknown; draft_pending: boolean }[])
     .filter((r) => isMediaSlot(r.slot, r.kind))
     .map((r) => {
-      const parse = r.kind === "image" ? parseImageValue : parseLinkValue;
+      const parse = parserFor(r.kind);
       return {
         slot: r.slot,
         kind: r.kind,
@@ -73,7 +85,7 @@ async function readMedia(admin: SupabaseClient): Promise<MediaState> {
         pending: r.draft_pending,
       };
     });
-  return { available: true, rows, referencesPending: refs.count ?? 0 };
+  return { available: true, videoAvailable, rows, referencesPending: refs.count ?? 0 };
 }
 
 /** La migración 068 (menú y pie) no se ha corrido. */
@@ -120,6 +132,7 @@ export async function GET(request: Request) {
       const empty: SiteContentState = {
         available: false,
         mediaAvailable: media.available,
+        videoAvailable: media.videoAvailable,
         texts: [],
         sections: SITE_PAGES.map((page) => ({ page, published: defaultSections(page), draft: null })),
         media: media.rows,
@@ -158,6 +171,7 @@ export async function GET(request: Request) {
   const state: SiteContentState = {
     available: true,
     mediaAvailable: media.available,
+    videoAvailable: media.videoAvailable,
     texts: textRows,
     sections: sectionRows,
     media: media.rows,
@@ -173,8 +187,8 @@ export async function GET(request: Request) {
  * Guarda un borrador.
  * - Texto: { type: "text", key, locale, value } (value null = volver al original)
  * - Secciones: { type: "sections", page, order, hidden }
- * - Foto o enlace: { type: "media", slot, value } (value null = volver al
- *   original; foto { src, y }, enlace { href })
+ * - Foto, enlace o video: { type: "media", slot, value } (value null = volver
+ *   al original; foto { src, y }, enlace { href }, video { provider, src | id })
  */
 export async function PUT(request: Request) {
   const guard = await guardAdmin(request);
@@ -262,16 +276,18 @@ export async function PUT(request: Request) {
     if (!isMediaSlot(body.slot)) return NextResponse.json({ error: "Ese espacio no existe" }, { status: 400 });
     const slot: string = body.slot;
     const kind = MEDIA_SLOTS[slot].kind;
-    let value: ImageValue | LinkValue | null = null;
+    let value: ImageValue | LinkValue | VideoValue | null = null;
     if (body.value !== null) {
-      value = kind === "image" ? parseImageValue(body.value) : parseLinkValue(body.value);
+      value = parserFor(kind)(body.value);
       if (!value) {
         return NextResponse.json(
           {
             error:
               kind === "image"
                 ? "La foto no es válida: elige una del sitio o súbela de nuevo"
-                : "El enlace no es válido: usa una ruta del sitio (/catalog), un ancla (#paquetes) o una dirección https://",
+                : kind === "video"
+                  ? "El video no es válido: pega un enlace de YouTube o Vimeo o elige un archivo de la biblioteca"
+                  : "El enlace no es válido: usa una ruta del sitio (/catalog), un ancla (#paquetes) o una dirección https://",
           },
           { status: 422 }
         );
@@ -305,7 +321,13 @@ export async function PUT(request: Request) {
       },
       { onConflict: "slot" }
     );
-    if (error) return NextResponse.json({ error: "No se pudo guardar el cambio" }, { status: 500 });
+    if (error) {
+      // Sin la 069 el CHECK de site_media.kind no acepta 'video'
+      if (kind === "video" && (error.code === "23514" || /kind/.test(error.message ?? ""))) {
+        return NextResponse.json({ error: VIDEO_MIGRATION_MSG }, { status: 503 });
+      }
+      return NextResponse.json({ error: "No se pudo guardar el cambio" }, { status: 500 });
+    }
     return NextResponse.json({ success: true, pending });
   }
 

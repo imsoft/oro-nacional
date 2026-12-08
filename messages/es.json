@@ -1033,6 +1033,10 @@
     "viewImage": "Ver imagen {number}",
     "previousImage": "Imagen anterior",
     "nextImage": "Imagen siguiente",
+    "video": "Video",
+    "viewVideo": "Ver el video de {name}",
+    "videoTitle": "Video de {name}",
+    "videoUnsupported": "Tu navegador no puede reproducir este video.",
     "relatedTitle": "Productos Relacionados",
     "relatedSubtitle": "También te puede interesar",
     "installmentsViaLink": "El pago a meses se hace con un enlace de pago con tarjeta de crédito participante. Pídelo por WhatsApp.",
@@ -2617,5 +2621,10 @@
     },
     "shipPending": "Por confirmar",
     "shipPendingNote": "El costo de envío se confirma contigo por WhatsApp antes de enviar tu pedido; no está incluido en el total."
+  },
+  "siteVideo": {
+    "title": "Video de Oro Nacional",
+    "pause": "Pausar el video de fondo",
+    "play": "Reproducir el video de fondo"
   }
 }

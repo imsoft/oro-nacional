@@ -78,7 +78,7 @@ export const PANEL_SECTIONS: PanelSection[] = [
     key: "contenido",
     label: "Contenido",
     href: "/admin/blog",
-    match: ["/admin/blog", "/admin/hero", "/admin/paginas", "/admin/menu", "/admin/referencias"],
+    match: ["/admin/blog", "/admin/hero", "/admin/paginas", "/admin/menu", "/admin/referencias", "/admin/medios"],
     icon: "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8",
     tabs: [
       { label: "Blog", href: "/admin/blog" },
@@ -86,6 +86,7 @@ export const PANEL_SECTIONS: PanelSection[] = [
       { label: "Páginas y orden", href: "/admin/paginas" },
       { label: "Menú y pie", href: "/admin/menu" },
       { label: "Referencias", href: "/admin/referencias" },
+      { label: "Biblioteca de medios", href: "/admin/medios" },
     ],
   },
   {

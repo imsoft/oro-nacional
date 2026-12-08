@@ -4,7 +4,8 @@
 // temporada, medida, etiquetas, orden, inventario y fotos).
 import { useState } from "react";
 import { toast } from "sonner";
-import { adminFetch, errorText, toPdfFriendlyImage } from "@/lib/admin/client";
+import { adminFetch, errorText } from "@/lib/admin/client";
+import { uploadMedia } from "@/lib/media/upload-client";
 import type { AdminCatalogModel, CatalogModelPatch } from "@/lib/admin/types";
 import type { BroquelFamilyRow, BroquelStatus } from "@/lib/broquel-catalog/types";
 import { money } from "./ui";
@@ -75,12 +76,16 @@ export function CatalogEditor({
     if (!file) return;
     setUploading(kind);
     try {
-      const body = new FormData();
-      body.append("file", await toPdfFriendlyImage(file));
-      body.append("kind", kind);
+      // Sube directo a Storage (ya convertida a JPG o PNG) y después la asigna
+      const uploaded = await uploadMedia(file, {
+        folder: "broqueles",
+        allow: ["image"],
+        prefix: model.code,
+        altEs: `Broquel ${model.code} ${model.name_es}`.trim(),
+      });
       const res = await adminFetch<{ photo_path?: string; photo_full_path?: string }>(
         `/api/admin/catalog/${encodeURIComponent(model.code)}/photo`,
-        { method: "POST", body }
+        { method: "POST", body: JSON.stringify({ path: uploaded.path, kind }) }
       );
       const changes: Partial<AdminCatalogModel> = {};
       if (res.photo_path) changes.photo_path = res.photo_path;

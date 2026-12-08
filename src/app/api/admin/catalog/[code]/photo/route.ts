@@ -1,21 +1,19 @@
 import { NextResponse } from "next/server";
 import { guardAdmin, revalidateLocalized, revalidateCatalogPdfs, CATALOG_PATHS } from "@/lib/admin/server";
+import { publicUrlOf, statObject } from "@/lib/media/server";
+import { MEDIA_BUCKET } from "@/lib/media/library";
 
 export const dynamic = "force-dynamic";
 
-/** Mismo bucket que las fotos de productos; los modelos van en la carpeta broqueles/. */
-const BUCKET = "product-images";
-const MAX_BYTES = 6 * 1024 * 1024;
-const TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
 /**
- * Sube la foto de un modelo y la asigna a la tarjeta, al zoom o a ambos.
- * photo_path guarda la URL pública completa de Storage; el catálogo la usa
- * tal cual en <img>, igual que las rutas /rediseno/... de la siembra.
+ * Asigna a un modelo una foto ya subida (tarjeta, zoom o ambos).
+ * Body JSON: { path: "broqueles/<archivo>.jpg", kind: "card" | "zoom" | "both" }.
+ *
+ * La foto la sube el navegador directo a Storage con URL firmada
+ * (src/lib/media/upload-client.ts, carpeta broqueles/), ya convertida a JPG o
+ * PNG para los PDF; así no pasa por esta función (Vercel corta los cuerpos en
+ * ~4.5 MB). photo_path guarda la URL pública completa de Storage; el catálogo
+ * la usa tal cual en <img>, igual que las rutas /rediseno/... de la siembra.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const guard = await guardAdmin(request);
@@ -23,46 +21,31 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
   const { admin } = guard;
   const code = decodeURIComponent((await params).code);
 
-  const form = await request.formData().catch(() => null);
-  const file = form?.get("file");
-  const kind = String(form?.get("kind") ?? "both");
-  if (!(file instanceof File) || !["card", "zoom", "both"].includes(kind)) {
+  const body = await request.json().catch(() => null);
+  const path = typeof body?.path === "string" ? body.path : "";
+  const kind = String(body?.kind ?? "both");
+  if (!/^broqueles\/[A-Za-z0-9_.-]+\.(jpe?g|png|webp)$/i.test(path) || path.includes("..") || !["card", "zoom", "both"].includes(kind)) {
     return NextResponse.json({ error: "Falta la foto" }, { status: 400 });
   }
-  const ext = TYPES[file.type];
-  if (!ext) {
-    return NextResponse.json({ error: "La foto debe ser JPG, PNG o WebP" }, { status: 400 });
-  }
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "La foto pesa más de 6 MB" }, { status: 400 });
+  if (!(await statObject(admin, path))) {
+    return NextResponse.json({ error: "La foto no se subió completa. Intenta de nuevo." }, { status: 400 });
   }
 
   const { data: model } = await admin.from("broquel_catalog").select("id").eq("code", code).maybeSingle();
   if (!model) return NextResponse.json({ error: "El modelo no existe" }, { status: 404 });
 
-  const safeCode = code.replace(/[^A-Za-z0-9_-]/g, "_");
-  const path = `broqueles/${safeCode}-${Date.now()}.${ext}`;
-  const { error: uploadError } = await admin.storage
-    .from(BUCKET)
-    .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
-  if (uploadError) {
-    console.error("[admin/catalog] foto:", uploadError);
-    return NextResponse.json({ error: "No se pudo subir la foto" }, { status: 500 });
-  }
-  const { data: pub } = admin.storage.from(BUCKET).getPublicUrl(path);
-
+  const url = publicUrlOf(admin, MEDIA_BUCKET, path);
   const update: Record<string, string> = {};
-  if (kind !== "zoom") update.photo_path = pub.publicUrl;
-  if (kind !== "card") update.photo_full_path = pub.publicUrl;
+  if (kind !== "zoom") update.photo_path = url;
+  if (kind !== "card") update.photo_full_path = url;
 
   const { error } = await admin.from("broquel_catalog").update(update).eq("code", code);
   if (error) {
     console.error("[admin/catalog] foto (guardar):", error);
-    await admin.storage.from(BUCKET).remove([path]);
     return NextResponse.json({ error: "No se pudo guardar la foto" }, { status: 500 });
   }
 
   revalidateLocalized(CATALOG_PATHS);
   revalidateCatalogPdfs();
-  return NextResponse.json({ success: true, url: pub.publicUrl, ...update });
+  return NextResponse.json({ success: true, url, ...update });
 }

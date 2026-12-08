@@ -11,8 +11,12 @@
 //   vuelve a pintar en el servidor con los borradores, que solo ve el admin.
 // - Fotos (<EditableImage>, atributo data-onp-img) y enlaces (<EditableLink>,
 //   data-onp-link): al hacer clic se abre el editor de foto (subir una nueva,
-//   elegir una del sitio, encuadre y texto alternativo) o de enlace. También
-//   se ven en la página antes de aceptar (migración 065).
+//   elegir una del sitio o de la biblioteca, encuadre y texto alternativo) o
+//   de enlace. También se ven en la página antes de aceptar (migración 065).
+// - Video (migración 069): las fotos que lo admiten (portadas) pueden llevar
+//   un video encima: archivo MP4/WebM subido o enlace de YouTube o Vimeo.
+// - Las subidas van directo del navegador a Storage con URL firmada
+//   (src/lib/media/upload-client.ts) y quedan en la biblioteca de medios.
 // - «Secciones ▾» oculta secciones; «Publicar cambios» y «Descartar» aplican
 //   a todo lo pendiente (textos, orden, fotos, enlaces, referencias, menú y
 //   pie), en los dos idiomas.
@@ -24,7 +28,10 @@ import { useLocale, useMessages } from "next-intl";
 import { useRouter as useNextRouter } from "next/navigation";
 import { Link, usePathname } from "@/i18n/routing";
 import { useAuthStore } from "@/stores/auth-store";
-import { adminFetch, errorText, toPdfFriendlyImage } from "@/lib/admin/client";
+import { adminFetch, errorText } from "@/lib/admin/client";
+import { uploadMedia } from "@/lib/media/upload-client";
+import { parseVideoUrl, videoLabel, videoToUrl } from "@/lib/media/video";
+import { MediaPicker } from "@/components/admin/media/media-picker";
 import { exitEditMode, localizedHref } from "@/lib/site-content/client";
 import {
   decodeIndex,
@@ -33,6 +40,7 @@ import {
   MARK_END,
   MARK_LENGTH,
   MARK_START,
+  stripMarks,
   type Messages,
 } from "@/lib/site-content/messages";
 import { analyzeMessage, validateEdit } from "@/lib/site-content/icu";
@@ -44,9 +52,11 @@ import {
   normalizeHref,
   objectPositionFor,
   sameValue,
+  videoSlotFor,
   yOf,
   type ImageValue,
   type LinkValue,
+  type VideoValue,
 } from "@/lib/site-content/media";
 import es from "../../../messages/es.json";
 import en from "../../../messages/en.json";
@@ -124,6 +134,12 @@ interface ImageSel {
   altOriginal: string;
   altInitial: string;
   alt: string;
+  /** Espacio de video compañero (migración 069), o null si la foto no admite video */
+  videoSlot: string | null;
+  videoInitial: VideoValue | null;
+  video: VideoValue | null;
+  /** Enlace de YouTube o Vimeo que se está escribiendo */
+  videoInput: string;
 }
 
 /** Nodo de texto que se cambia al escribir y su valor antes de editar. */
@@ -240,6 +256,7 @@ export default function SiteEditor() {
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [library, setLibrary] = useState<{ site: string[]; uploaded: string[] } | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [picker, setPicker] = useState<"image" | "video" | null>(null);
   const [hover, setHover] = useState<{ top: number; left: number } | null>(null);
   // Menú principal o columna del pie elegida (migración 068): se edita en el panel
   const [navBox, setNavBox] = useState<NavLocation | null>(null);
@@ -435,6 +452,8 @@ export default function SiteEditor() {
       const altKey = altKeyOf(el, keys);
       const altInfo = altKey ? textInfo(altKey) : null;
       const current = info.current as ImageValue | null;
+      const videoSlot = videoSlotFor(slot);
+      const videoCurrent = videoSlot ? ((mediaInfo(videoSlot).current as VideoValue | null) ?? null) : null;
       el.setAttribute("data-onp-sel", "");
       const next: ImageSel = {
         slot,
@@ -451,6 +470,10 @@ export default function SiteEditor() {
         altOriginal: altInfo?.original ?? "",
         altInitial: altInfo?.draft ?? "",
         alt: altInfo?.draft ?? "",
+        videoSlot,
+        videoInitial: videoCurrent,
+        video: videoCurrent,
+        videoInput: videoCurrent && videoCurrent.provider !== "file" ? videoToUrl(videoCurrent) : "",
       };
       imgRef.current = next;
       setImg(next);
@@ -496,8 +519,13 @@ export default function SiteEditor() {
     previewImage({ src, y: current.value?.y ?? yOf(current.originalPos || undefined) });
   };
 
+  /** Texto alternativo vigente de la foto (sin las marcas invisibles del modo edición). */
+  const currentAlt = (sel: ImageSel) =>
+    stripMarks(sel.alt || sel.el.getAttribute("alt") || "").trim();
+
   const onUpload = async (file: File | undefined) => {
-    if (!file || !imgRef.current) return;
+    const current = imgRef.current;
+    if (!file || !current) return;
     if (!file.type.startsWith("image/")) {
       setMediaError("Elige un archivo de imagen (JPG, PNG o WebP).");
       return;
@@ -505,13 +533,51 @@ export default function SiteEditor() {
     setUploading(true);
     setMediaError(null);
     try {
-      const ready = await toPdfFriendlyImage(file);
-      if (ready.size > 6 * 1024 * 1024) throw new Error("La foto pesa más de 6 MB: usa una más ligera.");
-      const form = new FormData();
-      form.append("file", ready);
-      const res = await adminFetch<{ url: string }>("/api/admin/site-content/upload", { method: "POST", body: form });
+      // Directo a Storage (convertida a JPG o PNG) y registrada en la biblioteca
+      const alt = currentAlt(current);
+      const res = await uploadMedia(file, {
+        folder: "sitio",
+        allow: ["image"],
+        altEs: locale === "es" && alt ? alt : slotLabel(current.slot),
+        altEn: locale === "en" ? alt : "",
+      });
       setLibrary((lib) => (lib ? { ...lib, uploaded: [res.url, ...lib.uploaded] } : lib));
       pickImage(res.url);
+    } catch (e) {
+      setMediaError(errorText(e));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // ---------- Video encima de la foto (migración 069) ----------
+  const setVideo = (video: VideoValue | null, videoInput?: string) => {
+    const current = imgRef.current;
+    if (!current) return;
+    const updated = { ...current, video, videoInput: videoInput ?? current.videoInput };
+    imgRef.current = updated;
+    setImg(updated);
+    setMediaError(null);
+  };
+
+  const applyVideoLink = () => {
+    const current = imgRef.current;
+    if (!current) return;
+    const parsed = parseVideoUrl(current.videoInput);
+    if (!parsed || parsed.provider === "file") {
+      setMediaError("El enlace no es de YouTube ni de Vimeo. Copia la dirección del video (por ejemplo https://youtu.be/… o https://vimeo.com/…).");
+      return;
+    }
+    setVideo(parsed, videoToUrl(parsed));
+  };
+
+  const onUploadVideo = async (file: File | undefined) => {
+    if (!file || !imgRef.current) return;
+    setUploading(true);
+    setMediaError(null);
+    try {
+      const res = await uploadMedia(file, { folder: "sitio", allow: ["video"], altEs: slotLabel(imgRef.current.slot) });
+      setVideo({ provider: "file", src: res.url }, "");
     } catch (e) {
       setMediaError(errorText(e));
     } finally {
@@ -545,6 +611,9 @@ export default function SiteEditor() {
     }
     const imageChanged = reset ? current.edited || current.pending : !sameValue(value, current.initial);
     const altChanged = !reset && !!current.altKey && current.alt !== current.altInitial;
+    // «Volver a la foto original» también quita el video
+    const nextVideo = reset ? null : current.video;
+    const videoChanged = !!current.videoSlot && !sameValue(nextVideo, current.videoInitial);
     if (altChanged) {
       const problem = validateEdit(current.altOriginal, current.alt);
       if (problem) {
@@ -552,7 +621,7 @@ export default function SiteEditor() {
         return;
       }
     }
-    if (!imageChanged && !altChanged) {
+    if (!imageChanged && !altChanged && !videoChanged) {
       closeMedia(true);
       return;
     }
@@ -562,6 +631,12 @@ export default function SiteEditor() {
         await adminFetch("/api/admin/site-content", {
           method: "PUT",
           body: JSON.stringify({ type: "media", slot: current.slot, value }),
+        });
+      }
+      if (videoChanged && current.videoSlot) {
+        await adminFetch("/api/admin/site-content", {
+          method: "PUT",
+          body: JSON.stringify({ type: "media", slot: current.videoSlot, value: nextVideo }),
         });
       }
       if (altChanged && current.altKey) {
@@ -815,6 +890,8 @@ export default function SiteEditor() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // Esc con «Elegir de la biblioteca» abierto solo cierra ese diálogo
+      if (document.querySelector(".mlib-dlg")) return;
       if (selRef.current) closeEditor(true);
       if (imgRef.current || linkOnlyRef.current) closeMedia(true);
       setSecOpen(false);
@@ -1164,7 +1241,7 @@ export default function SiteEditor() {
                 />
                 {uploading ? "Subiendo…" : "⬆ Subir una foto nueva"}
               </label>
-              <p className="onp-help">JPG, PNG o WebP de hasta 6 MB. Otros formatos se convierten al subirlos.</p>
+              <p className="onp-help">JPG, PNG o WebP de hasta 10 MB. Otros formatos se convierten al subirlos.</p>
               <div className="onp-flbl" id="onp-lib-t">
                 O elige una del sitio
               </div>
@@ -1186,6 +1263,9 @@ export default function SiteEditor() {
                 })}
                 {!library && <span className="onp-help">Cargando fotos…</span>}
               </div>
+              <button type="button" className="onp-btn onp-lib-open" disabled={uploading || busy} onClick={() => setPicker("image")}>
+                Elegir de la biblioteca…
+              </button>
               <div className="onp-fld">
                 <label className="onp-flbl" htmlFor="onp-y">
                   Encuadre vertical
@@ -1207,6 +1287,79 @@ export default function SiteEditor() {
                 </div>
               </div>
             </>
+          )}
+          {img.videoSlot && state?.mediaAvailable && (
+            <fieldset className="onp-fld onp-video">
+              <legend className="onp-flbl">Video en lugar de la foto (opcional)</legend>
+              {!state.videoAvailable ? (
+                <p className="onp-help">Para poner video falta correr la migración 069_media_library.sql en Supabase.</p>
+              ) : (
+                <>
+                  <p className="onp-help" aria-live="polite">
+                    {img.video ? (
+                      <>
+                        Video: <strong>{videoLabel(img.video)}</strong>. Se ve al aceptar; la foto queda de fondo mientras carga y para
+                        quien prefiere menos movimiento o ahorra datos.
+                      </>
+                    ) : (
+                      "Sin video: se muestra la foto."
+                    )}
+                  </p>
+                  <label htmlFor="onp-vurl" className="onp-flbl">
+                    Enlace de YouTube o Vimeo
+                  </label>
+                  <div className="onp-row">
+                    <input
+                      id="onp-vurl"
+                      className="onp-in"
+                      type="url"
+                      inputMode="url"
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="https://youtu.be/…"
+                      value={img.videoInput}
+                      onChange={(e) => setImg({ ...img, videoInput: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          applyVideoLink();
+                        }
+                      }}
+                    />
+                    <button type="button" className="onp-btn" disabled={!img.videoInput.trim()} onClick={applyVideoLink}>
+                      Usar
+                    </button>
+                  </div>
+                  <div className="onp-row">
+                    <label className="onp-up onp-up-sm" htmlFor="onp-vfile">
+                      <input
+                        id="onp-vfile"
+                        type="file"
+                        accept="video/mp4,video/webm"
+                        disabled={uploading || busy}
+                        onChange={(e) => {
+                          void onUploadVideo(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                      {uploading ? "Subiendo…" : "⬆ Subir video"}
+                    </label>
+                    <button type="button" className="onp-btn" disabled={uploading || busy} onClick={() => setPicker("video")}>
+                      De la biblioteca…
+                    </button>
+                    {img.video && (
+                      <button type="button" className="onp-btn onp-reset" onClick={() => setVideo(null, "")}>
+                        Quitar video
+                      </button>
+                    )}
+                  </div>
+                  <p className="onp-help">
+                    MP4 o WebM de hasta 50 MB; se reproduce sin sonido y en bucle. Comprímelo antes de subirlo (por ejemplo con
+                    HandBrake, a 1080p o menos). Para videos largos usa YouTube o Vimeo.
+                  </p>
+                </>
+              )}
+            </fieldset>
           )}
           {img.altKey && (
             <div className="onp-fld">
@@ -1315,6 +1468,19 @@ export default function SiteEditor() {
             </button>
           </div>
         </div>
+      )}
+
+      {picker && img && (
+        <MediaPicker
+          open
+          kind={picker}
+          onClose={() => setPicker(null)}
+          onPick={(asset) => {
+            if (picker === "image") pickImage(asset.url);
+            else setVideo({ provider: "file", src: asset.url }, "");
+            setPicker(null);
+          }}
+        />
       )}
 
       {hover && !img && (

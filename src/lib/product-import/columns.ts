@@ -23,6 +23,7 @@ export type ColumnKey =
   | 'stock'
   | 'specifications'
   | 'images'
+  | 'video'
   | 'active';
 
 export interface ColumnDef {
@@ -56,6 +57,7 @@ export const COLUMNS: ColumnDef[] = [
   { key: 'stock', header: 'Existencias', width: 12, level: 'size', example: '1', help: 'Piezas disponibles de esa talla. Si va vacío se guarda 1. Con 0 se muestra como agotado.' },
   { key: 'specifications', header: 'Especificaciones', width: 32, level: 'product', example: 'Quilates: 10K; Milímetros: 12 MM', help: 'Opcional. Pares "nombre: valor" separados por punto y coma.' },
   { key: 'images', header: 'Imágenes', width: 30, level: 'product', example: 'BA3-1.jpg, BA3-2.jpg', help: 'Nombres de archivo dentro del ZIP de imágenes, separados por coma. La primera es la principal.' },
+  { key: 'video', header: 'Video', width: 30, level: 'product', example: 'https://youtu.be/abcDEF12345', help: 'Opcional. Enlace de YouTube o Vimeo (o la URL de un video de la biblioteca de medios). Sale al final de las fotos del producto.' },
   { key: 'active', header: 'Activo', width: 9, level: 'product', example: 'Sí', help: 'Sí o No. Si va vacío se publica (Sí).' },
 ];
 

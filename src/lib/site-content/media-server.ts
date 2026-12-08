@@ -15,6 +15,7 @@ import {
   parseImageValue,
   parseLinkValue,
   parseReference,
+  parseSlotVideo,
   type PublicReference,
   type ReferenceData,
   type SiteMediaValues,
@@ -44,6 +45,9 @@ function addValue(out: SiteMediaValues, slot: string, kind: string, raw: unknown
   } else if (kind === "link" && isMediaSlot(slot, "link")) {
     const v = parseLinkValue(raw);
     if (v) out.links[slot] = v;
+  } else if (kind === "video" && isMediaSlot(slot, "video")) {
+    const v = parseSlotVideo(raw);
+    if (v) out.videos[slot] = v;
   }
 }
 
@@ -55,7 +59,7 @@ async function loadPublished(): Promise<PublishedMedia> {
     client.from("site_media").select("slot, kind, published").not("published", "is", null),
     client.from("site_references").select("id, published").not("published", "is", null),
   ]);
-  const out: PublishedMedia = { media: { images: {}, links: {} }, refs: null };
+  const out: PublishedMedia = { media: { images: {}, links: {}, videos: {} }, refs: null };
   if (!media.error) {
     for (const row of (media.data ?? []) as { slot: string; kind: string; published: unknown }[]) {
       addValue(out.media, row.slot, row.kind, row.published);
@@ -80,7 +84,7 @@ const getPublished = unstable_cache(
       return EMPTY;
     }
   },
-  ["site-media-published-v1"],
+  ["site-media-published-v2"],
   { tags: [SITE_CONTENT_TAG], revalidate: 600 }
 );
 
@@ -107,7 +111,7 @@ async function loadDraftMedia(): Promise<SiteMediaValues | null> {
   try {
     const { data, error } = await admin.from("site_media").select("slot, kind, published, draft, draft_pending");
     if (error) return error.code === "42P01" || error.code === "PGRST205" ? EMPTY_MEDIA : null;
-    const out: SiteMediaValues = { images: {}, links: {} };
+    const out: SiteMediaValues = { images: {}, links: {}, videos: {} };
     for (const row of (data ?? []) as (DraftRow & { slot: string; kind: string })[]) {
       const value = working(row);
       if (value != null) addValue(out, row.slot, row.kind, value);

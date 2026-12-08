@@ -167,6 +167,15 @@
     .on-site .g3,
     .on-site .g4 { grid-template-columns: minmax(0, 1fr); }
   }
+  /* ---------- Video de fondo en lugar de una foto (migración 069) ----------
+     El <video> o el contenedor del reproductor llevan la misma clase que la
+     foto, así que toman su posición y tamaño; el reproductor de YouTube o
+     Vimeo se recorta como object-fit: cover con unidades de contenedor. */
+  .on-site .slot-embed { overflow: hidden; container-type: size; pointer-events: none; }
+  .on-site .slot-embed iframe { position: absolute; top: 50%; left: 50%; width: max(100%, 177.78cqh); height: max(100%, 56.25cqw); transform: translate(-50%, -50%); border: 0; }
+  .on-site .slot-vid-btn { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; background: rgba(27, 21, 21, .62); color: #fff; cursor: pointer; }
+  .on-site .slot-vid-btn:hover { background: rgba(27, 21, 21, .8); }
+  .on-site .slot-vid-btn:focus-visible { outline: 3px solid #C5AB78; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) {
     .on-site.stk { transition: none; }
     .on-site .card { transition: none; }

@@ -7,8 +7,16 @@
 // (src/components/site-editor/site-media.tsx). La foto o el enlace del código
 // es el original; lo publicado va encima y el borrador solo lo ve el admin en
 // el modo edición.
+//
+// Video (migración 069): algunos espacios de foto tienen un espacio
+// compañero «<espacio>.video» (p. ej. home.hero.main.video). Si tiene video,
+// se pinta encima de la foto, que queda como póster y como respaldo
+// (movimiento reducido, ahorro de datos o video pausado).
+import { isStorageUrl, parseVideoValue, type VideoValue } from "@/lib/media/video";
 
-export type MediaKind = "image" | "link";
+export type { VideoValue };
+
+export type MediaKind = "image" | "link" | "video";
 
 /** Foto de un espacio: ruta del sitio o URL de Storage y encuadre vertical (0 arriba, 100 abajo). */
 export interface ImageValue {
@@ -24,9 +32,11 @@ export interface LinkValue {
 export interface SiteMediaValues {
   images: Record<string, ImageValue>;
   links: Record<string, LinkValue>;
+  /** Videos (migración 069), por espacio «<foto>.video» */
+  videos: Record<string, VideoValue>;
 }
 
-export const EMPTY_MEDIA: SiteMediaValues = { images: {}, links: {} };
+export const EMPTY_MEDIA: SiteMediaValues = { images: {}, links: {}, videos: {} };
 
 /**
  * Espacios editables. La etiqueta sale en el editor de la página; el valor
@@ -64,7 +74,18 @@ export const MEDIA_SLOTS: Record<string, { kind: MediaKind; label: string }> = {
   "contact.maps": { kind: "link", label: "Contacto: botón del mapa" },
   "blog.hero": { kind: "image", label: "Blog: foto de portada" },
   "blog.emptyCta": { kind: "link", label: "Blog sin artículos: botón" },
+  // Videos en lugar de la foto (migración 069); la foto queda como póster
+  "home.hero.main.video": { kind: "video", label: "Portada: video de fondo" },
+  "about.hero.video": { kind: "video", label: "Nosotros: video de portada" },
+  "contact.hero.video": { kind: "video", label: "Contacto: video de portada" },
+  "blog.hero.video": { kind: "video", label: "Blog: video de portada" },
 };
+
+/** Espacio de video que acompaña a un espacio de foto, o null si esa foto no admite video. */
+export function videoSlotFor(imageSlot: string): string | null {
+  const slot = `${imageSlot}.video`;
+  return isMediaSlot(slot, "video") ? slot : null;
+}
 
 export const isMediaSlot = (slot: unknown, kind?: MediaKind): slot is string =>
   typeof slot === "string" &&
@@ -95,23 +116,14 @@ export const SITE_IMAGE_LIBRARY = [
   "/rediseno/nosotros/ref-envio.jpg",
 ];
 
-/** Bucket y carpeta de Storage de las fotos subidas desde la página o el panel. */
-export const SITE_MEDIA_BUCKET = "product-images";
-export const SITE_MEDIA_FOLDER = "sitio";
-
-/** Prefijo de las URL públicas de las fotos subidas (mismo proyecto de Supabase). */
-export function uploadedPrefix(): string | null {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!base) return null;
-  return `${base.replace(/\/+$/, "")}/storage/v1/object/public/${SITE_MEDIA_BUCKET}/${SITE_MEDIA_FOLDER}/`;
-}
-
-/** Solo fotos del propio sitio (/rediseno/…) o subidas a la carpeta sitio/ de Storage. */
+/**
+ * Solo fotos del propio sitio (/rediseno/…) o subidas al bucket de medios de
+ * Storage (carpetas sitio/, broqueles/ o de productos de la biblioteca).
+ */
 export function isAllowedImageSrc(src: unknown): src is string {
   if (typeof src !== "string" || src.length > 500 || /\s|\.\.|["'<>\\]/.test(src)) return false;
   if (/^\/rediseno\/[A-Za-z0-9_\-/]+\.(jpe?g|png|webp)$/i.test(src)) return true;
-  const prefix = uploadedPrefix();
-  return !!prefix && src.startsWith(prefix) && /^[A-Za-z0-9_.-]+$/.test(src.slice(prefix.length));
+  return isStorageUrl(src, /\.(jpe?g|png|webp)$/i);
 }
 
 /**
@@ -158,6 +170,9 @@ export function parseImageValue(raw: unknown): ImageValue | null {
   const yy = clampY(y);
   return yy === undefined ? { src } : { src, y: yy };
 }
+
+/** Valor de video válido o null (archivo de Storage, YouTube o Vimeo). */
+export const parseSlotVideo = (raw: unknown): VideoValue | null => parseVideoValue(raw);
 
 /** Valor de enlace válido o null. */
 export function parseLinkValue(raw: unknown): LinkValue | null {

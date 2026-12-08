@@ -1,5 +1,6 @@
 // Lee la plantilla llenada (y el ZIP de imágenes) y la convierte en productos
 // listos para crear, con errores y avisos por producto.
+import { parseVideoUrl, videoToUrl } from '@/lib/media/video';
 import {
   COLUMNS,
   IMAGE_EXTENSIONS,
@@ -42,6 +43,8 @@ export interface ParsedProduct {
   internalSubcategoryId: string | null;
   specifications: Array<{ key: string; value: string }>;
   images: File[];
+  /** Enlace del video ya normalizado (YouTube, Vimeo o biblioteca), o null */
+  videoUrl: string | null;
   active: boolean;
   sizes: ParsedSize[];
   errors: string[];
@@ -250,6 +253,14 @@ export async function parseProductImport(
       warnings.push('Sin imágenes: se mostrará la imagen genérica hasta que agregues fotos.');
     }
 
+    // Video (enlace de YouTube o Vimeo, o URL de un video de la biblioteca)
+    let videoUrl: string | null = null;
+    if (v.video) {
+      const parsedVideo = parseVideoUrl(v.video);
+      if (parsedVideo) videoUrl = videoToUrl(parsedVideo);
+      else errors.push(`El video "${v.video}" no es un enlace de YouTube o Vimeo válido.`);
+    }
+
     // Tallas (una por fila)
     const sizes: ParsedSize[] = [];
     const seenSizes = new Set<string>();
@@ -329,6 +340,7 @@ export async function parseProductImport(
       internalSubcategoryId: subcategoryId,
       specifications,
       images,
+      videoUrl,
       active: active === true,
       sizes,
       errors,

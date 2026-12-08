@@ -1041,6 +1041,10 @@
     "viewImage": "View image {number}",
     "previousImage": "Previous image",
     "nextImage": "Next image",
+    "video": "Video",
+    "viewVideo": "Watch the {name} video",
+    "videoTitle": "{name} video",
+    "videoUnsupported": "Your browser can't play this video.",
     "relatedTitle": "Related Products",
     "relatedSubtitle": "You may also like",
     "installmentsViaLink": "Installment payments are made through a payment link with a participating credit card. Request it on WhatsApp.",
@@ -2625,5 +2629,10 @@
     },
     "shipPending": "To be confirmed",
     "shipPendingNote": "We confirm the shipping cost with you by WhatsApp before shipping; it is not included in the total."
+  },
+  "siteVideo": {
+    "title": "Oro Nacional video",
+    "pause": "Pause the background video",
+    "play": "Play the background video"
   }
 }

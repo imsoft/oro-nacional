@@ -1423,3 +1423,19 @@ export async function getProductsWithDetailsBySubcategory(subcategoryId: string)
 
   return products;
 }
+
+/**
+ * Video opcional del producto (products.video_url, migración 069). Se lee
+ * aparte para que la ficha siga funcionando igual si la columna aún no
+ * existe: cualquier error devuelve null.
+ */
+export async function getProductVideoUrl(productId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.from("products").select("video_url").eq("id", productId).maybeSingle();
+    if (error || !data) return null;
+    const url = (data as { video_url?: unknown }).video_url;
+    return typeof url === "string" && url ? url : null;
+  } catch {
+    return null;
+  }
+}

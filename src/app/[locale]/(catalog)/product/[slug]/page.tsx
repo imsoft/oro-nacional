@@ -12,7 +12,8 @@ import RelatedProducts from "@/components/product/related-products";
 import { ProductNotFound } from "@/components/product/product-not-found";
 import { getPrimaryImageUrl, useProductPriceLabel } from "@/components/catalog/product-display";
 import { Loader2 } from "lucide-react";
-import { getProductBySlug, getProductsByCategory } from "@/lib/supabase/products";
+import { getProductBySlug, getProductsByCategory, getProductVideoUrl } from "@/lib/supabase/products";
+import { parseVideoUrl, type VideoValue } from "@/lib/media/video";
 import {
   getProductInternalCategoriesAndSubcategories,
   type InternalCategory,
@@ -39,6 +40,8 @@ export default function ProductPage({ params }: ProductPageProps) {
   const [product, setProduct] = useState<ProductWithInternalCategory | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Video opcional (migración 069); sin la columna queda en null y la ficha se ve igual
+  const [video, setVideo] = useState<VideoValue | null>(null);
   const locale = useLocale() as 'es' | 'en';
   const tNav = useTranslations('nav');
   const tProduct = useTranslations('product');
@@ -70,6 +73,8 @@ export default function ProductPage({ params }: ProductPageProps) {
       }
 
       setProduct(productData);
+      setVideo(null);
+      void getProductVideoUrl(productData.id).then((url) => setVideo(url ? parseVideoUrl(url) : null));
 
       // Fetch related products from the same category
       if (productData.category?.slug) {
@@ -242,6 +247,7 @@ export default function ProductPage({ params }: ProductPageProps) {
             <ProductGallery
               images={productImages}
               productName={product.name}
+              video={video}
             />
 
             {/* Información del producto */}

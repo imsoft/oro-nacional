@@ -140,7 +140,7 @@ export async function buildProductTemplate(lists: TemplateLists): Promise<Blob> 
     key: 'AN01', nameEs: 'Anillo liso', nameEn: 'Plain ring', descriptionEs: 'Anillo de oro 10K con acabado pulido.',
     materialEs: 'Oro 10K', materialEn: '10K Gold', category: sampleCategory, internalCategory: sampleInternal,
     internalSubcategory: sampleSub, size: '6', weight: 3.2, stock: 1, specifications: 'Quilates: 10K',
-    images: 'AN01-1.jpg, AN01-2.jpg', active: 'Sí',
+    images: 'AN01-1.jpg, AN01-2.jpg', video: 'https://youtu.be/abcDEF12345', active: 'Sí',
   });
   example.addRow({ key: 'AN01', size: '7', weight: 3.5, stock: 1 });
   example.addRow({ key: 'AN01', size: '8', weight: 3.8, stock: 2 });

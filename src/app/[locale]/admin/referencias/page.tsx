@@ -7,7 +7,8 @@
 // /api/admin/site-content/references).
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { adminFetch, errorText, toPdfFriendlyImage } from "@/lib/admin/client";
+import { adminFetch, errorText } from "@/lib/admin/client";
+import { uploadMedia } from "@/lib/media/upload-client";
 import { enterEditMode } from "@/lib/site-content/client";
 import type { ReferenceData, ReferenceRow, ReferenceText } from "@/lib/site-content/media";
 import type { SiteContentState } from "@/lib/site-content/types";
@@ -20,19 +21,16 @@ interface RefsResponse {
   pending: number;
 }
 
-const MAX_BYTES = 6 * 1024 * 1024;
 const pendingLabel = (n: number) => `${n} ${n === 1 ? "cambio sin publicar" : "cambios sin publicar"}`;
 const starsText = (n: number) => (n ? "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) : "Sin estrellas");
 const starsLabel = (n: number) => (n ? `${n} de 5 estrellas` : "Sin estrellas");
 
-/** Sube una foto a la carpeta sitio/ (convierte a JPG o PNG si hace falta). */
-async function uploadPhoto(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("Elige un archivo de imagen (JPG, PNG o WebP).");
-  const ready = await toPdfFriendlyImage(file);
-  if (ready.size > MAX_BYTES) throw new Error("La foto pesa más de 6 MB: usa una más ligera.");
-  const form = new FormData();
-  form.append("file", ready);
-  const res = await adminFetch<{ url: string }>("/api/admin/site-content/upload", { method: "POST", body: form });
+/**
+ * Sube una captura a la carpeta sitio/ directo a Storage (convierte a JPG o
+ * PNG si hace falta) y la registra en la biblioteca de medios.
+ */
+async function uploadPhoto(file: File, alt = "Referencia de cliente"): Promise<string> {
+  const res = await uploadMedia(file, { folder: "sitio", allow: ["image"], altEs: alt });
   return res.url;
 }
 
@@ -352,7 +350,7 @@ function ReferenceDialog({
     setUploading(true);
     setError(null);
     try {
-      const img = await uploadPhoto(file);
+      const img = await uploadPhoto(file, d.es.alt || d.es.title || undefined);
       setD((cur) => ({ ...cur, img }));
     } catch (e) {
       setError(errorText(e));

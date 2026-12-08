@@ -6,6 +6,8 @@ import { Plus, Trash2, Save, Eye, ArrowUp, ArrowDown } from "lucide-react";
 import { Pill } from "@/components/admin/panel/ui";
 import { Field, Spinner } from "@/components/admin/panel/kit";
 import { ProductImagesManager } from "./product-images-manager";
+import { ProductVideoField } from "./product-video-field";
+import { loadProductVideo, normalizeProductVideo, saveProductVideo } from "@/lib/media/product-video";
 import {
   MultilingualInput,
   MultilingualForm,
@@ -58,6 +60,23 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
   const [loadingBasePrice, setLoadingBasePrice] = useState(false);
   // Imagen nueva (aún sin subir) elegida como principal; null = la principal es una imagen existente
   const [primaryNewImage, setPrimaryNewImage] = useState<File | null>(null);
+  // Video opcional (migración 069): se guarda aparte del producto
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoInitial, setVideoInitial] = useState<string | null>(null);
+  const [videoAvailable, setVideoAvailable] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadProductVideo(productId).then((res) => {
+      if (cancelled) return;
+      setVideoAvailable(res.available);
+      setVideoUrl(res.url);
+      setVideoInitial(res.url || null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [productId]);
   // Solo recalcular precios automáticamente cuando el admin cambia gramos/piezas o la (sub)categoría interna.
   // Al abrir un producto existente se conservan los precios guardados.
   const shouldRecalculatePricesRef = useRef(false);
@@ -428,6 +447,11 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const videoCheck = normalizeProductVideo(videoUrl);
+    if (videoAvailable && !videoCheck.ok) {
+      toast.error("Revisa el video", { description: videoCheck.error });
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -571,6 +595,13 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
           setIsLoading(false);
           return;
         }
+      }
+
+      // Video del producto (aparte, para no depender de la migración 069)
+      if (videoAvailable && videoCheck.ok && (videoCheck.url ?? null) !== (videoInitial ?? null)) {
+        const videoError = await saveProductVideo(savedProductId, videoCheck.url);
+        if (videoError) toast.warning("El video no se guardó", { description: videoError });
+        else setVideoInitial(videoCheck.url);
       }
 
       // Guardar categoría y subcategoría interna (solo una de cada una)
@@ -1032,6 +1063,10 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
             onPrimaryNewImageChange={setPrimaryNewImage}
             productName={formData.name[previewLocale] || 'Product'}
           />
+        </MultilingualCard>
+
+        <MultilingualCard title="Video">
+          <ProductVideoField value={videoUrl} onChange={setVideoUrl} available={videoAvailable} />
         </MultilingualCard>
 
         <MultilingualCard title={t('productForm.specifications')}>

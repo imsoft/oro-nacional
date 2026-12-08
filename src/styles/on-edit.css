@@ -99,6 +99,14 @@ a.onp-gold { display: inline-flex; align-items: center; justify-content: center;
 .onp-up:hover { background: #EFE5CC; }
 .onp-up:focus-within { outline: 2px solid #7A6232; outline-offset: 2px; }
 .onp-up input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+/* Biblioteca y video (migración 069) */
+.onp-lib-open { margin-top: 8px; width: 100%; }
+.onp-video { border: 1px solid #E7E2D8; border-radius: 10px; padding: 10px 12px 12px; margin-inline: 0; min-width: 0; }
+.onp-video legend { padding: 0 4px; }
+.onp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.onp-row .onp-in { flex: 1 1 160px; min-width: 0; }
+.onp-up-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
+html.onp-edit .slot-video, html.onp-edit .slot-embed { pointer-events: none; }
 .onp-lib { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 196px; overflow: auto; padding: 2px; }
 .onp-lib button { aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #F4F1EB; cursor: pointer; }
 .onp-lib button[aria-pressed=true] { border-color: #7E6637; box-shadow: 0 0 0 2px #fff inset; }

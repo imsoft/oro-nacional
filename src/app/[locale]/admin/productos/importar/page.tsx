@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Pill } from "@/components/admin/panel/ui";
 import { PanelCard, PanelHead, Spinner } from "@/components/admin/panel/kit";
 import { getCategories, createProduct } from "@/lib/supabase/products-multilingual";
+import { saveProductVideo } from "@/lib/media/product-video";
 import { getAllProducts } from "@/lib/supabase/products";
 import {
   getAllInternalCategories,
@@ -234,13 +235,20 @@ export default function ImportProductsPage() {
           );
         }
 
+        // Video (columna «Video»; requiere la migración 069)
+        const videoError = p.videoUrl ? await saveProductVideo(created.id, p.videoUrl) : null;
+
         const imageErrors = (created as { imageErrors?: string[] }).imageErrors || [];
+        const notes = [
+          imageErrors.length > 0 ? `${imageErrors.length} imagen(es) no se subieron` : null,
+          videoError ? `video sin guardar: ${videoError}` : null,
+        ].filter(Boolean);
         statuses.push({
           key: p.key,
           name: p.nameEs,
           ok: true,
           productId: created.id,
-          message: imageErrors.length > 0 ? `${imageErrors.length} imagen(es) no se subieron` : undefined,
+          message: notes.length > 0 ? notes.join(" · ") : undefined,
         });
       } catch (error) {
         statuses.push({
