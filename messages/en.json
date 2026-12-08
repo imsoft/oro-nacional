@@ -1744,7 +1744,7 @@
     },
     "footer": {
       "tagline": "Elegance and Jalisco tradition since 1990.",
-      "hours": "Monday to Friday, 10:00 to 19:00 · Saturday, 10:00 to 15:00",
+      "hours": "Monday to Friday, 10 a.m. to 7 p.m. · Saturday, 10 a.m. to 3 p.m.",
       "shop": "Shop",
       "available": "Available models",
       "upcoming": "Upcoming models",
@@ -1973,7 +1973,7 @@
       "and": "and",
       "winterCta": "See preview",
       "a1Chip": "Packages",
-      "a1Title": "Ready packages of 15, 20, 30, 60 and 90 pairs",
+      "a1Title": "Ready-made packages of 15, 20, 30, 60 and 90 pairs",
       "a1Text": "All include a box. Built around the best-selling models on the market, with a PDF of their models.",
       "a1Link": "See packages →",
       "a2Chip": "Promotion",
@@ -1993,7 +1993,7 @@
       "i4Text": "Shop at our Guadalajara store, pay in cash and get an extra discount."
     },
     "packages": {
-      "eyebrow": "Ready packages",
+      "eyebrow": "Ready-made packages",
       "title": "Stock your display case in one go",
       "f1Title": "Box included",
       "f1Text": "Every package comes with its box.",
@@ -2082,7 +2082,7 @@
       "w1Text": "10K gold pieces with hallmark registration GV-332 with Mexico's Ministry of Economy.",
       "w1Chip": "Hallmark GV-332",
       "w2Title": "Secure nationwide shipping",
-      "w2Text": "Insured shipping throughout Mexico, with real-time tracking.",
+      "w2Text": "Insured shipping throughout Mexico, with a tracking number.",
       "w2Chip": "32 states",
       "w3Title": "Jalisco tradition",
       "w3Text": "We are manufacturers in Guadalajara, with over 30 years of artisan experience.",
@@ -2239,7 +2239,7 @@
       "q2": "When will the upcoming models be released?",
       "a2": "We don't have a confirmed date yet; we'll announce it here as soon as we do. Meanwhile you can see them in the Upcoming models section of the catalog.",
       "q3": "How is shipping calculated?",
-      "a3": "Shipping is calculated when you complete your order and added to the total.",
+      "a3": "Shipping is calculated at checkout and added to the total.",
       "q4": "What gold are the earrings made of?",
       "a4": "They are all 10K gold, with our hallmark registration GV-332.",
       "q5": "Do you make the earrings yourselves?",
@@ -2268,7 +2268,7 @@
     "minutes": "{count} min read",
     "tags": "Tags",
     "ctaTitle": "Ready to pick your studs?",
-    "ctaText": "Build your bundle with the models you like best: from 10 pairs you get 15% off.",
+    "ctaText": "Build your package",
     "ctaCatalog": "View catalog",
     "ctaContact": "Contact us",
     "moreEyebrow": "Keep reading",
@@ -2277,7 +2277,7 @@
   },
   "legalPage": {
     "meta": {
-      "privacyTitle": "Privacy policy | Oro Nacional",
+      "privacyTitle": "Privacy policy and cookies | Oro Nacional",
       "privacyDescription": "How Oro Nacional collects, uses and protects your personal data, your ARCO rights and how the site uses cookies.",
       "termsTitle": "Legal notice and terms of use | Oro Nacional",
       "termsDescription": "Rules for using the Oro Nacional website: intellectual property, site use, third-party links and governing law."

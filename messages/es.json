@@ -2074,7 +2074,7 @@
       "w1Text": "Piezas de oro 10K con registro de contraste GV-332 ante la Secretaría de Economía.",
       "w1Chip": "Contraste GV-332",
       "w2Title": "Envío nacional seguro",
-      "w2Text": "Envío asegurado a toda la República Mexicana, con rastreo en tiempo real.",
+      "w2Text": "Envío asegurado a toda la República Mexicana, con número de rastreo.",
       "w2Chip": "32 estados",
       "w3Title": "Tradición jalisciense",
       "w3Text": "Somos fabricantes en Guadalajara, con más de 30 años de experiencia artesanal.",
@@ -2086,7 +2086,7 @@
   },
   "aboutPage": {
     "meta": {
-      "title": "Nosotros: fabricantes de broqueles de oro 10K en Guadalajara | Oro Nacional",
+      "title": "Nosotros: fabricantes de broqueles de oro 10K | Oro Nacional",
       "description": "Oro Nacional nace en 1990 en Guadalajara. Fabricamos broqueles de oro 10K con registro de contraste GV-332, ordenados por familia y con precio por volumen.",
       "ogTitle": "Nosotros | Oro Nacional",
       "ogDescription": "Más de 30 años de tradición artesanal jalisciense, dedicados a los broqueles de oro 10K."
@@ -2183,7 +2183,7 @@
   "contactPage": {
     "meta": {
       "title": "Contacto: pedidos de broqueles de oro 10K | Oro Nacional",
-      "description": "Escríbenos para tu pedido de broqueles de oro 10K por pares. Respondemos en un plazo máximo de 24 horas en días hábiles. Tienda en San Juan de Dios, Guadalajara.",
+      "description": "Escríbenos para tu pedido de broqueles de oro 10K por pares. Respondemos en máximo 24 horas hábiles. Tienda en San Juan de Dios, Guadalajara.",
       "ogTitle": "Contacto | Oro Nacional",
       "ogDescription": "Cuéntanos qué modelos te interesan y cuántos pares necesitas."
     },

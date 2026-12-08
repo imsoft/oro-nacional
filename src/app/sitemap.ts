@@ -85,7 +85,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const { data: posts, error } = await supabase
       .from('blog_posts')
-      .select('slug, updated_at, published_at, created_at')
+      .select('slug, updated_at, published_at, created_at, available_languages')
       .eq('status', 'published');
 
     if (error) {
@@ -94,30 +94,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     if (posts) {
       blogPages = posts.flatMap(post => {
-        const languages = {
-          es: localizedUrl(`/blog/${post.slug}`, 'es'),
-          en: localizedUrl(`/blog/${post.slug}`, 'en'),
-        };
+        // Solo los idiomas en los que el artículo está escrito
+        const langs: ('es' | 'en')[] = (
+          post.available_languages?.length ? post.available_languages : ['es']
+        ).filter((l: string): l is 'es' | 'en' => l === 'es' || l === 'en');
+        const languages: Record<string, string> = {};
+        for (const l of langs) languages[l] = localizedUrl(`/blog/${post.slug}`, l);
         const lastModified = new Date(
           post.updated_at || post.published_at || post.created_at || currentDate
         );
 
-        return [
-          {
-            url: languages.es,
-            lastModified,
-            changeFrequency: 'monthly' as const,
-            priority: 0.7,
-            alternates: { languages },
-          },
-          {
-            url: languages.en,
-            lastModified,
-            changeFrequency: 'monthly' as const,
-            priority: 0.7,
-            alternates: { languages },
-          },
-        ];
+        return langs.map(l => ({
+          url: languages[l],
+          lastModified,
+          changeFrequency: 'monthly' as const,
+          priority: 0.7,
+          alternates: { languages },
+        }));
       });
     }
   } catch (error) {

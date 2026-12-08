@@ -57,7 +57,7 @@
   .on-about .pil .bd b { display: block; width: 44px; height: 2px; background: #DCCBA0; }
   .on-about .pil .bd h3 { margin: 0; font-weight: 700; font-size: 26px; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
   .on-about .pil .bd p { margin: 0; font-size: 15px; line-height: 1.55; color: rgba(255, 255, 255, .86); }
-  .on-about .pil .rd { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #DCCBA0; border: 0; border-bottom: 1px solid #DCCBA0; align-self: flex-start; padding: 0 0 3px; background: none; font-family: inherit; cursor: pointer; }
+  .on-about .pil .rd { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #DCCBA0; border: 0; border-bottom: 1px solid #DCCBA0; align-self: flex-start; padding: 8px 0 3px; margin-top: -4px; background: none; font-family: inherit; cursor: pointer; }
   .on-about .pil .rd:focus-visible { outline-color: #DCCBA0; }
 
   /* ---------- Referencias ---------- */

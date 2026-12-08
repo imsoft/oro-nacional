@@ -8,7 +8,7 @@ import { BlogPostView } from "@/components/blog/blog-post-view";
 import { BLOG_FALLBACK_IMAGE } from "@/components/blog/post-card";
 import { JsonLd, getBlogArticleSchema, getBreadcrumbSchema } from "@/components/seo/json-ld";
 import { getBlogPostBySlug, getPublishedPosts } from "@/lib/supabase/blog";
-import { buildAlternates, localizedUrl, ogLocale, SITE_URL, toSiteLocale } from "@/lib/seo";
+import { localizedUrl, ogLocale, SITE_URL, toSiteLocale } from "@/lib/seo";
 import type { BlogPostCard } from "@/types/blog";
 
 // Se genera al pedirlo y se recarga cada minuto como máximo
@@ -34,8 +34,22 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
 
   const postPath = `/blog/${post.slug}`;
+  // Los artículos se escriben en un solo idioma o en ambos: el hreflang y el
+  // canónico solo apuntan a los idiomas en los que existe el texto.
+  const langs = (post.available_languages?.length ? post.available_languages : ["es"]).map(
+    toSiteLocale
+  );
+  const inThisLocale = langs.includes(locale);
+  const canonicalLocale = inThisLocale ? locale : langs[0];
+  const languages: Record<string, string> = {};
+  if (langs.includes("es")) languages["es-MX"] = localizedUrl(postPath, "es");
+  if (langs.includes("en")) languages["en-US"] = localizedUrl(postPath, "en");
+  languages["x-default"] = localizedUrl(postPath, langs[0]);
+  // Sufijo corto solo si cabe en ~60 caracteres
+  const title = post.title.length <= 45 ? `${post.title} | Oro Nacional` : post.title;
+
   return {
-    title: `${post.title} | Blog Oro Nacional`,
+    title: { absolute: title },
     description: post.excerpt || post.title,
     keywords: [
       post.title,
@@ -52,11 +66,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       type: "article",
       publishedTime: post.published_at || post.created_at,
       authors: post.author ? [post.author.full_name] : undefined,
-      locale: ogLocale(locale),
-      url: localizedUrl(postPath, locale),
+      locale: ogLocale(canonicalLocale),
+      url: localizedUrl(postPath, canonicalLocale),
       siteName: "Oro Nacional",
     },
-    alternates: buildAlternates(postPath, locale),
+    alternates: { canonical: localizedUrl(postPath, canonicalLocale), languages },
+    ...(inThisLocale ? {} : { robots: { index: false, follow: true } }),
   };
 }
 

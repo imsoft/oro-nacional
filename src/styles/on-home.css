@@ -78,7 +78,7 @@
   .on-home .pk-box { margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #7E6637; border: 1px solid #D9BC67; padding: 3px 10px; }
   .on-home .pk-act { display: flex; flex-direction: column; gap: 16px; margin-top: auto; padding-top: 16px; width: 100%; }
   .on-home .pk-act .btn { width: 100%; text-align: center; padding: 0 12px; }
-  .on-home .pk-pdf { font-size: 13px; font-weight: 600; color: #7E6637; border-bottom: 1px solid #DDBF6B; align-self: center; }
+  .on-home .pk-pdf { display: inline-block; padding-top: 7px; font-size: 13px; font-weight: 600; color: #7E6637; border-bottom: 1px solid #DDBF6B; align-self: center; }
   .on-home .pkcustom { margin-top: 22px; background: #fff; border: 1px solid #E3DCCB; box-shadow: 0 12px 26px -18px rgba(60, 48, 30, .35); display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px; padding: 28px 32px; }
   .on-home .pkcustom-pics { flex: 1 1 360px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 420px; }
   .on-home .pkcustom-pics div { aspect-ratio: 1 / 1; background: #fff; border: 1px solid #EFE9DA; padding: 6px; box-sizing: border-box; }

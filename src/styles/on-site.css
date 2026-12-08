@@ -126,9 +126,12 @@
   .on-site .ftr-info { display: flex; flex-direction: column; gap: 10px; font-size: 15px; margin-top: 4px; }
   .on-site .ftr-info > div { display: flex; gap: 10px; }
   .on-site .ftr-info svg { flex: 0 0 18px; margin-top: 3px; color: #A38A56; }
+  .on-site .ftr-info a { display: inline-block; padding-block: 2px; margin-block: -2px; min-height: 24px; }
   .on-site .ftr-info a:hover { color: #7E6637; }
   .on-site .ftr-bot { padding-top: 20px; padding-bottom: 32px; border-top: 1px solid #E7E2D8; font-size: 13px; text-align: center; }
-  .on-site .fcol { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 12px; font-size: 15px; }
+  .on-site .fcol { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+  /* Área táctil de al menos 28 px (WCAG 2.5.8) sin cambiar el ritmo visual */
+  .on-site .fcol a { display: inline-flex; align-items: center; min-height: 28px; align-self: flex-start; }
   .on-site .fcol h4 { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #1B1515; }
   .on-site .fcol a:hover { color: #7E6637; }
   .on-site .soc { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #D8D1C2; background: #fff; color: #7E6637; display: inline-flex; align-items: center; justify-content: center; }

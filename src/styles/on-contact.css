@@ -54,7 +54,8 @@
   .on-contact .ct-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .on-contact .ct-v { font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
   .on-contact a.ct-v:hover { color: #7E6637; }
-  .on-contact .ct-wa { margin-top: 4px; font-size: 14px; font-weight: 600; color: #7E6637; }
+  .on-contact a.ct-v { display: inline-block; padding-block: 3px; min-height: 28px; }
+  .on-contact .ct-wa { display: inline-block; margin-top: 0; padding-block: 4px; min-height: 28px; font-size: 14px; font-weight: 600; color: #7E6637; }
   .on-contact .ct-wa:hover { text-decoration: underline; }
   .on-contact .ct-soc { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; border-top: 1px solid #E7E2D8; padding-top: 22px; }
   .on-contact .ct-maps { align-self: flex-start; margin-top: 22px; }

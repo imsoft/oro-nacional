@@ -137,7 +137,7 @@
   .on-cat .pill { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; border-bottom: 1px solid #E3D6B2; padding: 0 0 10px; margin-bottom: 22px; }
   .on-cat .pill h2 { min-width: 0; overflow-wrap: anywhere; margin: 0; font-family: var(--on-font-serif); font-weight: 400; font-size: 30px; line-height: 1.1; color: #2B2522; letter-spacing: .01em; flex: 1; }
   .on-cat .pill > span { font-family: var(--on-font-alt); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-weight: 500; color: #877247; }
-  .on-cat .medbtn { border: 0; background: none; color: #7E6637; font-family: var(--on-font-alt); font-size: 12px; font-weight: 500; letter-spacing: .05em; padding: 0 4px; margin-right: 14px; cursor: pointer; border-radius: 0; }
+  .on-cat .medbtn { border: 0; background: none; color: #7E6637; font-family: var(--on-font-alt); font-size: 12px; font-weight: 500; letter-spacing: .05em; padding: 5px 4px; min-height: 28px; margin-right: 14px; cursor: pointer; border-radius: 0; }
   .on-cat .medbtn:hover { color: #1B1515; }
   .on-cat .fam { display: flex; gap: 24px; align-items: flex-start; }
   .on-cat .earc { flex: 0 0 140px; width: 140px; position: sticky; top: 200px; }
