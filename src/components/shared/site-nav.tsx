@@ -2,6 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
+import { isNavActive } from "@/lib/site-content/nav";
+import { useSiteEditing } from "@/components/site-editor/site-media";
+import { NavItemLink, useSiteNavLinks } from "./site-nav-context";
 
 /** Logo del rediseño (blob 1a323537… del diseño). */
 export const SITE_LOGO_SRC = "/rediseno/logo-oro-nacional-10k.png";
@@ -24,22 +27,38 @@ const NAV_ITEMS = [
 /**
  * Menú principal del diseño (Inicio, Catálogo, Nosotros, Blog, Contacto).
  * La opción activa lleva el subrayado #7E6637 mediante aria-current.
+ * Si el admin cambió el menú (Contenido → «Menú y pie», migración 068) se
+ * pintan esos enlaces; si no, los del código.
  */
 export function SiteNavLinks({ label }: { label: string }) {
   const t = useTranslations("site.nav");
   const pathname = usePathname();
+  const custom = useSiteNavLinks("header");
+  const editing = useSiteEditing();
+  // En el modo edición, clic en un enlace del menú = abrir su editor
+  const editAttrs = editing ? { "data-onp-nav": "header" } : undefined;
 
   return (
     <nav className="nav" aria-label={label}>
-      {NAV_ITEMS.map((item) => (
-        <Link
-          key={item.key}
-          href={item.href}
-          aria-current={item.match(pathname) ? "page" : undefined}
-        >
-          {t(item.key)}
-        </Link>
-      ))}
+      {custom
+        ? custom.map((item) => (
+            <NavItemLink
+              key={item.id}
+              item={item}
+              editAttrs={editAttrs}
+              ariaCurrent={isNavActive(item.href, pathname) ? "page" : undefined}
+            />
+          ))
+        : NAV_ITEMS.map((item) => (
+            <Link
+              key={item.key}
+              {...editAttrs}
+              href={item.href}
+              aria-current={item.match(pathname) ? "page" : undefined}
+            >
+              {t(item.key)}
+            </Link>
+          ))}
     </nav>
   );
 }

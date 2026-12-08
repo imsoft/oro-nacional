@@ -76,7 +76,7 @@ src/
   types/       tipos por dominio
 messages/es.json, messages/en.json   todos los textos de la interfaz
 emails/        plantillas react-email; emails/components/email-layout.tsx es el diseño común
-supabase/migrations/       migraciones SQL numeradas (la última es 066)
+supabase/migrations/       migraciones SQL numeradas (la última es 068)
 supabase/email-templates/  plantillas HTML de Auth para pegar en el panel de Supabase
 docs/          guías antiguas de configuración (pueden estar desactualizadas)
 ```

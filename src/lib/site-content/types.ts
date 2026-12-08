@@ -40,6 +40,10 @@ export interface SiteContentState {
   media: SiteMediaRow[];
   /** Referencias con cambios sin publicar */
   referencesPending: number;
-  /** Cambios sin publicar (textos + páginas con orden en borrador + fotos, enlaces y referencias) */
+  /** false si la migración 068 (menú y pie) aún no se corre */
+  navAvailable: boolean;
+  /** Enlaces del menú y del pie con cambios sin publicar */
+  navPending: number;
+  /** Cambios sin publicar (textos + páginas con orden en borrador + fotos, enlaces, referencias, menú y pie) */
   pending: number;
 }

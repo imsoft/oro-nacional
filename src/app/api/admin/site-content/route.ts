@@ -5,6 +5,7 @@ import { guardAdmin } from "@/lib/admin/server";
 import { getMessageAt, MARK_CHARS_RE, type Messages } from "@/lib/site-content/messages";
 import { validateEdit } from "@/lib/site-content/icu";
 import { SITE_CONTENT_TAG } from "@/lib/site-content/server";
+import { SITE_NAV_TAG } from "@/lib/site-content/nav-server";
 import {
   defaultSections,
   isSitePage,
@@ -75,9 +76,28 @@ async function readMedia(admin: SupabaseClient): Promise<MediaState> {
   return { available: true, rows, referencesPending: refs.count ?? 0 };
 }
 
+/** La migración 068 (menú y pie) no se ha corrido. */
+const isMissingNav = (error: { code?: string; message?: string } | null) =>
+  !!error &&
+  (error.code === "42P01" ||
+    error.code === "PGRST205" ||
+    error.code === "PGRST202" ||
+    error.code === "42883" ||
+    /site_nav|publish_site_nav|discard_site_nav/.test(error.message ?? ""));
+
+/** Enlaces del menú y del pie con cambios sin publicar (null = falta la migración 068). */
+async function readNavPending(admin: SupabaseClient): Promise<number | null> {
+  const { count, error } = await admin
+    .from("site_nav")
+    .select("id", { count: "exact", head: true })
+    .eq("draft_pending", true);
+  return error ? null : (count ?? 0);
+}
+
 /** Regenera todas las páginas públicas (los textos salen en el encabezado y el pie). */
 function revalidateSite() {
   revalidateTag(SITE_CONTENT_TAG, { expire: 0 });
+  revalidateTag(SITE_NAV_TAG, { expire: 0 });
   revalidatePath("/[locale]", "layout");
 }
 
@@ -87,12 +107,13 @@ export async function GET(request: Request) {
   if (!guard.ok) return guard.response;
   const { admin } = guard;
 
-  const [texts, sections, media] = await Promise.all([
+  const [texts, sections, media, navPending] = await Promise.all([
     admin.from("site_content").select("key, locale, published_value, draft_value, draft_pending, updated_at"),
     admin.from("site_sections").select("page, published, draft, updated_at"),
     readMedia(admin),
+    readNavPending(admin),
   ]);
-  const mediaPending = media.rows.filter((r) => r.pending).length + media.referencesPending;
+  const mediaPending = media.rows.filter((r) => r.pending).length + media.referencesPending + (navPending ?? 0);
   if (texts.error || sections.error) {
     const error = texts.error ?? sections.error;
     if (isMissingTable(error)) {
@@ -103,6 +124,8 @@ export async function GET(request: Request) {
         sections: SITE_PAGES.map((page) => ({ page, published: defaultSections(page), draft: null })),
         media: media.rows,
         referencesPending: media.referencesPending,
+        navAvailable: navPending !== null,
+        navPending: navPending ?? 0,
         pending: mediaPending,
       };
       return NextResponse.json(empty);
@@ -139,6 +162,8 @@ export async function GET(request: Request) {
     sections: sectionRows,
     media: media.rows,
     referencesPending: media.referencesPending,
+    navAvailable: navPending !== null,
+    navPending: navPending ?? 0,
     pending: textRows.filter((r) => r.pending).length + sectionRows.filter((r) => r.draft).length + mediaPending,
   };
   return NextResponse.json(state);
@@ -298,7 +323,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Acción no válida" }, { status: 400 });
   }
 
-  // Textos y orden (063) y después fotos, enlaces y referencias (065)
+  // Textos y orden (063), fotos, enlaces y referencias (065) y menú y pie (068).
+  // Cada parte que no tenga su migración se salta; si no hay ninguna, se avisa.
   const texts =
     action === "publish"
       ? await admin.rpc("publish_site_content", { p_user: user.id })
@@ -307,19 +333,27 @@ export async function POST(request: Request) {
     action === "publish"
       ? await admin.rpc("publish_site_media", { p_user: user.id })
       : await admin.rpc("discard_site_media");
-  const textsMissing = !!texts.error && (isMissingTable(texts.error) || texts.error.code === "PGRST202" || texts.error.code === "42883");
-  const mediaMissing = !!media.error && isMissingMedia(media.error);
-  if ((texts.error && !textsMissing) || (media.error && !mediaMissing) || (textsMissing && mediaMissing)) {
-    const missing = textsMissing && mediaMissing;
-    if (!missing) console.error("[admin/site-content]", texts.error ?? media.error);
+  const nav =
+    action === "publish"
+      ? await admin.rpc("publish_site_nav", { p_user: user.id })
+      : await admin.rpc("discard_site_nav");
+  const parts = [
+    { res: texts, missing: !!texts.error && (isMissingTable(texts.error) || texts.error.code === "PGRST202" || texts.error.code === "42883") },
+    { res: media, missing: !!media.error && isMissingMedia(media.error) },
+    { res: nav, missing: !!nav.error && isMissingNav(nav.error) },
+  ];
+  const failed = parts.find((p) => p.res.error && !p.missing);
+  const allMissing = parts.every((p) => p.missing);
+  if (failed || allMissing) {
+    if (failed) console.error("[admin/site-content]", failed.res.error);
     return NextResponse.json(
-      { error: missing ? MIGRATION_MSG : "No se pudieron aplicar los cambios" },
-      { status: missing ? 503 : 500 }
+      { error: allMissing ? MIGRATION_MSG : "No se pudieron aplicar los cambios" },
+      { status: allMissing ? 503 : 500 }
     );
   }
   if (action === "publish") revalidateSite();
   return NextResponse.json({
     success: true,
-    changed: (Number(texts.data) || 0) + (Number(media.data) || 0),
+    changed: (Number(texts.data) || 0) + (Number(media.data) || 0) + (Number(nav.data) || 0),
   });
 }

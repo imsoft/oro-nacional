@@ -234,7 +234,25 @@
   .on-panel .pn-refdlg-txt { flex: 1.4 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
   .on-panel .pn-refdlg-pic .pn-ref-img { border-radius: 10px; }
   .on-panel .pn-refdlg-lang { display: flex; gap: 6px; }
+  /* Contenido → «Menú y pie» (migración 068) */
+  .on-panel .pn-navlist { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .on-panel .pn-navrow { border: 1px solid #E9E4D6; background: #F7F5F0; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .on-panel .pn-navrow.off .pn-navrow-f { opacity: .6; }
+  .on-panel .pn-navrow-h { display: flex; align-items: center; gap: 8px; }
+  .on-panel .pn-navrow-h strong { flex: 1; min-width: 0; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .on-panel .pn-navrow-h .pill.p-teal { min-width: 18px; justify-content: center; }
+  .on-panel .pn-navrow-f { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; }
+  .on-panel .pn-navrow-f .fld { min-width: 0; }
+  .on-panel .pn-navrow-f .pn-hint { margin: 3px 0 0; }
+  .on-panel .pn-navfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .on-panel .pn-navfoot-sp { flex: 1; }
+  @media (max-width: 900px) {
+    .on-panel .pn-navrow-f { grid-template-columns: 1fr 1fr; }
+    .on-panel .pn-navrow-dest { grid-column: 1 / -1; }
+  }
   @media (max-width: 640px) {
+    .on-panel .pn-navrow-f { grid-template-columns: 1fr; }
+    .on-panel .pn-navfoot-sp { display: none; }
     .on-panel .pn-refs { grid-template-columns: 1fr; }
     .on-panel .pn-pglist { flex-direction: row; flex-wrap: wrap; min-width: 0; flex-basis: 100%; }
     .on-panel .pn-pgcard { flex-basis: 100%; }

@@ -15,7 +15,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 2. **Donde el diseño define un comportamiento, se sigue el diseño**, por ejemplo: si los pares de paquete cuentan para el descuento o cómo se arma el mensaje de WhatsApp.
 3. **Lo que el diseño simula se hace real:** precios de la calculadora, carrito persistente, cobros en el servidor, formularios que guardan y paneles conectados a Supabase.
 4. **Se conservan del sitio actual:** Stripe (tarjeta y meses con plazo fijo en `/pago/[orderId]`), webhooks, correos, cuentas y es/en con MXN/USD.
-5. **«Editar en la página» (módulo 12)** cubre los textos, las fotos y los enlaces marcados en el código y el orden y la visibilidad de las secciones, con borrador y botón de publicar (ver «Edición en la página y orden de secciones»). No es un editor libre tipo Wix: solo se cambian los espacios registrados.
+5. **«Editar en la página» (módulo 12)** cubre los textos, las fotos y los enlaces marcados en el código, el menú principal y el pie (migración 068) y el orden y la visibilidad de las secciones, con borrador y botón de publicar (ver «Edición en la página y orden de secciones»). No es un editor libre tipo Wix: solo se cambian los espacios registrados.
 
 ## Datos del diseño (versión 1796670659)
 
@@ -143,9 +143,20 @@ Con la 063 y la 065, el modo edición también cambia fotos (subir, elegir, reco
 - **Clientes:** pantalla con Próximos modelos, Pedido realizado y Resolver preguntas, con búsqueda y exportación a Excel.
 - **Fuera de alcance (integraciones externas):** cotización y guías automáticas de DHL, facturación CFDI y sincronizar existencias con el sistema SIA.
 
+## Menú principal y pie editables (migración 068)
+
+Requiere `supabase/migrations/068_site_nav.sql`, después de la 063 y la 065. Sin ella, o mientras un lugar no tenga enlaces guardados, el encabezado y el pie pintan los enlaces del código (`NAV_DEFAULTS` en `src/lib/site-content/nav.ts`) con el mismo HTML de antes.
+
+- **Datos.** `site_nav` guarda cada enlace con su lugar (`header` o `footer.shop|company|service|legal`) y `published`/`draft` en JSONB (`{ es, en, href, visible, sort }`) más `draft_pending`, como `site_references`. El público solo lee `id, location, published` de las filas publicadas (RLS y permisos por columna); una restricción `CHECK` rechaza destinos que no sean `/ruta`, `https://`, `mailto:`, `tel:` o `pdf:<documento>`. «Publicar cambios» y «Descartar» llaman también a `publish_site_nav()` / `discard_site_nav()`; el endpoint salta las partes cuya migración falte.
+- **Lectura.** El layout llama a `getSiteNav(locale)` (`src/lib/site-content/nav-server.ts`): lo publicado va en `unstable_cache` con la etiqueta `site-nav` (publicar la invalida junto con `site-content` y regenera con `revalidatePath("/[locale]", "layout")`); en el modo edición lee los borradores sin caché. `SiteNavProvider` lo pasa a `SiteNavLinks` (encabezado, barra fija y celular usan el mismo menú) y a las columnas del pie.
+- **Enlaces.** Rutas del sitio con `Link` de `@/i18n/routing` (conservan el idioma); `https://` en otra pestaña con `rel="noopener noreferrer"`; `pdf:catalogo-digital`/`pdf:proximos`/`pdf:paquete-N` abren el PDF generado en el idioma actual; `mailto:` y `tel:` sin pestaña nueva. El servidor valida cada destino (`normalizeNavHref`): nada de `javascript:`, `data:`, `http://` ni `//`.
+- **Panel.** Contenido → «Menú y pie» (`/admin/menu`, `/api/admin/site-content/nav`): por lugar, nombre en español e inglés, destino (con sugerencias), visible, ▲/▼ para ordenar, «Quitar», «+ Agregar enlace» (máximo 12), «Guardar borrador», «Deshacer» y «Volver al original». La primera vez que se guarda un lugar, sus enlaces del código se copian a la tabla con los textos publicados de ese momento. Los títulos de las columnas del pie siguen siendo textos (`site.footer.*`) que se editan en la página.
+- **Modo edición.** Los enlaces del menú y del pie llevan `data-onp-nav`; al hacer clic se abre un aviso con el acceso a «Menú y pie» en vez del editor de texto. Una columna del pie con todos sus enlaces ocultos no se pinta (en el modo edición sí, para poder hallarla).
+- **Volver al original:** al publicar, si un lugar se queda sin filas vuelven los enlaces del código.
+
 ## Migraciones del rediseño
 
-Se corren en el SQL Editor de Supabase, en orden; todas se pueden correr más de una vez: 061 (prospectos), 062 (pago), 063 (textos y secciones), 064 (reglas de la tienda y paquetes), 065 (fotos, enlaces y referencias), 066 (contacto, efectivo, contraseña de Precios).
+Se corren en el SQL Editor de Supabase, en orden; todas se pueden correr más de una vez: 061 (prospectos), 062 (pago), 063 (textos y secciones), 064 (reglas de la tienda y paquetes), 065 (fotos, enlaces y referencias), 066 (contacto, efectivo, contraseña de Precios), 068 (menú principal y pie).
 
 ## Pendiente del cliente
 

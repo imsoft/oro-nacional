@@ -26,6 +26,10 @@ html.onp-edit img[data-onp-img]:hover { outline-color: #7E6637; }
 html.onp-edit img[data-onp-sel] { outline: 3px solid #7E6637; outline-offset: -3px; background-color: transparent; }
 html.onp-edit [data-onp-link] { outline: 1.5px dotted #7E6637; outline-offset: 4px; }
 html.onp-edit [data-onp-link][data-onp-sel] { outline: 2px solid #7E6637; }
+/* Enlaces del menú principal y del pie (migración 068): se editan en el panel */
+html.onp-edit [data-onp-nav] { outline: 1.5px dashed #C5AB78; outline-offset: 3px; cursor: pointer; }
+html.onp-edit [data-onp-nav]:hover { outline-color: #7E6637; }
+a.onp-gold { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .onp-chip { position: fixed; z-index: 2147483644; pointer-events: none; background: #1B1515; color: #fff; font: 700 12px/1 var(--font-inter), system-ui, sans-serif; padding: 7px 10px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
 /* Acceso al panel desde las referencias de Nosotros (solo modo edición) */
 .ab-refs-edit { margin: 0 0 18px; text-align: center; }

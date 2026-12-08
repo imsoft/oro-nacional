@@ -18,6 +18,8 @@ import { getSiteMedia } from "@/lib/site-content/media-server";
 import { SiteMediaProvider } from "@/components/site-editor/site-media";
 import { getCachedSiteContact } from "@/lib/site-contact-cache";
 import { SiteContactProvider } from "@/contexts/site-contact-context";
+import { getSiteNav } from "@/lib/site-content/nav-server";
+import { SiteNavProvider } from "@/components/shared/site-nav-context";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -147,6 +149,8 @@ export default async function LocaleLayout({
   const media = await getSiteMedia();
   // Teléfono, correo, dirección, redes y horario de Configuración (migración 066)
   const siteContact = await getCachedSiteContact();
+  // Menú principal y columnas del pie (migración 068; sin ella, los del código)
+  const siteNav = await getSiteNav(locale);
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -182,9 +186,11 @@ export default async function LocaleLayout({
           <NextIntlClientProvider messages={messages}>
             <SiteContactProvider value={siteContact}>
               <SiteMediaProvider media={media} editing={editing}>
-                <CurrencyProvider>
-                  {children}
-                </CurrencyProvider>
+                <SiteNavProvider nav={siteNav}>
+                  <CurrencyProvider>
+                    {children}
+                  </CurrencyProvider>
+                </SiteNavProvider>
                 {editing && <SiteEditorLoader />}
               </SiteMediaProvider>
             </SiteContactProvider>

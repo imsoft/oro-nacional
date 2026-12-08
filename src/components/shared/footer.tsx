@@ -6,7 +6,10 @@ import { Link, usePathname } from "@/i18n/routing";
 import { useSiteContact, useSiteHours } from "@/contexts/site-contact-context";
 import { footerAddress } from "@/lib/site-contact-settings";
 import { catalogPdfUrl } from "@/lib/broquel-catalog/pdfs";
+import { FOOTER_COLUMNS, NAV_DEFAULTS, type FooterColumn } from "@/lib/site-content/nav";
+import { useSiteEditing } from "@/components/site-editor/site-media";
 import { SITE_LOGO_HEIGHT, SITE_LOGO_SRC, SITE_LOGO_WIDTH } from "./site-nav";
+import { NavItemLink, useSiteNavLinks } from "./site-nav-context";
 
 const ICON_PROPS = {
   width: 18,
@@ -26,44 +29,49 @@ const ICON_PROPS = {
  */
 type FooterLink = { key: string; href: string; file?: boolean };
 
-const COLUMNS: { title: string; links: FooterLink[] }[] = [
-  {
-    title: "shop",
-    links: [
-      { key: "available", href: "/catalog" },
-      { key: "upcoming", href: "/catalog?tab=proximos" },
-      // Mientras el inicio nuevo (etapa 3) no tenga sus secciones, van al catálogo
-      { key: "packages", href: "/catalog#paquetes" },
-      { key: "digitalCatalog", href: "catalogo-digital", file: true },
-    ],
-  },
-  {
-    title: "company",
-    links: [
-      { key: "about", href: "/about" },
-      { key: "contact", href: "/contact" },
-      { key: "blog", href: "/blog" },
-      { key: "catalog", href: "/catalog" },
-    ],
-  },
-  {
-    title: "service",
-    links: [
-      { key: "shipping", href: "/shipping" },
-      { key: "care", href: "/care" },
-      { key: "faq", href: "/faq" },
-    ],
-  },
-  {
-    title: "legal",
-    links: [
-      { key: "privacy", href: "/privacy" },
-      { key: "terms", href: "/terms" },
-      // La página Legal unificada llega en una etapa posterior
-      { key: "cookies", href: "/privacy#cookies" },
-    ],
-  },
-];
+/**
+ * Enlaces del código (los mismos de NAV_DEFAULTS en site-content/nav.ts). Si
+ * el admin cambió una columna (Contenido → «Menú y pie», migración 068) se
+ * pintan los guardados.
+ */
+const COLUMNS: { title: FooterColumn; links: FooterLink[] }[] = FOOTER_COLUMNS.map((title) => ({
+  title,
+  links: NAV_DEFAULTS[`footer.${title}`].map((l) => ({
+    key: l.key.replace(/^footer\./, ""),
+    href: l.href.startsWith("pdf:") ? l.href.slice(4) : l.href,
+    file: l.href.startsWith("pdf:") || undefined,
+  })),
+}));
+
+/** Una columna del pie: título (texto editable) y sus enlaces. */
+function FooterColumnLinks({ title, links }: { title: FooterColumn; links: FooterLink[] }) {
+  const t = useTranslations("site");
+  const locale = useLocale();
+  const custom = useSiteNavLinks(`footer.${title}`);
+  const editing = useSiteEditing();
+  const editAttrs = editing ? { "data-onp-nav": `footer.${title}` } : undefined;
+  // Columna con todos sus enlaces ocultos: no se pinta (en el modo edición sí, con su título)
+  if (custom && custom.length === 0 && !editing) return null;
+
+  return (
+    <div className="fcol">
+      <h4>{t(`footer.${title}`)}</h4>
+      {custom
+        ? custom.map((item) => <NavItemLink key={item.id} item={item} editAttrs={editAttrs} />)
+        : links.map((l) =>
+            l.file ? (
+              <a key={l.key} {...editAttrs} href={catalogPdfUrl(l.href, locale)} target="_blank" rel="noopener">
+                {t(`footer.${l.key}`)}
+              </a>
+            ) : (
+              <Link key={l.key} {...editAttrs} href={l.href}>
+                {t(`footer.${l.key}`)}
+              </Link>
+            )
+          )}
+    </div>
+  );
+}
 
 /**
  * Pie del rediseño 2026 (Main.dc.html). Los datos de contacto son los de
@@ -71,7 +79,6 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
  */
 const Footer = () => {
   const t = useTranslations("site");
-  const locale = useLocale();
   const pathname = usePathname();
   const year = new Date().getFullYear();
   const contact = useSiteContact();
@@ -128,20 +135,7 @@ const Footer = () => {
           </div>
         </div>
         {COLUMNS.map((col) => (
-          <div className="fcol" key={col.title}>
-            <h4>{t(`footer.${col.title}`)}</h4>
-            {col.links.map((l) =>
-              l.file ? (
-                <a key={l.key} href={catalogPdfUrl(l.href, locale)} target="_blank" rel="noopener">
-                  {t(`footer.${l.key}`)}
-                </a>
-              ) : (
-                <Link key={l.key} href={l.href}>
-                  {t(`footer.${l.key}`)}
-                </Link>
-              )
-            )}
-          </div>
+          <FooterColumnLinks key={col.title} title={col.title} links={col.links} />
         ))}
       </div>
       <div className="wrap ftr-bot">{t("footer.copyright", { year })}</div>

@@ -14,8 +14,11 @@
 //   elegir una del sitio, encuadre y texto alternativo) o de enlace. También
 //   se ven en la página antes de aceptar (migración 065).
 // - «Secciones ▾» oculta secciones; «Publicar cambios» y «Descartar» aplican
-//   a todo lo pendiente (textos, orden, fotos, enlaces y referencias), en los
-//   dos idiomas.
+//   a todo lo pendiente (textos, orden, fotos, enlaces, referencias, menú y
+//   pie), en los dos idiomas.
+// - Menú principal y columnas del pie (data-onp-nav, migración 068): al hacer
+//   clic en uno de sus enlaces se abre un aviso con el acceso a Contenido →
+//   «Menú y pie», donde se agregan, quitan, ordenan y renombran.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useMessages } from "next-intl";
 import { useRouter as useNextRouter } from "next/navigation";
@@ -35,6 +38,7 @@ import {
 import { analyzeMessage, validateEdit } from "@/lib/site-content/icu";
 import { normalizeSections, PAGE_SECTIONS, pageForPath, type StoredSections } from "@/lib/site-content/sections";
 import type { SiteContentState } from "@/lib/site-content/types";
+import { isNavLocation, NAV_LOCATION_LABELS, type NavLocation } from "@/lib/site-content/nav";
 import {
   MEDIA_SLOTS,
   normalizeHref,
@@ -237,6 +241,8 @@ export default function SiteEditor() {
   const [library, setLibrary] = useState<{ site: string[]; uploaded: string[] } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [hover, setHover] = useState<{ top: number; left: number } | null>(null);
+  // Menú principal o columna del pie elegida (migración 068): se edita en el panel
+  const [navBox, setNavBox] = useState<NavLocation | null>(null);
   const imgRef = useRef<ImageSel | null>(null);
   const linkOnlyRef = useRef<LinkEdit | null>(null);
 
@@ -730,6 +736,17 @@ export default function SiteEditor() {
         ev.preventDefault();
         ev.stopPropagation();
       }
+      // Enlaces del menú principal y del pie: se cambian juntos en el panel
+      const navEl = target.closest("[data-onp-nav]");
+      const navLoc = navEl?.getAttribute("data-onp-nav");
+      if (isNavLocation(navLoc)) {
+        if (selRef.current) closeEditor(true);
+        if (imgRef.current || linkOnlyRef.current) closeMedia(true);
+        setSecOpen(false);
+        setNavBox(navLoc);
+        return;
+      }
+      setNavBox(null);
       const mark = markAt(ev, target);
       if (mark) {
         openEditor(mark);
@@ -801,6 +818,7 @@ export default function SiteEditor() {
       if (selRef.current) closeEditor(true);
       if (imgRef.current || linkOnlyRef.current) closeMedia(true);
       setSecOpen(false);
+      setNavBox(null);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -858,6 +876,7 @@ export default function SiteEditor() {
     closeEditor(true);
     closeMedia(true);
     setSecOpen(false);
+    setNavBox(null);
   };
 
   if (!active) return null;
@@ -985,6 +1004,41 @@ export default function SiteEditor() {
           ) : (
             <div className="onp-box-s">Esta página no tiene secciones que se puedan ocultar.</div>
           )}
+        </div>
+      )}
+
+      {navBox && (
+        <div className="onp-box onp-ins" role="dialog" aria-labelledby="onp-nav-t">
+          <div className="onp-lbl" id="onp-nav-t">
+            Enlaces · {NAV_LOCATION_LABELS[navBox]}
+          </div>
+          <div className="onp-meta">
+            <span className={`onp-pill ${state?.navPending ? "warn" : "mute"}`}>
+              {state && !state.navAvailable
+                ? "Falta la migración 068"
+                : state?.navPending
+                  ? "Menú o pie con cambios sin publicar"
+                  : "Sin cambios pendientes"}
+            </span>
+          </div>
+          <p className="onp-help">
+            {navBox === "header"
+              ? "En el panel agregas, quitas, ordenas y renombras (en español e inglés) los enlaces del menú principal, que también se ven en la barra fija y en el celular."
+              : "En el panel agregas, quitas, ordenas y renombras (en español e inglés) los enlaces de esta columna del pie. El título de la columna se edita aquí como cualquier texto."}{" "}
+            Los cambios se ven aquí al volver y se publican con «Publicar cambios».
+          </p>
+          <div className="onp-foot">
+            <Link
+              href={`/admin/menu?lugar=${encodeURIComponent(navBox)}`}
+              className="onp-gold onp-grow"
+              prefetch={false}
+            >
+              Editar estos enlaces en el panel →
+            </Link>
+            <button type="button" className="onp-btn" onClick={() => setNavBox(null)}>
+              Cerrar
+            </button>
+          </div>
         </div>
       )}
 
