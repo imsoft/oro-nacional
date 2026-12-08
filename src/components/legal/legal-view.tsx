@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
-import { SITE_CONTACT, SITE_LEGAL } from "@/lib/site-contact";
+import { SITE_CONTACT } from "@/lib/site-contact";
+import { getLegalCompany } from "@/lib/legal-info";
 
 export type LegalFocus = "privacy" | "terms";
 
@@ -13,12 +14,17 @@ export type LegalFocus = "privacy" | "terms";
  * cada ruta (y a /privacy#cookies), con la actual marcada.
  */
 export async function LegalView({ locale, focus }: { locale: string; focus: LegalFocus }) {
-  const t = await getTranslations({ locale, namespace: "legalPage" });
+  const [t, legal] = await Promise.all([
+    getTranslations({ locale, namespace: "legalPage" }),
+    // Razón social, domicilio fiscal y RFC de Configuración (store_settings);
+    // si faltan, los de SITE_LEGAL en site-contact.ts
+    getLegalCompany(),
+  ]);
+  const companyLine = legal.rfc ? `${legal.companyName} · RFC ${legal.rfc}` : legal.companyName;
 
-  // Datos de la empresa: siempre de la fuente única de contacto
   const vars = {
-    company: SITE_LEGAL.companyName,
-    address: SITE_LEGAL.address,
+    company: legal.companyName,
+    address: legal.address,
     website: SITE_CONTACT.website,
     email: SITE_CONTACT.email,
   };
@@ -46,7 +52,7 @@ export async function LegalView({ locale, focus }: { locale: string; focus: Lega
   const privacy = (
     <section key="privacy" className="wrap lg lg-sec" id="privacidad" aria-labelledby="privacidad-t">
       <div className="lg-box">
-        <div className="eyebrow">{SITE_LEGAL.companyName}</div>
+        <div className="eyebrow">{companyLine}</div>
         <h2 id="privacidad-t" className="h2">{t("privacy.title")}</h2>
         <h3>{t("privacy.s1Title")}</h3>
         <p>{t("privacy.s1Text", vars)}</p>
@@ -88,7 +94,7 @@ export async function LegalView({ locale, focus }: { locale: string; focus: Lega
   const terms = (
     <section key="terms" className="wrap lg lg-sec" id="terminos" aria-labelledby="terminos-t">
       <div className="lg-box">
-        <div className="eyebrow">{SITE_LEGAL.companyName}</div>
+        <div className="eyebrow">{companyLine}</div>
         <h2 id="terminos-t" className="h2">{t("terms.title")}</h2>
         <h3>{t("terms.s1Title")}</h3>
         <p>{t("terms.s1Text1", vars)}</p>

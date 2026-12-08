@@ -192,14 +192,34 @@ export interface StoreSettings {
   website: string;
   address: string;
   description: string;
-  free_shipping_from: number;
-  standard_shipping_cost: number;
-  express_shipping_cost: number;
+  // Vacío (null) = por definir
+  free_shipping_from: number | null;
+  standard_shipping_cost: number | null;
+  express_shipping_cost: number | null;
   delivery_time: string;
   exchange_rate?: number; // USD to MXN exchange rate (e.g., 0.0588 means 1 USD = 17 MXN)
   created_at: string;
   updated_at: string;
+  // Migración 062 (transferencia y página Legal). Ausentes si no se ha corrido.
+  bank_name?: string | null;
+  bank_account_holder?: string | null;
+  bank_clabe?: string | null;
+  bank_account_number?: string | null;
+  legal_name?: string | null;
+  legal_rfc?: string | null;
+  legal_address?: string | null;
 }
+
+/** Columnas de store_settings que agrega la migración 062. */
+export const STORE_SETTINGS_062_COLUMNS = [
+  "bank_name",
+  "bank_account_holder",
+  "bank_clabe",
+  "bank_account_number",
+  "legal_name",
+  "legal_rfc",
+  "legal_address",
+] as const;
 
 export interface UpdateStoreSettingsData {
   store_name?: string;
@@ -208,11 +228,18 @@ export interface UpdateStoreSettingsData {
   website?: string;
   address?: string;
   description?: string;
-  free_shipping_from?: number;
-  standard_shipping_cost?: number;
-  express_shipping_cost?: number;
+  free_shipping_from?: number | null;
+  standard_shipping_cost?: number | null;
+  express_shipping_cost?: number | null;
   delivery_time?: string;
   exchange_rate?: number;
+  bank_name?: string | null;
+  bank_account_holder?: string | null;
+  bank_clabe?: string | null;
+  bank_account_number?: string | null;
+  legal_name?: string | null;
+  legal_rfc?: string | null;
+  legal_address?: string | null;
 }
 
 /**

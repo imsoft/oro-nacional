@@ -5,6 +5,10 @@ import Footer from "@/components/shared/footer";
 import { LegalView } from "@/components/legal/legal-view";
 import { buildAlternates, localizedUrl, ogLocale, toSiteLocale } from "@/lib/seo";
 
+// Razón social, RFC y domicilio vienen de Configuración: se regeneran al guardar
+// (/api/admin/revalidate) y, por si acaso, cada hora.
+export const revalidate = 3600;
+
 type Params = Promise<{ locale: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

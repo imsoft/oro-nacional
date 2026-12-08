@@ -1,563 +1,468 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import { Save, Store, Mail, MapPin, Phone, Globe, RefreshCw, Loader2, Languages } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { LanguageSwitcher } from "@/components/shared/language-switcher";
-import { getStoreSettings, updateStoreSettings } from "@/lib/supabase/settings";
+// Configuración (Panel.dc.html): datos de la empresa y legales, datos
+// bancarios para transferencia, envío, descuento por pares y tipo de cambio.
+// Guarda en store_settings con la sesión del admin (RLS is_store_admin) y
+// después regenera las páginas legales por /api/admin/revalidate.
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import {
+  STORE_SETTINGS_062_COLUMNS,
+  getStoreSettings,
+  updateStoreSettings,
+  type StoreSettings,
+  type UpdateStoreSettingsData,
+} from "@/lib/supabase/settings";
+import { adminFetch } from "@/lib/admin/client";
+import { PAIR_DISCOUNT_TIERS } from "@/lib/broquel-catalog/discounts";
+import { SITE_LEGAL } from "@/lib/site-contact";
+import { PanelError, PanelLoading, Pill } from "@/components/admin/panel/ui";
+
+type Form = {
+  store_name: string;
+  contact_email: string;
+  phone: string;
+  website: string;
+  address: string;
+  description: string;
+  free_shipping_from: string;
+  standard_shipping_cost: string;
+  express_shipping_cost: string;
+  delivery_time: string;
+  exchange_rate: string;
+  bank_name: string;
+  bank_account_holder: string;
+  bank_clabe: string;
+  bank_account_number: string;
+  legal_name: string;
+  legal_rfc: string;
+  legal_address: string;
+};
+
+const str = (v: unknown) => (v == null ? "" : String(v));
+
+const toForm = (s: StoreSettings): Form => ({
+  store_name: str(s.store_name),
+  contact_email: str(s.contact_email),
+  phone: str(s.phone),
+  website: str(s.website),
+  address: str(s.address),
+  description: str(s.description),
+  free_shipping_from: str(s.free_shipping_from),
+  standard_shipping_cost: str(s.standard_shipping_cost),
+  express_shipping_cost: str(s.express_shipping_cost),
+  delivery_time: str(s.delivery_time),
+  exchange_rate: str(s.exchange_rate ?? "18"),
+  bank_name: str(s.bank_name),
+  bank_account_holder: str(s.bank_account_holder),
+  bank_clabe: str(s.bank_clabe),
+  bank_account_number: str(s.bank_account_number),
+  legal_name: str(s.legal_name),
+  legal_rfc: str(s.legal_rfc),
+  legal_address: str(s.legal_address),
+});
+
+/** Monto opcional: vacío = por definir (null). */
+const optionalAmount = (raw: string): number | null | "error" => {
+  const t = raw.trim().replace(/[$,\s]/g, "");
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : "error";
+};
 
 export default function AdminSettings() {
-  const t = useTranslations('admin.settings');
-  const locale = useLocale() as 'es' | 'en';
-  const [isSaving, setIsSaving] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [detectedCountry, setDetectedCountry] = useState<string>('MX');
-  const [countryName, setCountryName] = useState<string>('México');
-  const [isDetectingCountry, setIsDetectingCountry] = useState(false);
+  const [form, setForm] = useState<Form | null>(null);
+  const [has062, setHas062] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  // Store settings state
-  const [storeName, setStoreName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [website, setWebsite] = useState('');
-  const [address, setAddress] = useState('');
-  const [description, setDescription] = useState('');
-  const [freeShippingFrom, setFreeShippingFrom] = useState('');
-  const [standardShippingCost, setStandardShippingCost] = useState('');
-  const [expressShippingCost, setExpressShippingCost] = useState('');
-  const [deliveryTime, setDeliveryTime] = useState('');
-  const [exchangeRate, setExchangeRate] = useState('');
-
-  // Moneda basada en el idioma: Español -> USD, Inglés -> MXN
-  const currency = locale === 'es' ? 'USD' : 'MXN';
-
-  // Zona horaria siempre Ciudad de México
-  const timezone = 'America/Mexico_City';
-
-  // Idioma basado en el locale actual
-  const language = locale;
-
-  // Load settings on mount
-  useEffect(() => {
-    const loadSettings = async () => {
-      setIsLoading(true);
-      try {
-        const settings = await getStoreSettings();
-        if (settings) {
-          setStoreName(settings.store_name);
-          setContactEmail(settings.contact_email);
-          setPhone(settings.phone);
-          setWebsite(settings.website);
-          setAddress(settings.address);
-          setDescription(settings.description);
-          setFreeShippingFrom(settings.free_shipping_from.toString());
-          setStandardShippingCost(settings.standard_shipping_cost.toString());
-          setExpressShippingCost(settings.express_shipping_cost.toString());
-          setDeliveryTime(settings.delivery_time);
-          setExchangeRate(settings.exchange_rate?.toString() || '18.00');
-        }
-      } catch (error) {
-        console.error('Error loading settings:', error);
-        alert(locale === 'es'
-          ? 'Error al cargar las configuraciones'
-          : 'Error loading settings');
-      } finally {
-        setIsLoading(false);
+  const load = useCallback(() => {
+    getStoreSettings().then((s) => {
+      if (!s) {
+        setError("No se pudo leer la configuración de la tienda.");
+        return;
       }
-    };
-
-    loadSettings();
-  }, [locale]);
-
-  // Detectar país automáticamente
-  useEffect(() => {
-    const detectCountry = async () => {
-      setIsDetectingCountry(true);
-      try {
-        const response = await fetch('/api/utils/detect-country');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success) {
-            setDetectedCountry(data.country);
-            setCountryName(data.countryName);
-          }
-        }
-      } catch (error) {
-        console.error('Error detecting country:', error);
-      } finally {
-        setIsDetectingCountry(false);
-      }
-    };
-
-    detectCountry();
+      setError(null);
+      // Si la migración 062 no se ha corrido, la fila no trae esas columnas
+      setHas062(STORE_SETTINGS_062_COLUMNS.every((c) => c in s));
+      setForm(toForm(s));
+    });
   }, []);
 
-  const handleDetectCountry = async () => {
-    setIsDetectingCountry(true);
-    try {
-      const response = await fetch('/api/utils/detect-country');
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setDetectedCountry(data.country);
-          setCountryName(data.countryName);
-        }
-      }
-    } catch (error) {
-      console.error('Error detecting country:', error);
-    } finally {
-      setIsDetectingCountry(false);
-    }
-  };
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const handleSave = async () => {
-    // Validar la tasa de cambio: no guardar silenciosamente 18 cuando el campo está vacío o es 0
-    const parsedExchangeRate = parseFloat(exchangeRate);
-    if (!Number.isFinite(parsedExchangeRate) || parsedExchangeRate <= 0) {
-      toast.error(locale === 'es' ? 'Tasa de cambio inválida' : 'Invalid exchange rate', {
-        description: locale === 'es'
-          ? 'Ingresa una tasa de cambio mayor a 0 (MXN por USD). No se guardaron los cambios.'
-          : 'Enter an exchange rate greater than 0 (MXN per USD). Changes were not saved.',
-      });
+  if (error) return <PanelError message={error} onRetry={load} />;
+  if (!form) return <PanelLoading text="Cargando configuración…" />;
+
+  const set = (k: keyof Form) => (e: { target: { value: string } }) =>
+    setForm((p) => (p ? { ...p, [k]: e.target.value } : p));
+
+  const clabe = form.bank_clabe.replace(/\D/g, "");
+  const rfc = form.legal_rfc.trim().toUpperCase();
+  const pending = (v: string) => (v.trim() ? null : <Pill tone="warn">Pendiente</Pill>);
+
+  const save = async () => {
+    const rate = Number(form.exchange_rate.replace(",", "."));
+    if (!Number.isFinite(rate) || rate <= 0) {
+      toast.error("Tipo de cambio no válido", { description: "Escribe cuántos pesos vale un dólar (mayor a 0)." });
       return;
     }
-
-    setIsSaving(true);
-    try {
-      const result = await updateStoreSettings({
-        store_name: storeName,
-        contact_email: contactEmail,
-        phone: phone,
-        website: website,
-        address: address,
-        description: description,
-        free_shipping_from: parseFloat(freeShippingFrom) || 0,
-        standard_shipping_cost: parseFloat(standardShippingCost) || 0,
-        express_shipping_cost: parseFloat(expressShippingCost) || 0,
-        delivery_time: deliveryTime,
-        exchange_rate: parsedExchangeRate,
-      });
-
-      if (result.success) {
-        let message = locale === 'es'
-          ? 'Configuración guardada exitosamente'
-          : 'Settings saved successfully';
-        
-        // Si se actualizaron precios, agregar información detallada
-        if (result.pricesUpdated) {
-          const { products, sizes } = result.pricesUpdated;
-          if (products > 0 || sizes > 0) {
-            message += `\n\n${locale === 'es' 
-              ? `✅ Se actualizaron automáticamente los precios USD según la nueva tasa de cambio:\n- ${products} producto(s) actualizado(s)\n- ${sizes} talla(s) actualizada(s)\n\nTodos los precios USD ahora reflejan el precio final en MXN convertido a la nueva tasa de cambio.`
-              : `✅ USD prices automatically updated with new exchange rate:\n- ${products} product(s) updated\n- ${sizes} size(s) updated\n\nAll USD prices now reflect the final MXN price converted to the new exchange rate.`}`;
-          } else {
-            message += `\n\n${locale === 'es' 
-              ? '⚠️ No se encontraron productos o tallas con precios para actualizar.'
-              : '⚠️ No products or sizes with prices found to update.'}`;
-          }
-        }
-        
-        alert(message);
-      } else {
-        alert(result.error || (locale === 'es'
-          ? 'Error al guardar la configuración'
-          : 'Error saving settings'));
-      }
-    } catch (error) {
-      console.error('Error saving settings:', error);
-      alert(locale === 'es'
-        ? 'Error al guardar la configuración'
-        : 'Error saving settings');
-    } finally {
-      setIsSaving(false);
+    const free = optionalAmount(form.free_shipping_from);
+    const std = optionalAmount(form.standard_shipping_cost);
+    const exp = optionalAmount(form.express_shipping_cost);
+    if (free === "error" || std === "error" || exp === "error") {
+      toast.error("Revisa los montos de envío", { description: "Usa solo números, o deja vacío si aún no se define." });
+      return;
     }
+    if (!form.store_name.trim() || !form.contact_email.trim() || !form.phone.trim()) {
+      toast.error("Nombre comercial, correo y teléfono son obligatorios");
+      return;
+    }
+    if (has062) {
+      if (clabe && clabe.length !== 18) {
+        toast.error("La CLABE debe tener 18 dígitos");
+        return;
+      }
+      if (rfc && !/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfc)) {
+        toast.error("El RFC no tiene un formato válido", { description: "12 caracteres (empresa) o 13 (persona física)." });
+        return;
+      }
+    }
+
+    const data: UpdateStoreSettingsData = {
+      store_name: form.store_name.trim(),
+      contact_email: form.contact_email.trim(),
+      phone: form.phone.trim(),
+      website: form.website.trim(),
+      address: form.address.trim(),
+      description: form.description.trim(),
+      free_shipping_from: free,
+      standard_shipping_cost: std,
+      express_shipping_cost: exp,
+      delivery_time: form.delivery_time.trim(),
+      exchange_rate: rate,
+    };
+    if (has062) {
+      const opt = (v: string) => v.trim() || null;
+      Object.assign(data, {
+        bank_name: opt(form.bank_name),
+        bank_account_holder: opt(form.bank_account_holder),
+        bank_clabe: clabe || null,
+        bank_account_number: opt(form.bank_account_number.replace(/\s/g, "")),
+        legal_name: opt(form.legal_name),
+        legal_rfc: rfc || null,
+        legal_address: opt(form.legal_address),
+      });
+    }
+
+    setSaving(true);
+    const result = await updateStoreSettings(data);
+    setSaving(false);
+    if (!result.success) {
+      toast.error("No se guardó la configuración", { description: result.error });
+      return;
+    }
+    // Las páginas legales muestran razón social, RFC y domicilio
+    adminFetch("/api/admin/revalidate", { method: "POST", body: JSON.stringify({ target: "legal" }) }).catch(() => {});
+    const prices = result.pricesUpdated;
+    toast.success("Configuración guardada", {
+      description:
+        prices && (prices.products > 0 || prices.sizes > 0)
+          ? `Con el nuevo tipo de cambio se recalcularon los precios en USD (${prices.products} productos, ${prices.sizes} tallas).`
+          : undefined,
+    });
+    load();
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
-  }
-
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {t('subtitle')}
+    <div className="c-config pn-stack">
+      {!has062 && (
+        <div className="pn-alert" role="status">
+          <strong>Falta correr la migración 062.</strong>
+          <span>
+            Los datos bancarios y los datos legales (razón social, RFC y domicilio fiscal) se podrán capturar cuando se
+            corra en el SQL Editor de Supabase. Lo demás se puede guardar desde ahora.
+          </span>
+        </div>
+      )}
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
+        <div className="card" style={{ flex: "2 1 460px" }}>
+          <h2>Datos de la empresa</h2>
+          <p className="sub">Salen en el pie del sitio, en los avisos y en la página Legal.</p>
+          <div className="pn-grid">
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-rs">
+                Razón social {has062 && pending(form.legal_name)}
+              </label>
+              <input
+                id="cf-rs"
+                className="in"
+                value={form.legal_name}
+                onChange={set("legal_name")}
+                disabled={!has062}
+                placeholder={SITE_LEGAL.companyName}
+              />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-nc">
+                Nombre comercial
+              </label>
+              <input id="cf-nc" className="in" value={form.store_name} onChange={set("store_name")} />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-rfc">
+                RFC {has062 && pending(form.legal_rfc)}
+              </label>
+              <input
+                id="cf-rfc"
+                className="in"
+                value={form.legal_rfc}
+                onChange={set("legal_rfc")}
+                disabled={!has062}
+                placeholder="Por capturar"
+                autoComplete="off"
+                maxLength={13}
+                style={{ textTransform: "uppercase" }}
+              />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-dom">
+                Domicilio fiscal {has062 && pending(form.legal_address)}
+              </label>
+              <input
+                id="cf-dom"
+                className="in"
+                value={form.legal_address}
+                onChange={set("legal_address")}
+                disabled={!has062}
+                placeholder={SITE_LEGAL.address}
+              />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-tel">
+                Teléfono y WhatsApp
+              </label>
+              <input id="cf-tel" className="in" value={form.phone} onChange={set("phone")} />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-mail">
+                Correo de avisos y pedidos
+              </label>
+              <input id="cf-mail" className="in" type="email" value={form.contact_email} onChange={set("contact_email")} />
+            </div>
+            <div className="fld" style={{ gridColumn: "1 / -1" }}>
+              <label className="lbl" htmlFor="cf-tie">
+                Tienda (dirección)
+              </label>
+              <input id="cf-tie" className="in" value={form.address} onChange={set("address")} />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-web">
+                Sitio web
+              </label>
+              <input id="cf-web" className="in" value={form.website} onChange={set("website")} />
+            </div>
+            <div className="fld" style={{ gridColumn: "1 / -1" }}>
+              <label className="lbl" htmlFor="cf-desc">
+                Descripción
+              </label>
+              <textarea id="cf-desc" className="in" rows={2} value={form.description} onChange={set("description")} />
+            </div>
+          </div>
+          <p className="pn-note" style={{ marginTop: 8 }}>
+            Si la razón social o el domicilio fiscal quedan vacíos, la página Legal usa «{SITE_LEGAL.companyName}» y la
+            dirección de la tienda.
           </p>
         </div>
-        <Button
-          onClick={handleSave}
-          disabled={isSaving}
-          className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-        >
-          <Save className="mr-2 h-5 w-5" />
-          {isSaving ? t('saving') : t('saveChanges')}
-        </Button>
+
+        <div style={{ flex: "1 1 280px", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="card">
+            <h2>Descuento por pares</h2>
+            <p className="sub">Según los pares del pedido, mezclando modelos. Los paquetes traen el suyo.</p>
+            {[...PAIR_DISCOUNT_TIERS].reverse().map((t, i, arr) => {
+              const next = arr[i + 1];
+              return (
+                <div key={t.minPairs} className="pn-li">
+                  <span style={{ fontSize: 13 }}>
+                    {next ? `${t.minPairs} a ${next.minPairs - 1} pares` : `${t.minPairs} pares o más`}
+                  </span>
+                  <strong>{t.percent} %</strong>
+                </div>
+              );
+            })}
+            <p className="pn-note" style={{ marginTop: 6 }}>
+              La escala está fija en el código del catálogo; para cambiarla hay que pedirlo a imSoft.
+            </p>
+          </div>
+          <div className="card">
+            <h2>Idioma y moneda</h2>
+            <p className="sub">Para la versión en inglés con precios en USD.</p>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-tc">
+                Tipo de cambio (MXN por USD)
+              </label>
+              <input
+                id="cf-tc"
+                className="in"
+                inputMode="decimal"
+                value={form.exchange_rate}
+                onChange={set("exchange_rate")}
+                style={{ textAlign: "right" }}
+              />
+            </div>
+            <p className="pn-note" style={{ marginTop: 6 }}>
+              Al cambiarlo se recalculan los precios en USD de los productos anteriores.
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="space-y-6">
-        {/* Información de la Tienda */}
-        <div className="rounded-lg bg-card border border-border p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="rounded-lg bg-[#D4AF37]/10 p-2">
-              <Store className="h-5 w-5 text-[#D4AF37]" />
-            </div>
-            <h2 className="text-xl font-semibold text-foreground">
-              {t('storeInfo.title')}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="storeName">{t('storeInfo.storeName')}</Label>
-              <Input
-                id="storeName"
-                value={storeName}
-                onChange={(e) => setStoreName(e.target.value)}
-                placeholder={t('storeInfo.storeNamePlaceholder')}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "stretch" }}>
+        <div className="card" style={{ flex: "1 1 300px" }}>
+          <h2>Envío</h2>
+          <p className="sub">Deja vacío lo que aún no se define: el sitio lo mostrará «por confirmar».</p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <div className="fld" style={{ gridColumn: "span 2" }}>
+              <label className="lbl" htmlFor="cf-gra">
+                Envío gratis desde ($)
+              </label>
+              <input
+                id="cf-gra"
+                className="in"
+                inputMode="decimal"
+                value={form.free_shipping_from}
+                onChange={set("free_shipping_from")}
+                placeholder="Sin envío gratis"
+                style={{ textAlign: "right" }}
               />
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="storeEmail">{t('storeInfo.contactEmail')}</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="storeEmail"
-                  type="email"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-est">
+                Estándar ($)
+              </label>
+              <input
+                id="cf-est"
+                className="in"
+                inputMode="decimal"
+                value={form.standard_shipping_cost}
+                onChange={set("standard_shipping_cost")}
+                placeholder="Por definir"
+                style={{ textAlign: "right" }}
+              />
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="storePhone">{t('storeInfo.phone')}</Label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="storePhone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-exp">
+                Express ($)
+              </label>
+              <input
+                id="cf-exp"
+                className="in"
+                inputMode="decimal"
+                value={form.express_shipping_cost}
+                onChange={set("express_shipping_cost")}
+                placeholder="Por definir"
+                style={{ textAlign: "right" }}
+              />
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="storeWebsite">{t('storeInfo.website')}</Label>
-              <div className="relative">
-                <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="storeWebsite"
-                  type="url"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="storeAddress">{t('storeInfo.address')}</Label>
-              <div className="relative">
-                <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Textarea
-                  id="storeAddress"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="pl-10"
-                  rows={2}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="storeDescription">{t('storeInfo.description')}</Label>
-              <Textarea
-                id="storeDescription"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={3}
+            <div className="fld" style={{ gridColumn: "span 2" }}>
+              <label className="lbl" htmlFor="cf-time">
+                Tiempo de entrega (días hábiles)
+              </label>
+              <input
+                id="cf-time"
+                className="in"
+                value={form.delivery_time}
+                onChange={set("delivery_time")}
+                placeholder="3-5"
               />
             </div>
           </div>
         </div>
 
-        {/* Configuración de Envío */}
-        <div className="rounded-lg bg-card border border-border p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="rounded-lg bg-[#D4AF37]/10 p-2">
-              <MapPin className="h-5 w-5 text-[#D4AF37]" />
-            </div>
-            <h2 className="text-xl font-semibold text-foreground">
-              {t('shipping.title')}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="freeShipping">{t('shipping.freeShippingFrom')}</Label>
-              <Input
-                id="freeShipping"
-                type="number"
-                value={freeShippingFrom}
-                onChange={(e) => setFreeShippingFrom(e.target.value)}
-                placeholder={t('shipping.freeShippingPlaceholder')}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('shipping.freeShippingHelp')}
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="shippingCost">{t('shipping.standardShippingCost')}</Label>
-              <Input
-                id="shippingCost"
-                type="number"
-                value={standardShippingCost}
-                onChange={(e) => setStandardShippingCost(e.target.value)}
-                placeholder={t('shipping.shippingCostPlaceholder')}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="expressShipping">{t('shipping.expressShipping')}</Label>
-              <Input
-                id="expressShipping"
-                type="number"
-                value={expressShippingCost}
-                onChange={(e) => setExpressShippingCost(e.target.value)}
-                placeholder={t('shipping.expressCostPlaceholder')}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="deliveryTime">{t('shipping.deliveryTime')}</Label>
-              <Input
-                id="deliveryTime"
-                value={deliveryTime}
-                onChange={(e) => setDeliveryTime(e.target.value)}
-                placeholder={t('shipping.deliveryTimePlaceholder')}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="exchangeRate">Tasa de Cambio (MXN por USD)</Label>
-              <Input
-                id="exchangeRate"
-                type="number"
-                step="0.01"
-                value={exchangeRate}
-                onChange={(e) => setExchangeRate(e.target.value)}
-                placeholder="18.00"
-              />
-              <p className="text-xs text-muted-foreground">
-                Ingresa cuántos pesos mexicanos equivalen a 1 dólar (ej: 18 significa 18 MXN = 1 USD)
-              </p>
-              <div className="mt-2 p-3 rounded-lg bg-blue-50 border border-blue-200">
-                <p className="text-xs text-blue-900 font-medium">
-                  💡 Al cambiar la tasa de cambio y guardar, se actualizarán automáticamente todos los precios USD de todos los productos y sus tallas según el precio final en MXN.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Configuración de Moneda y Región */}
-        <div className="rounded-lg bg-card border border-border p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="rounded-lg bg-[#D4AF37]/10 p-2">
-              <Globe className="h-5 w-5 text-[#D4AF37]" />
-            </div>
-            <h2 className="text-xl font-semibold text-foreground">
-              {t('regional.title')}
-            </h2>
-          </div>
-
-          <div className="mb-4 p-4 rounded-lg bg-muted/50 border border-border">
-            <p className="text-sm text-muted-foreground mb-2">
-              {locale === 'es' 
-                ? 'Estos valores se configuran automáticamente según el idioma y ubicación del usuario.'
-                : 'These values are automatically configured based on user language and location.'}
+        <div className="card" style={{ flex: "1 1 300px" }}>
+          <h2>Pago por transferencia</h2>
+          <p className="sub">Se muestran al cliente que elige transferencia al pagar.</p>
+          {!has062 && (
+            <p className="pn-note" style={{ marginBottom: 8 }}>
+              <Pill tone="warn">Falta correr la migración 062</Pill>
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="currency">{t('regional.currency')}</Label>
-                <Badge variant="secondary" className="text-xs">
-                  {locale === 'es' ? 'Auto (USD)' : 'Auto (MXN)'}
-                </Badge>
-              </div>
-              <div className="relative">
-                <Select value={currency} disabled>
-                  <SelectTrigger id="currency" className="w-full bg-muted/50">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MXN">{t('regional.currencyMXN')}</SelectItem>
-                    <SelectItem value="USD">{t('regional.currencyUSD')}</SelectItem>
-                    <SelectItem value="EUR">{t('regional.currencyEUR')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {locale === 'es' 
-                  ? 'Español → USD | Inglés → MXN'
-                  : 'Spanish → USD | English → MXN'}
-              </p>
+          )}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-bank">
+                Banco
+              </label>
+              <input id="cf-bank" className="in" value={form.bank_name} onChange={set("bank_name")} disabled={!has062} />
             </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="timezone">{t('regional.timezone')}</Label>
-                <Badge variant="secondary" className="text-xs">Fijo</Badge>
-              </div>
-              <div className="relative">
-                <Select value={timezone} disabled>
-                  <SelectTrigger id="timezone" className="w-full bg-muted/50">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="America/Mexico_City">{t('regional.timezoneMexicoCity')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {locale === 'es' 
-                  ? 'Siempre Ciudad de México (GMT-6)'
-                  : 'Always Mexico City (GMT-6)'}
-              </p>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-holder">
+                Beneficiario
+              </label>
+              <input
+                id="cf-holder"
+                className="in"
+                value={form.bank_account_holder}
+                onChange={set("bank_account_holder")}
+                disabled={!has062}
+              />
             </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="language">{t('regional.language')}</Label>
-                <Badge variant="secondary" className="text-xs">Actual</Badge>
-              </div>
-              <div className="relative">
-                <Select value={language} disabled>
-                  <SelectTrigger id="language" className="w-full bg-muted/50">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="es">{t('regional.languageEs')}</SelectItem>
-                    <SelectItem value="en">{t('regional.languageEn')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {locale === 'es' 
-                  ? 'Basado en el idioma actual de la página'
-                  : 'Based on current page language'}
-              </p>
+            <div className="fld" style={{ gridColumn: "span 2" }}>
+              <label className="lbl" htmlFor="cf-clabe">
+                CLABE (18 dígitos) {has062 && pending(form.bank_clabe)}
+              </label>
+              <input
+                id="cf-clabe"
+                className="in"
+                inputMode="numeric"
+                value={form.bank_clabe}
+                onChange={set("bank_clabe")}
+                disabled={!has062}
+                autoComplete="off"
+                aria-invalid={clabe.length > 0 && clabe.length !== 18}
+              />
+              {clabe.length > 0 && clabe.length !== 18 && (
+                <span role="alert" style={{ fontSize: 12, color: "#7B2420", marginTop: 4 }}>
+                  Lleva {clabe.length} de 18 dígitos.
+                </span>
+              )}
             </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="country">{t('regional.country')}</Label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleDetectCountry}
-                  disabled={isDetectingCountry}
-                  className="h-6 px-2 text-xs"
-                >
-                  <RefreshCw className={`h-3 w-3 mr-1 ${isDetectingCountry ? 'animate-spin' : ''}`} />
-                  {isDetectingCountry 
-                    ? (locale === 'es' ? 'Detectando...' : 'Detecting...')
-                    : (locale === 'es' ? 'Detectar' : 'Detect')}
-                </Button>
-              </div>
-              <div className="relative">
-                <Select value={detectedCountry} disabled>
-                  <SelectTrigger id="country" className="w-full bg-muted/50">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MX">{t('regional.countryMX')}</SelectItem>
-                    <SelectItem value="US">{t('regional.countryUS')}</SelectItem>
-                    <SelectItem value="CA">Canadá</SelectItem>
-                    <SelectItem value="CO">Colombia</SelectItem>
-                    <SelectItem value="AR">Argentina</SelectItem>
-                    <SelectItem value="CL">Chile</SelectItem>
-                    <SelectItem value="PE">Perú</SelectItem>
-                    <SelectItem value="ES">España</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {isDetectingCountry 
-                  ? (locale === 'es' ? 'Detectando país...' : 'Detecting country...')
-                  : `${locale === 'es' ? 'País detectado' : 'Detected country'}: ${countryName}`}
-              </p>
+            <div className="fld" style={{ gridColumn: "span 2" }}>
+              <label className="lbl" htmlFor="cf-acct">
+                Número de cuenta (opcional)
+              </label>
+              <input
+                id="cf-acct"
+                className="in"
+                inputMode="numeric"
+                value={form.bank_account_number}
+                onChange={set("bank_account_number")}
+                disabled={!has062}
+                autoComplete="off"
+              />
             </div>
           </div>
         </div>
 
-        {/* Configuración de Idioma */}
-        <div className="rounded-lg bg-card border border-border p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="rounded-lg bg-[#D4AF37]/10 p-2">
-              <Languages className="h-5 w-5 text-[#D4AF37]" />
-            </div>
-            <h2 className="text-xl font-semibold text-foreground">
-              {locale === 'es' ? 'Idioma del Panel' : 'Panel Language'}
-            </h2>
+        <div className="card" style={{ flex: "1 1 300px" }}>
+          <h2>Cobros con tarjeta</h2>
+          <p className="sub">Las claves de Stripe nunca se escriben aquí: van en el servidor (Vercel).</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+            <strong>Stripe</strong>
+            <Pill tone="ok">Conectado en el servidor</Pill>
           </div>
-
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {locale === 'es'
-                ? 'Cambia el idioma del panel de administración. Esta configuración solo afecta la interfaz de administración.'
-                : 'Change the language of the admin panel. This setting only affects the administration interface.'}
-            </p>
-
-            <div className="flex items-center gap-4">
-              <Label htmlFor="languageSwitcher" className="text-sm font-medium">
-                {locale === 'es' ? 'Seleccionar idioma:' : 'Select language:'}
-              </Label>
-              <LanguageSwitcher />
-            </div>
-          </div>
+          <p className="pn-note" style={{ marginTop: 10 }}>
+            Meses con intereses y links de pago se generan en «Link de pago».
+          </p>
         </div>
+      </div>
 
-        {/* Save Button at bottom */}
-        <div className="flex justify-end">
-          <Button
-            onClick={handleSave}
-            disabled={isSaving}
-            size="lg"
-            className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-          >
-            <Save className="mr-2 h-5 w-5" />
-            {isSaving ? t('saving') : t('saveAllChanges')}
-          </Button>
-        </div>
+      <div>
+        <button type="button" className="btn btn-pri" onClick={save} disabled={saving}>
+          {saving ? "Guardando…" : "Guardar configuración"}
+        </button>
       </div>
     </div>
   );

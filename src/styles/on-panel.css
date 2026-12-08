@@ -1,0 +1,174 @@
+/*
+ * Panel de administración del rediseño 2026 (Panel.dc.html).
+ *
+ * Copia casi literal del <style> del diseño, encerrada en .on-panel (la raíz
+ * de AdminShell) y dentro de @layer components para que las utilidades de
+ * Tailwind de las pantallas anteriores del panel sigan funcionando.
+ * Los nombres de clase son los del diseño; los que agrega la app llevan pn-.
+ */
+
+@layer components {
+  /* ---------- Base (equivale al body del diseño) ---------- */
+  .on-panel {
+    min-height: 100vh;
+    background: #F7F5F0;
+    color: #1B1515;
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .on-panel a { color: inherit; text-decoration: none; }
+  .on-panel a:focus-visible,
+  .on-panel button:focus-visible,
+  .on-panel input:focus-visible,
+  .on-panel select:focus-visible,
+  .on-panel textarea:focus-visible,
+  .on-panel [role=button]:focus-visible { outline: 2px solid #7A6232; outline-offset: 2px; }
+  .on-panel .pn-ui button,
+  .on-panel .pn-ui input,
+  .on-panel .pn-ui select,
+  .on-panel .pn-ui textarea { font-family: inherit; font-size: 14px; color: #1B1515; }
+  .on-panel button { cursor: pointer; }
+
+  .on-panel .c-resumen, .on-panel .c-productos, .on-panel .c-precios, .on-panel .c-pedidos,
+  .on-panel .c-link, .on-panel .c-clientes, .on-panel .c-contenido, .on-panel .c-config { --c: #7E6637; --t: #F1EBDB; }
+
+  /* ---------- Estructura: menú lateral, barra superior y cuerpo ---------- */
+  .on-panel .adm { display: flex; min-height: 100vh; align-items: flex-start; }
+  .on-panel .side { width: 228px; flex: 0 0 228px; background: #fff; border-right: 1px solid #E7E2D8; position: sticky; top: 0; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 12px; overflow-y: auto; }
+  .on-panel .pn-logo { padding: 4px 8px 12px; display: block; }
+  .on-panel .pn-logo img { height: 44px; width: auto; display: block; }
+  .on-panel .nv { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; text-align: left; font-weight: 600; font-size: 14px; color: #4A433A; margin-bottom: 2px; box-sizing: border-box; }
+  .on-panel .nv:hover { background: #F7F5F0; }
+  .on-panel .nv.on { background: #1B1515; color: #fff; }
+  .on-panel .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--t, #F1EBDB); color: var(--c, #7E6637); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 28px; }
+  .on-panel .nv.on .ic { background: #A38A56; color: #fff; }
+  .on-panel .nb { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #7B2420; color: #fff; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .on-panel .pn-navsep { margin: 14px 10px 6px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: #6F675E; }
+  .on-panel .nv.pn-mini { min-height: 32px; font-size: 13px; font-weight: 500; }
+  .on-panel .pn-sidefoot { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid #E7E2D8; font-size: 12px; color: #6F675E; display: flex; flex-direction: column; gap: 4px; }
+  .on-panel .pn-sidefoot a { font-weight: 700; color: #7A6232; }
+  .on-panel .pn-sidefoot button { border: 0; background: transparent; padding: 0; text-align: left; font-size: 12px; font-weight: 600; color: #7B2420; }
+  .on-panel .main { flex: 1; min-width: 0; }
+  .on-panel .top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border-bottom: 1px solid #E7E2D8; padding: 10px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 56px; box-sizing: border-box; }
+  .on-panel .top h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.025em; line-height: 1.1; }
+  .on-panel .body { padding: 22px 28px 70px; max-width: 1240px; box-sizing: border-box; }
+
+  /* ---------- Botones ---------- */
+  .on-panel .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 16px; font-weight: 600; font-size: 13.5px; border: 0; border-radius: 10px; white-space: nowrap; box-sizing: border-box; }
+  .on-panel .btn-gold { background: linear-gradient(135deg, #D8BE86 0%, #BFA066 55%, #A8884F 100%); color: #2A2112; }
+  .on-panel .btn-gold:hover { filter: brightness(1.06); }
+  .on-panel .btn-gold[disabled], .on-panel .btn-pri[disabled], .on-panel .btn-line[disabled] { filter: grayscale(.8) opacity(.5); cursor: not-allowed; }
+  .on-panel .btn-pri, .on-panel .btn-ink { background: #1B1515; color: #fff; }
+  .on-panel .btn-pri:hover, .on-panel .btn-ink:hover { background: #3A2F2A; }
+  .on-panel .btn-line { background: #fff; border: 1px solid #E2D9C4; color: #3A332B; }
+  .on-panel .btn-line:hover { background: #F7F5F0; }
+  .on-panel .btn-sm { min-height: 32px; padding: 0 12px; font-size: 12.5px; border-radius: 8px; }
+  .on-panel .btn-red { background: #F3E3E0; color: #7B2420; }
+  .on-panel .btn-red:hover { background: #E8CFCA; }
+  .on-panel .btn-wa { background: #E8EEE8; color: #3F5A48; }
+  .on-panel .btn-wa:hover { background: #D9E4D9; }
+
+  /* ---------- Tarjetas, campos y etiquetas ---------- */
+  .on-panel .card { border: 1px solid #E7E2D8; background: #fff; border-radius: 14px; padding: 16px 18px; box-sizing: border-box; box-shadow: 0 1px 2px rgba(60,45,15,.05); }
+  .on-panel .card h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .on-panel .sub { margin: 2px 0 12px; color: #6F675E; font-size: 12.5px; }
+  .on-panel .in { min-height: 36px; padding: 0 10px; border: 1px solid #E2D9C4; border-radius: 8px; background: #fff; box-sizing: border-box; width: 100%; font-size: 14px; color: #1B1515; }
+  .on-panel .in[disabled] { background: #F7F5F0; color: #6F675E; }
+  .on-panel textarea.in { padding: 8px 10px; resize: vertical; line-height: 1.45; min-height: 70px; }
+  .on-panel select.in { padding-right: 6px; }
+  .on-panel .lbl { display: block; font-size: 12px; font-weight: 600; margin: 0 0 4px; color: #4A433A; }
+  .on-panel .fld { display: flex; flex-direction: column; min-width: 0; }
+  .on-panel .pill { display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .on-panel .p-ok { background: #E8EEE8; color: #3F5A48; }
+  .on-panel .p-warn { background: #F4EAC8; color: #7E6637; }
+  .on-panel .p-bad { background: #F3E3E0; color: #7B2420; }
+  .on-panel .p-info { background: #E7E2D8; color: #1B1515; }
+  .on-panel .p-mute { background: #EFEDE8; color: #6F675E; }
+  .on-panel .p-vio { background: #ECE8E1; color: #5E564B; }
+  .on-panel .p-org { background: #F1EBDB; color: #7E6637; }
+  .on-panel .p-pink { background: #F3E6E2; color: #8A3A34; }
+  .on-panel .p-teal { background: #E4DDD0; color: #5A4A33; }
+
+  /* Interruptor */
+  .on-panel .sw { width: 36px; height: 20px; padding: 0; border: 0; border-radius: 10px; position: relative; flex: 0 0 36px; transition: background .15s; background: #D3CEC4; }
+  .on-panel .sw[aria-checked=true] { background: #7E6637; }
+  .on-panel .sw i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .on-panel .sw[aria-checked=true] i { left: 18px; }
+  .on-panel .sw[disabled] { opacity: .5; cursor: not-allowed; }
+
+  /* Tablas en rejilla */
+  .on-panel .row { display: grid; align-items: center; column-gap: 10px; padding: 8px 12px; border-bottom: 1px solid #F3EEE2; box-sizing: border-box; }
+  .on-panel .row.h { padding-top: 7px; padding-bottom: 7px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #6F675E; background: #F7F5F0; }
+  .on-panel .row.sel, .on-panel .pr.sel { background: #F7F1E3; }
+  .on-panel .pr { cursor: pointer; }
+  .on-panel .pr:hover { background: #FAF6EC; }
+  .on-panel .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .on-panel .p-bad-t { color: #7B2420; }
+  .on-panel .pn-scroll { padding: 0; overflow-x: auto; }
+
+  /* Chips, carga de archivos y pestañas */
+  .on-panel .chipk { display: inline-flex; align-items: center; min-height: 32px; padding: 0 13px; border: 1px solid #E2D9C4; border-radius: 16px; background: #fff; font-weight: 600; font-size: 12.5px; color: #1B1515; }
+  .on-panel .chipk:hover { background: #F7F5F0; }
+  .on-panel .chipk[aria-pressed=true] { background: #1B1515; color: #fff; border-color: #1B1515; }
+  .on-panel .c-productos .chipk[aria-pressed=true] { background: #7E6637; border-color: #7E6637; }
+  .on-panel .up { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px dashed #B08D4A; border-radius: 10px; background: #F7F1E3; color: #5F4E2A; font-weight: 600; font-size: 13px; cursor: pointer; box-sizing: border-box; }
+  .on-panel .up:hover { background: #EFE5CC; }
+  .on-panel .up input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .on-panel .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
+  .on-panel .tb { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: transparent; font-weight: 600; font-size: 13px; color: #6F675E; }
+  .on-panel .tb:hover { background: #EFEDE8; }
+  .on-panel .tb.on { background: #1B1515; color: #fff; }
+
+  .on-panel .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: #7A6232; }
+  .on-panel .gt { background: linear-gradient(135deg, #C2A468, #8E7240); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .on-panel .kp { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .on-panel .kp .ic { width: 40px; height: 40px; border-radius: 12px; flex-basis: 40px; }
+  .on-panel .kp-v { font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .on-panel .kp-t { font-size: 12px; color: #6F675E; font-weight: 600; }
+  .on-panel .pv { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--t, #F1EBDB); min-width: 0; }
+  .on-panel .pv b { font-size: 20px; font-weight: 800; letter-spacing: -.02em; color: #1B1515; font-variant-numeric: tabular-nums; }
+  .on-panel .pv span { font-size: 11.5px; font-weight: 600; color: #5E564B; }
+
+  /* ---------- Piezas propias de la app ---------- */
+  .on-panel .pn-stack { display: flex; flex-direction: column; gap: 12px; }
+  .on-panel .pn-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .on-panel .pn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .on-panel .pn-note { margin: 0; font-size: 12px; color: #6F675E; }
+  .on-panel .pn-li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #F3EEE2; }
+  .on-panel .pn-muted { color: #6F675E; }
+  .on-panel .pn-empty { padding: 28px 16px; text-align: center; color: #6F675E; }
+  .on-panel .pn-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-radius: 10px; background: #F4EAC8; color: #5F4E2A; font-size: 13px; border: 1px solid #E3D6B4; }
+  .on-panel .pn-alert.bad { background: #F3E3E0; color: #7B2420; border-color: #E8CFCA; }
+  .on-panel .pn-tile { width: 38px; height: 38px; border-radius: 9px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: #F1EBDB; color: #6B552B; font-weight: 800; font-size: 11px; }
+  .on-panel .pn-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .on-panel .pn-tile.off { opacity: .5; }
+  .on-panel .pn-loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40vh; color: #6F675E; }
+  .on-panel .pn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .on-panel .pn-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+  .on-panel .pn-ctile { display: flex; flex-direction: column; gap: 1px; padding: 10px 14px; border-radius: 12px; border: 2px solid transparent; background: #EFEDE8; color: #1B1515; text-align: left; }
+  .on-panel .pn-ctile b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .on-panel .pn-ctile span { font-size: 12.5px; font-weight: 700; }
+  .on-panel .pn-ctile small { font-size: 11.5px; font-weight: 500; opacity: .8; }
+  .on-panel .pn-ctile[aria-pressed=true] { background: var(--tc, #1B1515); border-color: var(--tc, #1B1515); color: #fff; }
+
+  /* Panel de edición (modelo del catálogo) */
+  .on-panel .pn-edit { background: #F9F4EF; border-color: #E7DEC8; }
+  .on-panel .pn-edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .on-panel .pn-photo { width: 150px; height: 150px; border-radius: 12px; background: #F1EBDB; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #7B2420; font-weight: 700; font-size: 12px; text-align: center; }
+  .on-panel .pn-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .on-panel .pn-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; min-height: 36px; }
+  .on-panel .pn-check input { width: 16px; height: 16px; accent-color: #7E6637; }
+
+  @media (max-width: 980px) {
+    .on-panel .adm { flex-direction: column; }
+    .on-panel .main { width: 100%; }
+    .on-panel .side { position: static; width: 100%; flex: none; height: auto; padding: 10px; }
+    .on-panel .top, .on-panel .body { padding-left: 16px; padding-right: 16px; }
+    .on-panel .navl { display: flex; overflow-x: auto; gap: 4px; }
+    .on-panel .nv { width: auto; white-space: nowrap; }
+    .on-panel .pn-navsep { display: none; }
+    .on-panel .pn-sidefoot { flex-direction: row; flex-wrap: wrap; gap: 4px 14px; padding-top: 8px; }
+    .on-panel .pn-logo img { height: 34px; }
+  }
+}

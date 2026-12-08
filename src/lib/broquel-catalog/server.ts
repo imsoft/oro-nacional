@@ -110,6 +110,40 @@ async function fetchBroquelParams(
 }
 
 /**
+ * Precio por par (MXN) de cada modelo, por clave, con los costos de su
+ * subcategoría y los parámetros actuales. Los modelos sin oro no llevan precio.
+ * También lo usa el panel (/api/admin/catalog).
+ */
+export async function getBroquelPairPrices(
+  admin: NonNullable<ReturnType<typeof createAdminClient>>,
+  rows: Pick<BroquelCatalogRow, "code" | "subcategory_id">[]
+): Promise<Map<string, number>> {
+  const priceByCode = new Map<string, number>();
+  if (rows.length === 0) return priceByCode;
+
+  const [params, costsRes] = await Promise.all([
+    fetchBroquelParams(admin),
+    admin
+      .from("subcategory_broquel_pricing")
+      .select("subcategory_id, gold_grams, carats, factor, merma, labor_cost, stone_cost")
+      .in("subcategory_id", rows.map((row) => row.subcategory_id)),
+  ]);
+  if (costsRes.error) console.error("[broquel-catalog] costos:", costsRes.error);
+
+  const costsBySubcategory = new Map<string, SubcategoryBroquelPricingData>();
+  for (const row of (costsRes.data ?? []) as BroquelCostRow[]) {
+    costsBySubcategory.set(row.subcategory_id, toCosts(row));
+  }
+  for (const row of rows) {
+    const costs = costsBySubcategory.get(row.subcategory_id);
+    // Sin oro no hay costo real (próximos sin datos)
+    if (!costs || !(costs.goldGrams > 0)) continue;
+    priceByCode.set(row.code, broquelPairPrice(costs, params));
+  }
+  return priceByCode;
+}
+
+/**
  * Catálogo completo para el sitio público: familias con sus modelos disponibles
  * (con precio por par) y próximos (sin precio), y los paquetes listos con su
  * precio reescalado. Los modelos ocultos no se devuelven.
@@ -137,28 +171,7 @@ export async function getBroquelCatalog(): Promise<BroquelCatalog> {
   const allRows = (catalogRes.data ?? []) as unknown as BroquelCatalogRow[];
 
   // Precios por par (solo con service role)
-  const priceByCode = new Map<string, number>();
-  if (admin && allRows.length > 0) {
-    const [params, costsRes] = await Promise.all([
-      fetchBroquelParams(admin),
-      admin
-        .from("subcategory_broquel_pricing")
-        .select("subcategory_id, gold_grams, carats, factor, merma, labor_cost, stone_cost")
-        .in("subcategory_id", allRows.map((row) => row.subcategory_id)),
-    ]);
-    if (costsRes.error) console.error("[broquel-catalog] costos:", costsRes.error);
-
-    const costsBySubcategory = new Map<string, SubcategoryBroquelPricingData>();
-    for (const row of (costsRes.data ?? []) as BroquelCostRow[]) {
-      costsBySubcategory.set(row.subcategory_id, toCosts(row));
-    }
-    for (const row of allRows) {
-      const costs = costsBySubcategory.get(row.subcategory_id);
-      // Sin oro no hay costo real (próximos sin datos)
-      if (!costs || !(costs.goldGrams > 0)) continue;
-      priceByCode.set(row.code, broquelPairPrice(costs, params));
-    }
-  }
+  const priceByCode = admin ? await getBroquelPairPrices(admin, allRows) : new Map<string, number>();
 
   const visible = allRows.filter((row) => row.status !== "oculto");
   const models = visible.map((row) => toBroquelModel(row, priceByCode.get(row.code) ?? null));

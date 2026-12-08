@@ -8,6 +8,8 @@
 @import "../styles/on-contact.css";
 @import "../styles/on-blog.css";
 @import "../styles/on-legal.css";
+/* Panel de administración (Panel.dc.html), encerrado en .on-panel */
+@import "../styles/on-panel.css";
 
 @custom-variant dark (&:is(.dark *));
 

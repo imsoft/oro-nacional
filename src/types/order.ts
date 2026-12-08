@@ -96,6 +96,11 @@ export interface OrderListItem {
   total: number;
   status: OrderStatus;
   payment_status: PaymentStatus;
+  // Forma de pago (Tarjeta; la etapa 2 del rediseño agrega transferencia) y origen
+  payment_method?: string | null;
+  source?: 'web' | 'payment_link' | null;
+  currency?: 'MXN' | 'USD' | null;
+  total_charged?: number | null;
   created_at: string;
   items_count?: number;
 }

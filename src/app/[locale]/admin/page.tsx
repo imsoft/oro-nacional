@@ -1,523 +1,242 @@
 "use client";
 
+// Resumen del panel (Panel.dc.html): indicadores, paridad del oro, pedidos por
+// atender, existencias bajas y pendientes para abrir la tienda. Todo con datos
+// reales: pedidos y ajustes con la sesión del admin (RLS), catálogo y
+// prospectos por /api/admin/* (rol verificado en el servidor).
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
-import Image from "next/image";
-import {
-  Package,
-  ShoppingCart,
-  FileText,
-  TrendingUp,
-  DollarSign,
-  Loader2,
-} from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { getDashboardData } from "@/lib/supabase/dashboard";
-import { getOrderById } from "@/lib/supabase/orders";
-import type { DashboardData } from "@/types/dashboard";
-import type { Order } from "@/types/order";
+import { Link } from "@/i18n/routing";
+import { supabase } from "@/lib/supabase/client";
+import { getAllOrders } from "@/lib/supabase/orders";
+import { STORE_SETTINGS_062_COLUMNS, getStoreSettings, type StoreSettings } from "@/lib/supabase/settings";
+import { adminFetch } from "@/lib/admin/client";
+import type { AdminCatalogResponse, CatalogLead } from "@/lib/admin/types";
+import type { OrderListItem } from "@/types/order";
+import { Icon, PanelLoading, Pill, money, type PillTone } from "@/components/admin/panel/ui";
+import { needsAttention, orderStatusTone } from "@/components/admin/panel/order-labels";
+import { stockState } from "@/components/admin/panel/stock";
+
+interface Summary {
+  orders: OrderListItem[];
+  catalog: AdminCatalogResponse | null;
+  leads: CatalogLead[] | null;
+  gold: number | null;
+  settings: StoreSettings | null;
+}
+
+const KPI_ICONS = {
+  pedidos: "M3 4h2l2.4 11h10.2L20 8H6.2",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  productos: "M3 8l9-5 9 5-9 5-9-5zM3 8v8l9 5 9-5V8",
+  clientes: "M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z",
+  ventas: "M12 3v18M16 7.5c0-1.7-1.8-3-4-3s-4 1.1-4 2.8 1.8 2.4 4 3 4 1.3 4 3-1.8 2.8-4 2.8-4-1.2-4-3",
+};
 
 export default function AdminDashboard() {
-  const t = useTranslations('admin.dashboard');
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isLoadingOrder, setIsLoadingOrder] = useState(false);
+  const [data, setData] = useState<Summary | null>(null);
 
   useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
-      const dashboardData = await getDashboardData();
-      setData(dashboardData);
-      setIsLoading(false);
-    };
-
-    loadData();
+    // Cada fuente falla por separado: si una migración falta, el resto se ve
+    Promise.all([
+      getAllOrders(),
+      adminFetch<AdminCatalogResponse>("/api/admin/catalog").catch(() => null),
+      adminFetch<{ leads: CatalogLead[] }>("/api/admin/leads")
+        .then((r) => r.leads)
+        .catch(() => null),
+      supabase
+        .from("pricing_parameters")
+        .select("gold_quotation")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+        .then(({ data: row }) => (row ? Number(row.gold_quotation) : null)),
+      getStoreSettings(),
+    ]).then(([orders, catalog, leads, gold, settings]) => setData({ orders, catalog, leads, gold, settings }));
   }, []);
 
-  const handleViewOrder = async (orderId: string) => {
-    setIsLoadingOrder(true);
-    setIsDialogOpen(true);
-    try {
-      const order = await getOrderById(orderId);
-      setSelectedOrder(order);
-    } catch (error) {
-      console.error("Error loading order:", error);
-    } finally {
-      setIsLoadingOrder(false);
-    }
-  };
+  if (!data) return <PanelLoading text="Cargando resumen…" />;
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Entregado":
-      case "Delivered":
-        return "bg-green-100 text-green-800";
-      case "Enviado":
-      case "Shipped":
-        return "bg-blue-100 text-blue-800";
-      case "Procesando":
-      case "Processing":
-        return "bg-yellow-100 text-yellow-800";
-      case "Pendiente":
-      case "Pending":
-        return "bg-gray-100 text-gray-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
+  const { orders, catalog, leads, gold, settings } = data;
+  const toAttend = orders.filter(needsAttention);
+  const unpaidLinks = orders.filter(
+    (o) => o.source === "payment_link" && o.payment_status !== "Pagado" && o.status !== "Cancelado"
+  );
+  const monthStart = new Date();
+  monthStart.setDate(1);
+  monthStart.setHours(0, 0, 0, 0);
+  const soldThisMonth = orders
+    .filter((o) => o.payment_status === "Pagado" && new Date(o.created_at) >= monthStart)
+    .reduce((sum, o) => sum + Number(o.total || 0), 0);
 
-  const getStatusTranslation = (status: string) => {
-    switch (status) {
-      case "Entregado":
-        return t('delivered');
-      case "Enviado":
-        return t('shipped');
-      case "Procesando":
-        return t('processing');
-      case "Pendiente":
-        return t('pending');
-      default:
-        return status;
-    }
-  };
+  const models = catalog?.models ?? [];
+  const active = models.filter((m) => m.status !== "oculto");
+  const low = active
+    .filter((m) => ["bajo", "agotado"].includes(stockState(m).key))
+    .sort((a, b) => a.stock - b.stock);
+  const newLeads = leads?.filter((l) => l.status === "nuevo").length ?? null;
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
-  }
-
-  if (!data) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">{t('errorLoading')}</p>
-      </div>
-    );
-  }
-
-  const stats = [
+  const kpis: { key: keyof typeof KPI_ICONS; v: string; t: string; href: string }[] = [
+    { key: "pedidos", v: String(toAttend.length), t: "Pedidos por atender", href: "/admin/pedidos" },
+    { key: "link", v: String(unpaidLinks.length), t: "Links sin pagar", href: "/admin/enlaces-pago" },
     {
-      name: t('totalSales'),
-      value: `$${data.stats.sales.total_sales.toLocaleString("es-MX")} MXN`,
-      change: `${data.stats.sales.growth_percentage >= 0 ? "+" : ""}${data.stats.sales.growth_percentage.toFixed(1)}%`,
-      changeType: data.stats.sales.growth_percentage >= 0 ? "positive" : "negative",
-      icon: DollarSign,
+      key: "productos",
+      v: catalog ? `${active.length} / ${models.length}` : "—",
+      t: "Modelos activos",
+      href: "/admin/catalogo",
     },
-    {
-      name: t('orders'),
-      value: data.stats.orders.total_orders.toString(),
-      change: `${data.stats.orders.growth_percentage >= 0 ? "+" : ""}${data.stats.orders.growth_percentage.toFixed(1)}%`,
-      changeType: data.stats.orders.growth_percentage >= 0 ? "positive" : "negative",
-      icon: ShoppingCart,
-    },
-    {
-      name: t('products'),
-      value: data.stats.products.total_products.toString(),
-      change: data.stats.products.new_products_this_month > 0
-        ? `+${data.stats.products.new_products_this_month} ${t('newProducts')}`
-        : t('noNewProducts'),
-      changeType: "neutral",
-      icon: Package,
-    },
-    {
-      name: t('lowStock'),
-      value: data.stats.products.low_stock_products.toString(),
-      change: t('productsWithLowStock'),
-      changeType: data.stats.products.low_stock_products > 5 ? "negative" : "neutral",
-      icon: FileText,
-    },
+    { key: "clientes", v: newLeads == null ? "—" : String(newLeads), t: "Prospectos nuevos", href: "/admin/prospectos" },
+    { key: "ventas", v: money(soldThisMonth), t: "Cobrado este mes", href: "/admin/pedidos" },
   ];
+
+  // Pendientes para abrir la tienda, según lo capturado
+  const has062 = !!settings && STORE_SETTINGS_062_COLUMNS.every((c) => c in settings);
+  const filled = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+  const proxNoPhoto = models.filter((m) => m.status === "proximo" && !m.photo_path).length;
+  const checks: { t: string; state: "ok" | "pend" | "later" | "mig"; note?: string }[] = [
+    {
+      t: "Datos bancarios para transferencia",
+      state: !has062 ? "mig" : filled(settings?.bank_clabe) && filled(settings?.bank_name) ? "ok" : "pend",
+    },
+    {
+      t: "Razón social, RFC y domicilio fiscal",
+      state: !has062
+        ? "mig"
+        : filled(settings?.legal_name) && filled(settings?.legal_rfc) && filled(settings?.legal_address)
+          ? "ok"
+          : "pend",
+    },
+    {
+      t: "Costos de envío",
+      state: settings?.standard_shipping_cost != null || settings?.free_shipping_from != null ? "ok" : "pend",
+    },
+    {
+      t: "Fotos de los modelos próximos",
+      state: !catalog ? "pend" : proxNoPhoto === 0 ? "ok" : "pend",
+      note: proxNoPhoto > 0 ? `${proxNoPhoto} sin foto` : undefined,
+    },
+    { t: "Existencias y mínimos del inventario", state: models.some((m) => m.stock_min > 0) ? "ok" : "pend" },
+    { t: "Conectar DHL (cotización en vivo)", state: "later" },
+    { t: "Factura (CFDI)", state: "later" },
+  ];
+  const checkPill: Record<string, [PillTone, string]> = {
+    ok: ["ok", "Listo"],
+    pend: ["warn", "Pendiente"],
+    later: ["mute", "Después"],
+    mig: ["bad", "Falta migración 062"],
+  };
+
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t('subtitle')}
-        </p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.name}
-              className="overflow-hidden rounded-lg bg-card border border-border p-6 shadow-sm"
-            >
-              <div className="flex items-start gap-4">
-                <div className="flex-shrink-0">
-                  <div className="rounded-lg bg-[#D4AF37]/10 p-3">
-                    <Icon className="h-6 w-6 text-[#D4AF37]" />
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <dl className="space-y-1">
-                    <dt className="text-sm font-medium text-muted-foreground truncate">
-                      {stat.name}
-                    </dt>
-                    <dd className="space-y-1">
-                      <div className="text-2xl font-semibold text-foreground break-words">
-                        {stat.value}
-                      </div>
-                      <div
-                        className={`flex items-center text-sm font-semibold ${
-                          stat.changeType === "positive"
-                            ? "text-green-600"
-                            : stat.changeType === "negative"
-                            ? "text-red-600"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        {stat.changeType === "positive" && (
-                          <TrendingUp className="h-4 w-4 mr-1 flex-shrink-0" />
-                        )}
-                        <span className="truncate">{stat.change}</span>
-                      </div>
-                    </dd>
-                  </dl>
-                </div>
-              </div>
+    <div className="pn-stack" style={{ gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
+        {kpis.map((k) => (
+          <Link key={k.key} href={k.href} className={`card kp c-${k.key === "ventas" ? "precios" : k.key}`}>
+            <span className="ic">
+              <Icon d={KPI_ICONS[k.key]} size={20} />
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div className="kp-v">{k.v}</div>
+              <div className="kp-t">{k.t}</div>
             </div>
-          );
-        })}
+          </Link>
+        ))}
       </div>
 
-      {/* Recent Orders */}
-      <div className="rounded-lg bg-card border border-border shadow-sm">
-        <div className="px-6 py-5 border-b border-border">
-          <h2 className="text-lg font-semibold text-foreground">
-            {t('recentOrders')}
-          </h2>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "stretch" }}>
+        <div className="card c-precios" style={{ flex: "1 1 280px", background: "linear-gradient(135deg,#fff 40%,#E8EEE8)" }}>
+          <div className="pn-bar">
+            <h2>Paridad del oro</h2>
+            <Pill tone="ok">En la tienda</Pill>
+          </div>
+          <div
+            className="gt"
+            style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1.1, margin: "8px 0 10px" }}
+          >
+            {gold ? money(gold) : "—"}
+            <span style={{ fontSize: 13, fontWeight: 600, color: "#6F675E", WebkitTextFillColor: "#6F675E" }}> / g</span>
+          </div>
+          <Link href="/admin/calculadora-precios/broquel" className="btn btn-pri btn-sm">
+            Actualizar paridad
+          </Link>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-muted">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('orderId')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('customer')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('paymentMethod')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('amount')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('status')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('date')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-card divide-y divide-border">
-              {data.recentOrders.length > 0 ? (
-                data.recentOrders.map((order) => (
-                  <tr 
-                    key={order.id} 
-                    className="hover:bg-muted/50 cursor-pointer"
-                    onClick={() => handleViewOrder(order.id)}
-                  >
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
-                      {order.order_number}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">
-                      <div className="space-y-1">
-                        <div className="font-medium text-foreground">{order.customer_name}</div>
-                        <div className="text-xs">{order.customer_email}</div>
-                        <div className="text-xs">{order.customer_phone}</div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
-                      <div className="space-y-1">
-                        <div>{order.payment_method}</div>
-                        <span
-                          className={`inline-flex rounded-full px-2 text-xs font-semibold leading-5 ${
-                            order.payment_status === "Pagado" || order.payment_status === "Paid"
-                              ? "bg-green-100 text-green-800"
-                              : order.payment_status === "Pendiente" || order.payment_status === "Pending"
-                              ? "bg-yellow-100 text-yellow-800"
-                              : order.payment_status === "Fallido" || order.payment_status === "Failed"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-gray-100 text-gray-800"
-                          }`}
-                        >
-                          {order.payment_status === "Pagado" ? t('paid') :
-                           order.payment_status === "Pendiente" ? t('pending') :
-                           order.payment_status === "Fallido" ? t('failed') : order.payment_status}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
-                      ${order.total.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex rounded-full px-2 text-xs font-semibold leading-5 ${
-                          order.status === "Entregado" || order.status === "Delivered"
-                            ? "bg-green-100 text-green-800"
-                            : order.status === "Enviado" || order.status === "Shipped"
-                            ? "bg-blue-100 text-blue-800"
-                            : order.status === "Procesando" || order.status === "Processing"
-                            ? "bg-yellow-100 text-yellow-800"
-                            : "bg-gray-100 text-gray-800"
-                        }`}
-                      >
-                        {order.status === "Entregado" ? t('delivered') :
-                         order.status === "Enviado" ? t('shipped') :
-                         order.status === "Procesando" ? t('processing') :
-                         order.status === "Pendiente" ? t('pending') : order.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
-                      {new Date(order.created_at).toLocaleDateString("es-MX", {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-sm text-muted-foreground">
-                    {t('noRecentOrders')}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
 
-      {/* Order Details Modal */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{t('orderDetails')}</DialogTitle>
-            <DialogDescription>
-              {selectedOrder?.order_number}
-            </DialogDescription>
-          </DialogHeader>
-
-          {isLoadingOrder ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-            </div>
-          ) : selectedOrder ? (
-            <div className="space-y-6 mt-4">
-              {/* Customer Information */}
-              <div>
-                <h4 className="font-semibold text-foreground mb-2">{t('customer')}</h4>
-                <p className="text-sm text-muted-foreground">{selectedOrder.customer_name}</p>
-                <p className="text-sm text-muted-foreground">{selectedOrder.customer_email}</p>
-                {selectedOrder.customer_phone && (
-                  <p className="text-sm text-muted-foreground">{selectedOrder.customer_phone}</p>
-                )}
-              </div>
-
-              {/* Shipping Address */}
-              <div>
-                <h4 className="font-semibold text-foreground mb-2">Dirección de Envío</h4>
-                <p className="text-sm text-muted-foreground">{selectedOrder.shipping_address}</p>
-                <p className="text-sm text-muted-foreground">
-                  {selectedOrder.shipping_city}, {selectedOrder.shipping_state} {selectedOrder.shipping_zip_code}
-                </p>
-                <p className="text-sm text-muted-foreground">{selectedOrder.shipping_country}</p>
-              </div>
-
-              {/* Order Status */}
-              <div>
-                <h4 className="font-semibold text-foreground mb-2">{t('status')}</h4>
-                <div className="flex gap-4">
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Estado del Pedido</p>
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(selectedOrder.status)}`}>
-                      {getStatusTranslation(selectedOrder.status)}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Estado de Pago</p>
-                    <span
-                      className={`inline-flex rounded-full px-2 text-xs font-semibold leading-5 ${
-                        selectedOrder.payment_status === "Pagado"
-                          ? "bg-green-100 text-green-800"
-                          : selectedOrder.payment_status === "Pendiente"
-                          ? "bg-yellow-100 text-yellow-800"
-                          : selectedOrder.payment_status === "Fallido"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-gray-100 text-gray-800"
-                      }`}
-                    >
-                      {selectedOrder.payment_status === "Pagado" ? t('paid') :
-                       selectedOrder.payment_status === "Pendiente" ? t('pending') :
-                       selectedOrder.payment_status === "Fallido" ? t('failed') : selectedOrder.payment_status}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Order Items */}
-              <div>
-                <h4 className="font-semibold text-foreground mb-3">Productos ({selectedOrder.items?.length || 0})</h4>
-                <div className="space-y-3">
-                  {selectedOrder.items?.map((item) => (
-                    <div key={item.id} className="flex gap-4 pb-3 border-b border-border last:border-0">
-                      <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-                        {item.product_image ? (
-                          <Image
-                            src={item.product_image}
-                            alt={item.product_name}
-                            fill
-                            className="object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-                            Sin imagen
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-foreground">{item.product_name}</p>
-                        {item.size && (
-                          <p className="text-xs text-muted-foreground">Talla: {item.size}</p>
-                        )}
-                        {item.material && (
-                          <p className="text-xs text-muted-foreground">Material: {item.material}</p>
-                        )}
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Cantidad: {item.quantity} × ${item.unit_price.toLocaleString("es-MX")} MXN
-                        </p>
-                        <p className="text-sm font-semibold text-[#D4AF37] mt-1">
-                          Subtotal: ${item.subtotal.toLocaleString("es-MX")} MXN
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Order Summary */}
-              <div className="border-t border-border pt-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="text-foreground">${selectedOrder.subtotal.toLocaleString("es-MX")} MXN</span>
-                  </div>
-                  {selectedOrder.shipping_cost > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Envío</span>
-                      <span className="text-foreground">${selectedOrder.shipping_cost.toLocaleString("es-MX")} MXN</span>
-                    </div>
-                  )}
-                  {/* IVA ya está incluido en los precios, no se muestra por separado */}
-                  <div className="flex justify-between text-lg font-semibold border-t border-border pt-2">
-                    <span className="text-foreground">{t('amount')}</span>
-                    <span className="text-[#D4AF37]">${selectedOrder.total.toLocaleString("es-MX")} MXN</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Payment Method */}
-              {selectedOrder.payment_method && (
-                <div>
-                  <h4 className="font-semibold text-foreground mb-2">{t('paymentMethod')}</h4>
-                  <p className="text-sm text-muted-foreground">{selectedOrder.payment_method}</p>
-                </div>
-              )}
-
-              {/* Notes */}
-              {selectedOrder.customer_notes && (
-                <div>
-                  <h4 className="font-semibold text-foreground mb-2">Notas del Cliente</h4>
-                  <p className="text-sm text-muted-foreground">{selectedOrder.customer_notes}</p>
-                </div>
-              )}
-
-              {selectedOrder.admin_notes && (
-                <div>
-                  <h4 className="font-semibold text-foreground mb-2">Notas del Admin</h4>
-                  <p className="text-sm text-muted-foreground">{selectedOrder.admin_notes}</p>
-                </div>
-              )}
-            </div>
+        <div className="card c-pedidos" style={{ flex: "2 1 360px" }}>
+          <div className="pn-bar" style={{ marginBottom: 6 }}>
+            <h2>Pedidos por atender</h2>
+            <Link href="/admin/pedidos" className="btn btn-line btn-sm">
+              Ver todos
+            </Link>
+          </div>
+          {toAttend.length === 0 ? (
+            <p className="sub" style={{ margin: "8px 0 0" }}>
+              No hay pedidos pagados por enviar ni transferencias por confirmar.
+            </p>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              No se pudo cargar la información del pedido
-            </div>
+            toAttend.slice(0, 5).map((o) => (
+              <div key={o.id} className="pn-li">
+                <div style={{ minWidth: 0 }}>
+                  <strong>{o.order_number}</strong> <span className="pn-muted">· {o.customer_name}</span>
+                </div>
+                <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <span className="num" style={{ fontWeight: 700, fontSize: 13 }}>
+                    {money(o.total)}
+                  </span>
+                  <Pill tone={orderStatusTone(o.status)}>{o.status}</Pill>
+                </span>
+              </div>
+            ))
           )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Quick Actions */}
-      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-lg bg-card border border-border p-6 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0">
-              <div className="rounded-lg bg-[#D4AF37]/10 p-3">
-                <Package className="h-6 w-6 text-[#D4AF37]" />
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-lg font-semibold text-foreground truncate">
-                {t('activeProducts')}
-              </h3>
-              <p className="text-2xl font-bold text-[#D4AF37] mt-1">
-                {data.stats.products.active_products}
-              </p>
-            </div>
-          </div>
         </div>
 
-        <div className="rounded-lg bg-card border border-border p-6 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0">
-              <div className="rounded-lg bg-[#D4AF37]/10 p-3">
-                <Package className="h-6 w-6 text-[#D4AF37]" />
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-lg font-semibold text-foreground truncate">
-                {t('lowStock')}
-              </h3>
-              <p className={`text-2xl font-bold mt-1 ${data.stats.products.low_stock_products > 5 ? "text-red-600" : "text-green-600"}`}>
-                {data.stats.products.low_stock_products}
-              </p>
-            </div>
+        <div className="card c-productos" style={{ flex: "1 1 260px" }}>
+          <div className="pn-bar" style={{ marginBottom: 6 }}>
+            <h2>Existencias bajas</h2>
+            <Link href="/admin/catalogo" className="btn btn-line btn-sm">
+              Ver
+            </Link>
           </div>
+          {!catalog ? (
+            <p className="sub" style={{ margin: "8px 0 0" }}>
+              No se pudo leer el catálogo.
+            </p>
+          ) : low.length === 0 ? (
+            <p className="sub" style={{ margin: "8px 0 0" }}>
+              Ningún modelo activo está por debajo de su mínimo.
+            </p>
+          ) : (
+            low.slice(0, 5).map((m) => (
+              <div key={m.code} className="pn-li">
+                <span>
+                  <strong>{m.code}</strong> <span className="pn-muted">{m.name_es}</span>
+                </span>
+                <Pill tone={m.stock === 0 ? "bad" : "warn"}>{m.stock} pares</Pill>
+              </div>
+            ))
+          )}
         </div>
+      </div>
 
-        <div className="rounded-lg bg-card border border-border p-6 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0">
-              <div className="rounded-lg bg-[#D4AF37]/10 p-3">
-                <TrendingUp className="h-6 w-6 text-[#D4AF37]" />
-              </div>
+      <div className="card c-config">
+        <h2>Pendientes para abrir la tienda</h2>
+        <div
+          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: "0 28px", marginTop: 6 }}
+        >
+          {checks.map((c) => (
+            <div key={c.t} className="pn-li">
+              <span>
+                {c.t}
+                {c.note && <span className="pn-muted"> · {c.note}</span>}
+              </span>
+              <Pill tone={checkPill[c.state][0]}>{checkPill[c.state][1]}</Pill>
             </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-lg font-semibold text-foreground truncate">
-                {t('currentMonthSales')}
-              </h3>
-              <p className="text-2xl font-bold text-green-600 mt-1 break-words">
-                ${data.stats.sales.current_month_sales.toLocaleString("es-MX")}
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
+        <p className="pn-note" style={{ marginTop: 8 }}>
+          Los datos bancarios, legales y de envío se capturan en{" "}
+          <Link href="/admin/configuracion" style={{ fontWeight: 700, color: "#7A6232" }}>
+            Configuración
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );

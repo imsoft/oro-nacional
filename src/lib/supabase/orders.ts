@@ -124,6 +124,10 @@ export async function getAllOrders(): Promise<OrderListItem[]> {
         total,
         status,
         payment_status,
+        payment_method,
+        source,
+        currency,
+        total_charged,
         created_at
       `
       )

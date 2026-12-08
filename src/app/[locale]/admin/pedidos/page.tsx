@@ -1,24 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
+// Pedidos (Panel.dc.html): filtros por situación, forma de pago y estado.
+// El cambio de estado va por /api/admin/orders/status, que además manda el
+// correo al cliente. Los estados o formas de pago desconocidos se muestran tal cual.
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Search, Eye, Loader2, Package, DollarSign, TrendingUp, ShoppingCart, Trash2, MessageCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -30,102 +23,109 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { getAllOrders, getOrderStats, getOrderById, deleteOrderPermanently } from "@/lib/supabase/orders";
-import { supabase } from "@/lib/supabase/client";
+import { getAllOrders, getOrderById, deleteOrderPermanently } from "@/lib/supabase/orders";
+import { adminFetch, errorText } from "@/lib/admin/client";
 import { getWhatsAppHref } from "@/lib/whatsapp";
-import type { OrderListItem, OrderStatus, OrderStats, Order } from "@/types/order";
-import Image from "next/image";
-import { toast } from "sonner";
+import type { Order, OrderListItem } from "@/types/order";
+import { PanelLoading, Pill, money, refreshPanelBadges, shortDate } from "@/components/admin/panel/ui";
+import {
+  ORDER_STATUSES,
+  needsAttention,
+  paymentMethodLabel,
+  paymentStatusTone,
+} from "@/components/admin/panel/order-labels";
+
+type Filter = "todos" | "atender" | "porPagar" | "pagados" | "enviados" | "cancelados";
+
+const FILTERS: [Filter, string, (o: OrderListItem) => boolean][] = [
+  ["todos", "Todos", () => true],
+  ["atender", "Por atender", needsAttention],
+  ["porPagar", "Pendientes de pago", (o) => o.payment_status !== "Pagado" && o.status !== "Cancelado"],
+  ["pagados", "Pagados", (o) => o.payment_status === "Pagado"],
+  ["enviados", "Enviados", (o) => o.status === "Enviado" || o.status === "Entregado"],
+  ["cancelados", "Cancelados", (o) => o.status === "Cancelado"],
+];
+
+const COLS = "96px 84px minmax(160px,1fr) 110px 150px 110px 150px 120px";
 
 export default function OrdersAdmin() {
-  const t = useTranslations('admin.orders');
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [orders, setOrders] = useState<OrderListItem[]>([]);
-  const [stats, setStats] = useState<OrderStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [isLoadingOrder, setIsLoadingOrder] = useState(false);
-  // Pedido pendiente de borrar (diálogo de confirmación)
+  const t = useTranslations("admin.orders");
+  const [orders, setOrders] = useState<OrderListItem[] | null>(null);
+  const [filter, setFilter] = useState<Filter>("todos");
+  const [query, setQuery] = useState("");
+  const [changing, setChanging] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{ id: string; order: Order | null; loading: boolean } | null>(null);
   const [orderToDelete, setOrderToDelete] = useState<OrderListItem | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Los setState van en el callback de la promesa, no de forma síncrona, para que el
-  // efecto de montaje pueda llamarla (isLoading ya inicia en true)
-  const fetchData = () =>
-    Promise.all([getAllOrders(), getOrderStats()]).then(([ordersData, statsData]) => {
-      setOrders(ordersData);
-      setStats(statsData);
-      setIsLoading(false);
-    });
-
-  // Recarga con indicador de carga (después de cambiar o eliminar un pedido)
-  const loadData = async () => {
-    setIsLoading(true);
-    await fetchData();
-  };
-
-  useEffect(() => {
-    fetchData();
+  const load = useCallback(() => {
+    getAllOrders().then(setOrders);
   }, []);
 
-  const filteredOrders = orders.filter((order) => {
-    const matchesSearch =
-      order.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.customer_email.toLowerCase().includes(searchTerm.toLowerCase());
+  useEffect(() => {
+    load();
+  }, [load]);
 
-    const matchesStatus =
-      statusFilter === "all" || order.status === statusFilter;
+  const statusLabel = (status: string) => {
+    const map: Record<string, string> = {
+      Pendiente: t("pending"),
+      Procesando: t("processing"),
+      Enviado: t("shipped"),
+      Entregado: t("delivered"),
+      Cancelado: t("cancelled"),
+    };
+    return map[status] ?? status;
+  };
 
-    return matchesSearch && matchesStatus;
-  });
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const test = FILTERS.find(([k]) => k === filter)?.[2] ?? (() => true);
+    return (orders ?? []).filter(
+      (o) =>
+        test(o) &&
+        (!q ||
+          o.order_number.toLowerCase().includes(q) ||
+          o.customer_name.toLowerCase().includes(q) ||
+          o.customer_email.toLowerCase().includes(q))
+    );
+  }, [orders, filter, query]);
 
-  // El cambio de estado se hace en el servidor: actualiza el pedido y manda al
-  // cliente un correo con el diseño del sitio según el nuevo estado.
-  const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+  // Actualiza el pedido y manda al cliente el correo del nuevo estado
+  const changeStatus = async (order: OrderListItem, status: string) => {
+    setChanging(order.id);
     try {
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (!token) throw new Error("Sesión expirada");
-
-      const response = await fetch("/api/admin/orders/status", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ orderId, status: newStatus }),
-      });
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok || !result?.success) {
-        throw new Error(result?.error || "No se pudo actualizar el estado del pedido. Por favor intenta de nuevo.");
-      }
-
+      const result = await adminFetch<{ emailSent?: boolean; emailError?: string; customerEmail?: string }>(
+        "/api/admin/orders/status",
+        { method: "POST", body: JSON.stringify({ orderId: order.id, status }) }
+      );
       if (result.emailSent) {
-        toast.success(t("statusUpdated"), {
-          description: t("statusEmailSent", { email: result.customerEmail }),
-        });
+        toast.success(t("statusUpdated"), { description: t("statusEmailSent", { email: result.customerEmail ?? "" }) });
       } else if (result.emailError) {
         toast.warning(t("statusUpdated"), { description: t("statusEmailFailed") });
       } else {
         toast.success(t("statusUpdated"));
       }
-    } catch (error) {
-      toast.error("Error al actualizar el estado", {
-        description: error instanceof Error ? error.message : undefined,
-      });
+      refreshPanelBadges();
+    } catch (e) {
+      toast.error("Error al actualizar el estado", { description: errorText(e) });
     } finally {
-      // Recargar para que el selector muestre el estado real
-      loadData();
+      setChanging(null);
+      load();
     }
   };
 
-  // Un pedido pagado exige escribir su número para confirmar el borrado
+  const openDetail = async (id: string) => {
+    setDetail({ id, order: null, loading: true });
+    const order = await getOrderById(id);
+    setDetail((d) => (d && d.id === id ? { id, order, loading: false } : d));
+  };
+
   const deleteNeedsTyping = orderToDelete?.payment_status === "Pagado";
   const canConfirmDelete =
     !!orderToDelete && (!deleteNeedsTyping || deleteConfirmText.trim() === orderToDelete.order_number);
 
-  const handleDeleteOrder = async () => {
+  const handleDelete = async () => {
     if (!orderToDelete || !canConfirmDelete) return;
     setIsDeleting(true);
     const result = await deleteOrderPermanently(orderToDelete.id);
@@ -134,414 +134,259 @@ export default function OrdersAdmin() {
       toast.success(t("deleted"), { description: orderToDelete.order_number });
       setOrderToDelete(null);
       setDeleteConfirmText("");
-      loadData();
+      refreshPanelBadges();
+      load();
     } else {
       toast.error(t("deleteError"), { description: result.error });
     }
   };
 
-  const handleViewOrder = async (orderId: string) => {
-    setIsLoadingOrder(true);
-    const orderData = await getOrderById(orderId);
-    setSelectedOrder(orderData);
-    setIsLoadingOrder(false);
-  };
+  if (!orders) return <PanelLoading text="Cargando pedidos…" />;
 
-  const getStatusColor = (status: OrderStatus) => {
-    const colors: Record<OrderStatus, string> = {
-      Pendiente: "bg-yellow-100 text-yellow-800",
-      Procesando: "bg-blue-100 text-blue-800",
-      Enviado: "bg-purple-100 text-purple-800",
-      Entregado: "bg-green-100 text-green-800",
-      Cancelado: "bg-red-100 text-red-800",
-    };
-    return colors[status];
-  };
-
-  const getStatusTranslation = (status: OrderStatus) => {
-    const translations: Record<OrderStatus, string> = {
-      Pendiente: t('pending'),
-      Procesando: t('processing'),
-      Enviado: t('shipped'),
-      Entregado: t('delivered'),
-      Cancelado: t('cancelled'),
-    };
-    return translations[status];
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("es-MX", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
-  }
+  const sel = detail?.order;
 
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t('subtitle')}
-        </p>
+    <div className="c-pedidos pn-stack">
+      <div className="pn-bar">
+        <div className="pn-chips">
+          {FILTERS.map(([k, label, test]) => (
+            <button key={k} type="button" className="chipk" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+              {label} · {orders.filter(test).length}
+            </button>
+          ))}
+        </div>
+        <input
+          className="in"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("searchPlaceholder")}
+          style={{ maxWidth: 300 }}
+        />
       </div>
 
-      {/* Stats Cards */}
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="rounded-lg bg-card p-6 shadow-sm border border-border">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{t('totalOrders')}</p>
-                <p className="text-2xl font-bold text-foreground">{stats.total_orders}</p>
-              </div>
-              <Package className="h-8 w-8 text-[#D4AF37]" />
-            </div>
+      <div className="card pn-scroll">
+        <div style={{ minWidth: 990 }}>
+          <div className="row h" style={{ gridTemplateColumns: COLS }}>
+            <span>Pedido</span>
+            <span>Fecha</span>
+            <span>Cliente</span>
+            <span className="num">Total</span>
+            <span>Pago</span>
+            <span>Cobro</span>
+            <span>Estado</span>
+            <span />
           </div>
-
-          <div className="rounded-lg bg-card p-6 shadow-sm border border-border">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{t('totalRevenue')}</p>
-                <p className="text-2xl font-bold text-foreground">
-                  ${stats.total_revenue.toLocaleString("es-MX")}
-                </p>
-              </div>
-              <DollarSign className="h-8 w-8 text-green-600" />
-            </div>
-          </div>
-
-          <div className="rounded-lg bg-card p-6 shadow-sm border border-border">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{t('averageTicket')}</p>
-                <p className="text-2xl font-bold text-foreground">
-                  ${stats.average_order_value.toLocaleString("es-MX")}
-                </p>
-              </div>
-              <TrendingUp className="h-8 w-8 text-blue-600" />
-            </div>
-          </div>
-
-          <div className="rounded-lg bg-card p-6 shadow-sm border border-border">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{t('pendingOrders')}</p>
-                <p className="text-2xl font-bold text-foreground">{stats.pending_orders}</p>
-              </div>
-              <ShoppingCart className="h-8 w-8 text-yellow-600" />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Filters */}
-      <div className="mb-6 flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={t('searchPlaceholder')}
-            className="pl-10"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-56">
-            <SelectValue placeholder={t('status')} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('allStatuses')}</SelectItem>
-            <SelectItem value="Pendiente">{t('pending')}</SelectItem>
-            <SelectItem value="Procesando">{t('processing')}</SelectItem>
-            <SelectItem value="Enviado">{t('shipped')}</SelectItem>
-            <SelectItem value="Entregado">{t('delivered')}</SelectItem>
-            <SelectItem value="Cancelado">{t('cancelled')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Orders Table */}
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-muted/50 border-b border-border">
-              <tr>
-                <th className="px-6 py-4 text-left text-xs font-medium text-muted-foreground uppercase">
-                  {t('order')}
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-muted-foreground uppercase">
-                  {t('customer')}
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-muted-foreground uppercase">
-                  {t('total')}
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-muted-foreground uppercase">
-                  {t('status')}
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-muted-foreground uppercase">
-                  {t('date')}
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-muted-foreground uppercase">
-                  {t('actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filteredOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">
-                    {t('noOrdersFound')}
-                  </td>
-                </tr>
-              ) : (
-                filteredOrders.map((order) => (
-                  <tr key={order.id} className="hover:bg-muted/50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm font-medium text-foreground">
-                        {order.order_number}
+          {visible.length === 0 ? (
+            <div className="pn-empty">{t("noOrdersFound")}</div>
+          ) : (
+            visible.map((o) => {
+              const known = (ORDER_STATUSES as readonly string[]).includes(o.status);
+              return (
+                <div key={o.id} className="row" style={{ gridTemplateColumns: COLS, paddingTop: 6, paddingBottom: 6 }}>
+                  <strong style={{ fontSize: 12.5 }}>{o.order_number}</strong>
+                  <span className="pn-muted" style={{ fontSize: 12.5 }}>
+                    {shortDate(o.created_at)}
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>{o.customer_name}</span>
+                    <span className="pn-muted" style={{ fontSize: 11.5, wordBreak: "break-all" }}>
+                      {o.customer_email}
+                    </span>
+                  </span>
+                  <span className="num" style={{ fontWeight: 700 }}>
+                    {money(o.total)}
+                    {o.currency === "USD" && o.total_charged != null && (
+                      <span className="pn-muted" style={{ display: "block", fontSize: 11, fontWeight: 500 }}>
+                        cobrado {money(o.total_charged, "USD")}
                       </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div>
-                        <p className="text-sm font-medium text-foreground">
-                          {order.customer_name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {order.customer_email}
+                    )}
+                  </span>
+                  <span style={{ fontSize: 12.5 }}>{paymentMethodLabel(o.payment_method, o.source)}</span>
+                  <span>
+                    <Pill tone={paymentStatusTone(o.payment_status)}>{o.payment_status ?? "—"}</Pill>
+                  </span>
+                  <select
+                    className="in"
+                    value={o.status}
+                    disabled={changing === o.id}
+                    aria-label={`Estado del pedido ${o.order_number}`}
+                    onChange={(e) => changeStatus(o, e.target.value)}
+                    style={{ minHeight: 30, fontSize: 12.5 }}
+                  >
+                    {!known && (
+                      <option value={o.status} disabled>
+                        {o.status}
+                      </option>
+                    )}
+                    {ORDER_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {statusLabel(s)}
+                      </option>
+                    ))}
+                  </select>
+                  <span style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                    <button type="button" className="btn btn-line btn-sm" onClick={() => openDetail(o.id)}>
+                      Ver
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-red btn-sm"
+                      aria-label={`${t("deleteOrder")} ${o.order_number}`}
+                      onClick={() => {
+                        setDeleteConfirmText("");
+                        setOrderToDelete(o);
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+      <p className="pn-note">
+        Un pedido pendiente de pago es uno que se empezó y no se pagó (o una transferencia por confirmar). Al cambiar
+        el estado se avisa al cliente por correo. Los pagados con tarjeta se marcan solos cuando Stripe confirma el
+        cobro.
+      </p>
+
+      <Dialog open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("orderDetails")}</DialogTitle>
+            <DialogDescription>{sel?.order_number ?? ""}</DialogDescription>
+          </DialogHeader>
+          {detail?.loading ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">Cargando…</p>
+          ) : !sel ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No se pudo cargar la información del pedido</p>
+          ) : (
+            <div className="space-y-5 text-sm">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <h4 className="mb-1 font-semibold">{t("customer")}</h4>
+                  <p className="text-muted-foreground">{sel.customer_name}</p>
+                  <p className="text-muted-foreground break-all">{sel.customer_email}</p>
+                  {sel.customer_phone && <p className="text-muted-foreground">{sel.customer_phone}</p>}
+                  {sel.customer_whatsapp && (
+                    <a
+                      href={
+                        getWhatsAppHref(
+                          sel.customer_whatsapp,
+                          `Hola ${sel.customer_name}, te escribimos de Oro Nacional sobre tu pedido ${sel.order_number}.`
+                        ) ?? undefined
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex rounded-full bg-[#E8EEE8] px-3 py-1 text-xs font-semibold text-[#3F5A48]"
+                    >
+                      {t("openWhatsapp")} · {sel.customer_whatsapp}
+                    </a>
+                  )}
+                </div>
+                <div>
+                  <h4 className="mb-1 font-semibold">Dirección de envío</h4>
+                  <p className="text-muted-foreground">{sel.shipping_address}</p>
+                  <p className="text-muted-foreground">
+                    {sel.shipping_city}, {sel.shipping_state} {sel.shipping_zip_code}
+                  </p>
+                  <p className="text-muted-foreground">{sel.shipping_country}</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-x-8 gap-y-3">
+                <div>
+                  <p className="mb-1 text-xs text-muted-foreground">Estado del pedido</p>
+                  <span className="rounded-full bg-[#F1EBDB] px-3 py-1 text-xs font-semibold text-[#7E6637]">
+                    {statusLabel(sel.status)}
+                  </span>
+                </div>
+                <div>
+                  <p className="mb-1 text-xs text-muted-foreground">Cobro</p>
+                  <p>{sel.payment_status ?? "—"}</p>
+                </div>
+                <div>
+                  <p className="mb-1 text-xs text-muted-foreground">Forma de pago</p>
+                  <p>{paymentMethodLabel(sel.payment_method, sel.source)}</p>
+                </div>
+                {sel.currency === "USD" && (
+                  <div>
+                    <p className="mb-1 text-xs text-muted-foreground">Moneda</p>
+                    <p>
+                      USD {sel.total_charged != null ? `· ${money(sel.total_charged, "USD")}` : ""}
+                      {sel.exchange_rate ? ` (TC ${sel.exchange_rate})` : ""}
+                    </p>
+                  </div>
+                )}
+                {sel.stripe_payment_intent_id && (
+                  <div>
+                    <p className="mb-1 text-xs text-muted-foreground">Stripe</p>
+                    <p className="font-mono text-xs break-all">{sel.stripe_payment_intent_id}</p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h4 className="mb-2 font-semibold">Productos ({sel.items?.length || 0})</h4>
+                <div className="space-y-2">
+                  {sel.items?.map((item) => (
+                    <div key={item.id} className="flex gap-3 border-b border-border pb-2 last:border-0">
+                      <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
+                        {item.product_image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />
+                        ) : null}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium">{item.product_name}</p>
+                        {item.size && <p className="text-xs text-muted-foreground">Talla / clave: {item.size}</p>}
+                        <p className="text-muted-foreground">
+                          {item.quantity} × {money(item.unit_price)} = <strong>{money(item.subtotal)}</strong>
                         </p>
                       </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm font-semibold text-foreground">
-                        ${order.total.toLocaleString("es-MX")} MXN
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <Select
-                        value={order.status}
-                        onValueChange={(value) =>
-                          handleStatusChange(order.id, value as OrderStatus)
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
-                            {getStatusTranslation(order.status)}
-                          </span>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Pendiente">{t('pending')}</SelectItem>
-                          <SelectItem value="Procesando">{t('processing')}</SelectItem>
-                          <SelectItem value="Enviado">{t('shipped')}</SelectItem>
-                          <SelectItem value="Entregado">{t('delivered')}</SelectItem>
-                          <SelectItem value="Cancelado">{t('cancelled')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
-                      {formatDate(order.created_at)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewOrder(order.id)}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-                          <DialogHeader>
-                            <DialogTitle>{t('orderDetails')}</DialogTitle>
-                            <DialogDescription>
-                              {order.order_number}
-                            </DialogDescription>
-                          </DialogHeader>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-                          {isLoadingOrder ? (
-                            <div className="flex items-center justify-center py-8">
-                              <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-                            </div>
-                          ) : selectedOrder ? (
-                            <div className="space-y-6 mt-4">
-                              {/* Customer Information */}
-                              <div>
-                                <h4 className="font-semibold text-foreground mb-2">{t('customer')}</h4>
-                                <p className="text-sm text-muted-foreground">{selectedOrder.customer_name}</p>
-                                <p className="text-sm text-muted-foreground">{selectedOrder.customer_email}</p>
-                                {selectedOrder.customer_phone && (
-                                  <p className="text-sm text-muted-foreground">{selectedOrder.customer_phone}</p>
-                                )}
-                                {selectedOrder.customer_whatsapp && (
-                                  <p className="text-sm text-muted-foreground flex items-center gap-2 flex-wrap">
-                                    <span>{t('whatsapp')}: {selectedOrder.customer_whatsapp}</span>
-                                    <a
-                                      href={getWhatsAppHref(
-                                        selectedOrder.customer_whatsapp,
-                                        `Hola ${selectedOrder.customer_name}, te escribimos de Oro Nacional sobre tu pedido ${selectedOrder.order_number}.`
-                                      ) ?? undefined}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 text-xs font-medium text-white hover:bg-[#1ebe5d] transition-colors"
-                                    >
-                                      <MessageCircle className="h-3.5 w-3.5" />
-                                      {t('openWhatsapp')}
-                                    </a>
-                                  </p>
-                                )}
-                              </div>
+              <div className="space-y-1 border-t border-border pt-3">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Subtotal</span>
+                  <span>{money(sel.subtotal)}</span>
+                </div>
+                {sel.shipping_cost > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Envío</span>
+                    <span>{money(sel.shipping_cost)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
+                  <span>{t("total")}</span>
+                  <span>{money(sel.total)} MXN</span>
+                </div>
+              </div>
 
-                              {/* Shipping Address */}
-                              <div>
-                                <h4 className="font-semibold text-foreground mb-2">Dirección de Envío</h4>
-                                <p className="text-sm text-muted-foreground">{selectedOrder.shipping_address}</p>
-                                <p className="text-sm text-muted-foreground">
-                                  {selectedOrder.shipping_city}, {selectedOrder.shipping_state} {selectedOrder.shipping_zip_code}
-                                </p>
-                                <p className="text-sm text-muted-foreground">{selectedOrder.shipping_country}</p>
-                              </div>
-
-                              {/* Order Status */}
-                              <div>
-                                <h4 className="font-semibold text-foreground mb-2">{t('status')}</h4>
-                                <div className="flex gap-4">
-                                  <div>
-                                    <p className="text-xs text-muted-foreground mb-1">Estado del Pedido</p>
-                                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(selectedOrder.status)}`}>
-                                      {getStatusTranslation(selectedOrder.status)}
-                                    </span>
-                                  </div>
-                                  <div>
-                                    <p className="text-xs text-muted-foreground mb-1">Estado de Pago</p>
-                                    <p className="text-sm text-foreground">{selectedOrder.payment_status}</p>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Order Items */}
-                              <div>
-                                <h4 className="font-semibold text-foreground mb-3">Productos ({selectedOrder.items?.length || 0})</h4>
-                                <div className="space-y-3">
-                                  {selectedOrder.items?.map((item) => (
-                                    <div key={item.id} className="flex gap-4 pb-3 border-b border-border last:border-0">
-                                      <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-                                        {item.product_image ? (
-                                          <Image
-                                            src={item.product_image}
-                                            alt={item.product_name}
-                                            fill
-                                            className="object-cover"
-                                          />
-                                        ) : (
-                                          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-                                            Sin imagen
-                                          </div>
-                                        )}
-                                      </div>
-                                      <div className="flex-1">
-                                        <p className="font-medium text-foreground">{item.product_name}</p>
-                                        {item.size && (
-                                          <p className="text-xs text-muted-foreground">Talla: {item.size}</p>
-                                        )}
-                                        {item.material && (
-                                          <p className="text-xs text-muted-foreground">Material: {item.material}</p>
-                                        )}
-                                        <p className="text-sm text-muted-foreground mt-1">
-                                          Cantidad: {item.quantity} × ${item.unit_price.toLocaleString("es-MX")} MXN
-                                        </p>
-                                        <p className="text-sm font-semibold text-[#D4AF37] mt-1">
-                                          Subtotal: ${item.subtotal.toLocaleString("es-MX")} MXN
-                                        </p>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-
-                              {/* Order Summary */}
-                              <div className="border-t border-border pt-4">
-                                <div className="space-y-2">
-                                  <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">Subtotal</span>
-                                    <span className="text-foreground">${selectedOrder.subtotal.toLocaleString("es-MX")} MXN</span>
-                                  </div>
-                                  {selectedOrder.shipping_cost > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                      <span className="text-muted-foreground">Envío</span>
-                                      <span className="text-foreground">${selectedOrder.shipping_cost.toLocaleString("es-MX")} MXN</span>
-                                    </div>
-                                  )}
-                                  {/* IVA ya está incluido en los precios, no se muestra por separado */}
-                                  <div className="flex justify-between text-lg font-semibold border-t border-border pt-2">
-                                    <span className="text-foreground">{t('total')}</span>
-                                    <span className="text-[#D4AF37]">${selectedOrder.total.toLocaleString("es-MX")} MXN</span>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Payment Method */}
-                              {selectedOrder.payment_method && (
-                                <div>
-                                  <h4 className="font-semibold text-foreground mb-2">Método de Pago</h4>
-                                  <p className="text-sm text-muted-foreground">{selectedOrder.payment_method}</p>
-                                </div>
-                              )}
-
-                              {/* Notes */}
-                              {selectedOrder.customer_notes && (
-                                <div>
-                                  <h4 className="font-semibold text-foreground mb-2">Notas del Cliente</h4>
-                                  <p className="text-sm text-muted-foreground">{selectedOrder.customer_notes}</p>
-                                </div>
-                              )}
-
-                              {selectedOrder.admin_notes && (
-                                <div>
-                                  <h4 className="font-semibold text-foreground mb-2">Notas del Admin</h4>
-                                  <p className="text-sm text-muted-foreground">{selectedOrder.admin_notes}</p>
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="text-center py-8 text-muted-foreground">
-                              No se pudo cargar la información del pedido
-                            </div>
-                          )}
-                        </DialogContent>
-                      </Dialog>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        aria-label={t('deleteOrder')}
-                        onClick={() => {
-                          setDeleteConfirmText("");
-                          setOrderToDelete(order);
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))
+              {sel.customer_notes && (
+                <div>
+                  <h4 className="mb-1 font-semibold">Notas del cliente</h4>
+                  <p className="text-muted-foreground">{sel.customer_notes}</p>
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              {sel.admin_notes && (
+                <div>
+                  <h4 className="mb-1 font-semibold">Notas del admin</h4>
+                  <p className="text-muted-foreground">{sel.admin_notes}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
-      {/* Confirmación de borrado definitivo */}
       <AlertDialog
         open={!!orderToDelete}
         onOpenChange={(open) => {
@@ -553,33 +398,40 @@ export default function OrdersAdmin() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
+            <AlertDialogTitle>{t("deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('deleteDescription', { number: orderToDelete?.order_number ?? "" })}
+              {t("deleteDescription", { number: orderToDelete?.order_number ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deleteNeedsTyping && (
             <div className="space-y-2">
-              <p className="text-sm font-medium text-red-600">{t('deletePaidWarning')}</p>
-              <Input
+              <p className="text-sm font-medium text-red-700" role="alert">
+                {t("deletePaidWarning")}
+              </p>
+              <label className="sr-only" htmlFor="del-confirm">
+                {t("deleteConfirmPlaceholder", { number: orderToDelete?.order_number ?? "" })}
+              </label>
+              <input
+                id="del-confirm"
+                className="h-9 w-full rounded-md border border-input px-3 text-sm"
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder={t('deleteConfirmPlaceholder', { number: orderToDelete?.order_number ?? "" })}
+                placeholder={t("deleteConfirmPlaceholder", { number: orderToDelete?.order_number ?? "" })}
                 autoComplete="off"
               />
             </div>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>{t('deleteCancel')}</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>{t("deleteCancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={!canConfirmDelete || isDeleting}
               onClick={(e) => {
                 e.preventDefault();
-                handleDeleteOrder();
+                handleDelete();
               }}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-red-700 text-white hover:bg-red-800"
             >
-              {isDeleting ? t('deleting') : t('deleteConfirm')}
+              {isDeleting ? t("deleting") : t("deleteConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

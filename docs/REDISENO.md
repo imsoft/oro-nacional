@@ -34,7 +34,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 | 1 | Catálogo por familias, oreja a escala, modelos próximos, paquetes, descuentos, carrito lateral y pedido por WhatsApp | hecho (1a datos, 1b interfaz) |
 | 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | pendiente |
 | 3 | Inicio, Nosotros, Blog, Contacto y Legal | hecho |
-| 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | pendiente |
+| 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | hecho |
 | 5 | Inglés, pruebas en escritorio y móvil, SEO y publicación (las redirecciones de categorías viejas ya se hicieron en la etapa 1b) | pendiente |
 
 Se trabaja en la rama `rediseno`; Vercel genera una URL de vista previa para el cliente. Se une a `main` al terminar.
@@ -61,6 +61,17 @@ Migración `supabase/migrations/060_broquel_catalog.sql` (la corre una persona e
 - **«Avísame»:** `/api/catalog/avisame` guarda nombre y WhatsApp en `catalog_leads` (migración `061_catalog_leads.sql`, la corre una persona). Si repiten el teléfono se actualiza el mismo registro.
 - **Ajustes al diseño:** la barra «Tu paquete» se pega debajo del encabezado fijo (en el diseño quedaba tapada) y en móvil es compacta; la pestaña «Ver mi carrito» va abajo a la derecha en móvil para no tapar las tarjetas.
 - **Pendiente para la etapa 2:** «Finalizar compra» todavía lleva al checkout anterior; los PDF (catálogo digital, próximos y paquetes) abren los archivos fijos del diseño y aún no se generan con los modelos del día; las opciones de paquete del panel llegan en la etapa 4.
+
+## Etapa 4: panel
+
+Estructura de `Panel.dc.html` en `src/components/admin/panel/` (menú lateral, barra superior, pestañas) con estilos en `src/styles/on-panel.css` bajo `.on-panel`. `AdminShell` sigue decidiendo quién ve el panel; los datos privados se leen con RLS o por rutas `/api/admin/*` que verifican el rol en el servidor (`guardAdmin` en `src/lib/admin/server.ts`) y usan el service role. No requiere migración propia.
+
+- **Resumen** (`/admin`): pedidos por atender (pagados por enviar y transferencias por confirmar), links sin pagar, modelos activos, prospectos nuevos, cobrado del mes, paridad del oro, existencias bajas y pendientes para abrir la tienda calculados con los datos capturados.
+- **Productos** (`/admin/catalogo`): catálogo de `broquel_catalog` con clasificación (disponible/temporada, próximo, oculto), familia, ficha completa, fotos (bucket `product-images`, carpeta `broqueles/`; `photo_path` guarda la URL pública) y alta de subcategorías de Broquel sin ficha. Pestaña Inventario con existencia y mínimo. Cada cambio visible regenera `/catalog` y el inicio en es y en.
+- **Prospectos** (`/admin/prospectos`): `catalog_leads` con búsqueda, filtro por estado, notas, WhatsApp y exportación CSV.
+- **Pedidos**: forma de pago, estado de cobro y valores nuevos de la etapa 2 se muestran tal cual si no se conocen.
+- **Configuración**: datos de la empresa y legales, banco para transferencia y envío (vacío = por confirmar). Las columnas de banco y legales son de la migración 062; si no se ha corrido, el panel lo avisa. Las páginas legales leen razón social, RFC y domicilio de ahí, con `SITE_LEGAL` como respaldo.
+- Las pantallas de la tienda anterior siguen en el menú bajo «Tienda anterior».
 
 ## Pendiente del cliente
 
