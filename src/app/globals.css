@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Rediseño 2026: estilos del sitio público, encerrados en .on-site */
+@import "../styles/on-site.css";
 
 @custom-variant dark (&:is(.dark *));
 

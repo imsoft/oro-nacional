@@ -1669,5 +1669,66 @@
     "description": "The page you are looking for does not exist or was moved. Check the address or go back home.",
     "goHome": "Go home",
     "viewCatalog": "View catalog"
+  },
+  "site": {
+    "announcement": "More pairs, lower price per pair · From 10 pairs, 15% off",
+    "homeAria": "Oro Nacional, home",
+    "logoAlt": "Oro Nacional 10K",
+    "mainNav": "Main",
+    "stickyNav": "Sticky bar",
+    "nav": {
+      "home": "Home",
+      "catalog": "Catalog",
+      "about": "About",
+      "blog": "Blog",
+      "contact": "Contact"
+    },
+    "cart": "Cart",
+    "cartWithCount": "Cart, {count, plural, =0 {empty} one {# piece} other {# pieces}}",
+    "locale": {
+      "button": "Country, language and currency: {country}, {language}",
+      "language": "Language",
+      "currency": "Currency",
+      "es": "Español",
+      "en": "English",
+      "mxn": "Pesos (MXN)",
+      "usd": "Dollars (USD)"
+    },
+    "account": {
+      "adminChip": "Admin",
+      "adminMenu": "Admin menu",
+      "accountChip": "My account",
+      "accountMenu": "My account menu",
+      "signedIn": "Signed in",
+      "adminPanel": "Admin panel",
+      "profile": "My profile",
+      "orders": "My orders",
+      "favorites": "Favorites",
+      "logout": "Sign out",
+      "login": "Sign in"
+    },
+    "footer": {
+      "tagline": "Elegance and Jalisco tradition since 1990.",
+      "hours": "Monday to Friday, 10:00 to 19:00 · Saturday, 10:00 to 15:00",
+      "shop": "Shop",
+      "available": "Available models",
+      "upcoming": "Upcoming models",
+      "packages": "Ready-made packages",
+      "digitalCatalog": "Digital catalog",
+      "company": "Company",
+      "about": "About",
+      "contact": "Contact",
+      "blog": "Blog",
+      "catalog": "Catalog",
+      "service": "Service",
+      "shipping": "Shipping",
+      "care": "Care",
+      "faq": "FAQ",
+      "legal": "Legal",
+      "privacy": "Privacy policy",
+      "terms": "Legal notice and terms of use",
+      "cookies": "Cookie policy",
+      "copyright": "© {year} Oro Nacional. All rights reserved."
+    }
   }
 }

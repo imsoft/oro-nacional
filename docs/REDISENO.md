@@ -1,0 +1,47 @@
+# Rediseño Oro Nacional (diciembre 2026)
+
+Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por $15,000. El sitio debe verse **exactamente** como el diseño del cliente.
+
+## Fuente del diseño
+
+- Artifact del cliente: https://claude.ai/artifact/LFWRFfj5Ukn76gDVoKz9Vz (versión `1796670659-303c`).
+- Copia local (no se sube a git): `.design/rediseno/project/*.dc.html`, con 8 pantallas: Main (Inicio), Catalogo, Nosotros, Blog, Contacto, Pago, Legal y Panel.
+- Imágenes y PDFs del diseño: `.design/rediseno/blobs/<hash>` (lista en `blobs/list.txt`). En el HTML aparecen como `/_blob/<hash>`.
+- Los archivos `.dc.html` usan plantillas `{{...}}` y un `<script>` con la lógica y los datos (modelos, paquetes, descuentos). Para replicar un comportamiento, leer el script de esa pantalla.
+
+## Reglas para replicar el diseño
+
+1. **Lo visual se copia tal cual.** El CSS de cada pantalla vive en su `<style>`; se lleva a la app casi literal, encerrado bajo la clase `.on-site` para que no choque con el panel admin.
+2. **Donde el diseño define un comportamiento, se sigue el diseño**, por ejemplo: si los pares de paquete cuentan para el descuento o cómo se arma el mensaje de WhatsApp.
+3. **Lo que el diseño simula se hace real:** precios de la calculadora, carrito persistente, cobros en el servidor, formularios que guardan y paneles conectados a Supabase.
+4. **Se conservan del sitio actual:** Stripe (tarjeta y meses con plazo fijo en `/pago/[orderId]`), webhooks, correos, cuentas y es/en con MXN/USD.
+5. **El "modo edición" del diseño no se copia.** Lo que cubre es la edición de textos e imágenes principales y el orden de secciones desde el panel (módulo 12), con botón de publicar. No es un editor libre tipo Wix.
+
+## Datos del diseño (versión 1796670659)
+
+- **Paleta:** `#1B1515` texto, `#7E6637` / `#A38A56` / `#C5AB78` champaña, `#E7E2D8` bordes, `#F4F1EB` y `#F7F5F0` fondos, `#6F675E` texto secundario.
+- **Tipografías:** Inter (texto), Playfair Display y Great Vibes (títulos del catálogo), Montserrat (PDFs).
+- **Contenedor:** `.wrap` con ancho máximo de 1328 px y relleno lateral de 56 px (20 px en móvil).
+- **Escala de descuento por pares** (`tierD`): 10–19 → 15 %, 20–29 → 22 %, 30–59 → 26 %, 60–89 → 32 %, 90 o más → 37 %. Los paquetes listos no cuentan para la escala.
+- **Paquetes:** 15 pares (15 %, Lista 5), 20 (22 %, Lista 4), 30 (26 %, Lista 3), 60 (32 %, Lista 2) y 90 (37 %, Lista 1), todos con caja. Precios base en `PK` de `Catalogo.dc.html`; se reescalan con la calculadora.
+- **Precio por modelo:** fórmula de la calculadora Broquel por modelo, que ya está en producción (`calculateBroquelBreakdown`).
+
+## Etapas
+
+| Etapa | Contenido | Estado |
+|---|---|---|
+| 0 | Base: tipografías, CSS del diseño, barra de avisos, encabezado (con menú de admin solo para admins), encabezado fijo y pie | hecho |
+| 1 | Catálogo por familias, oreja a escala, modelos próximos, paquetes, descuentos, carrito lateral y pedido por WhatsApp | pendiente |
+| 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | pendiente |
+| 3 | Inicio, Nosotros, Blog, Contacto y Legal | pendiente |
+| 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | pendiente |
+| 5 | Inglés, pruebas en escritorio y móvil, SEO, redirecciones de categorías viejas y publicación | pendiente |
+
+Se trabaja en la rama `rediseno`; Vercel genera una URL de vista previa para el cliente. Se une a `main` al terminar.
+
+## Pendiente del cliente
+
+- Datos bancarios para transferencia: banco, beneficiario y CLABE.
+- Costo de envío: fijo, gratis a partir de cierto monto, o "por confirmar".
+- Razón social, RFC y domicilio fiscal para la página Legal.
+- Fotos y costos de los modelos próximos que no estén en el diseño.

@@ -1661,5 +1661,66 @@
     "description": "La página que buscas no existe o fue movida. Revisa la dirección o vuelve al inicio.",
     "goHome": "Ir al inicio",
     "viewCatalog": "Ver catálogo"
+  },
+  "site": {
+    "announcement": "Más pares, menor precio por par · Desde 10 pares, 15% de descuento",
+    "homeAria": "Oro Nacional, inicio",
+    "logoAlt": "Oro Nacional 10K",
+    "mainNav": "Principal",
+    "stickyNav": "Barra fija",
+    "nav": {
+      "home": "Inicio",
+      "catalog": "Catálogo",
+      "about": "Nosotros",
+      "blog": "Blog",
+      "contact": "Contacto"
+    },
+    "cart": "Carrito",
+    "cartWithCount": "Carrito, {count, plural, =0 {vacío} one {# pieza} other {# piezas}}",
+    "locale": {
+      "button": "País, idioma y moneda: {country}, {language}",
+      "language": "Idioma",
+      "currency": "Moneda",
+      "es": "Español",
+      "en": "English",
+      "mxn": "Pesos (MXN)",
+      "usd": "Dólares (USD)"
+    },
+    "account": {
+      "adminChip": "Administración",
+      "adminMenu": "Menú de administración",
+      "accountChip": "Mi cuenta",
+      "accountMenu": "Menú de mi cuenta",
+      "signedIn": "Sesión iniciada",
+      "adminPanel": "Panel de administración",
+      "profile": "Mi perfil",
+      "orders": "Mis pedidos",
+      "favorites": "Favoritos",
+      "logout": "Cerrar sesión",
+      "login": "Iniciar sesión"
+    },
+    "footer": {
+      "tagline": "Elegancia y tradición jalisciense desde 1990.",
+      "hours": "Lunes a viernes, 10:00 a 19:00 · Sábado, 10:00 a 15:00",
+      "shop": "Tienda",
+      "available": "Modelos disponibles",
+      "upcoming": "Próximos modelos",
+      "packages": "Paquetes listos",
+      "digitalCatalog": "Catálogo digital",
+      "company": "Empresa",
+      "about": "Nosotros",
+      "contact": "Contacto",
+      "blog": "Blog",
+      "catalog": "Catálogo",
+      "service": "Servicio",
+      "shipping": "Envíos",
+      "care": "Cuidados",
+      "faq": "Preguntas frecuentes",
+      "legal": "Legal",
+      "privacy": "Política de privacidad",
+      "terms": "Aviso legal y términos de uso",
+      "cookies": "Política de cookies",
+      "copyright": "© {year} Oro Nacional. Todos los derechos reservados."
+    }
   }
 }

@@ -1,0 +1,162 @@
+/*
+ * Estilos del rediseño 2026 (sitio público).
+ *
+ * Copiados casi literal de los <style> de .design/rediseno/project/*.dc.html.
+ * Todo vive bajo la clase .on-site para no tocar el panel de administración,
+ * y dentro de @layer components para que las utilidades de Tailwind sigan
+ * ganando donde se mezclen. Las familias tipográficas salen de next/font
+ * (variables definidas en src/app/[locale]/layout.tsx).
+ *
+ * Se importa una sola vez desde src/app/globals.css.
+ */
+
+@layer components {
+  /* ---------- Base (equivale al body del diseño) ---------- */
+  .on-site {
+    --on-font: var(--font-inter), system-ui, sans-serif;
+    --on-font-serif: var(--font-playfair), Georgia, serif;
+    --on-font-script: var(--font-great-vibes), cursive;
+    --on-font-alt: var(--font-montserrat), sans-serif;
+    margin: 0;
+    background: #fff;
+    color: #1B1515;
+    font-family: var(--on-font);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: auto;
+  }
+  /* El diseño se trazó con el box-sizing por defecto del navegador. */
+  .on-site *,
+  .on-site *::before,
+  .on-site *::after {
+    box-sizing: content-box;
+  }
+  .on-site a { color: inherit; text-decoration: none; }
+  .on-site a:focus-visible,
+  .on-site button:focus-visible { outline: 2px solid #C5AB78; outline-offset: 3px; }
+  .on-site button { font-family: inherit; cursor: pointer; }
+
+  /* ---------- Utilidades globales del diseño ---------- */
+  .on-site .wrap { max-width: 1328px; margin: 0 auto; padding-left: 56px; padding-right: 56px; box-sizing: border-box; }
+  .on-site .eyebrow { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: #7E6637; }
+  .on-site .eyebrow::before { content: ''; display: inline-block; width: 28px; height: 1px; background: #C5AB78; vertical-align: middle; margin-right: 12px; }
+  .on-site .h2 { margin: 0; font-weight: 700; font-size: 44px; letter-spacing: -.025em; line-height: 1.08; text-wrap: balance; }
+  .on-site .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 30px; font-weight: 600; font-size: 15px; }
+  .on-site .btn-gold { background: linear-gradient(135deg, #DCCBA0 0%, #BDA46F 55%, #A38A56 100%); color: #1B1515; }
+  .on-site .btn-gold:hover { filter: brightness(1.07); }
+  .on-site .gt { background: linear-gradient(135deg, #D2BD8C, #A38A56); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .on-site .btn-ghost { border: 1px solid #1B1515; color: #1B1515; }
+  .on-site .btn-ghost:hover { background: #1B1515; color: #fff; }
+  .on-site .card { border: 1px solid #E7E2D8; transition: border-color .2s; }
+  .on-site .card:hover { border-color: #7E6637; }
+  .on-site .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .on-site .g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .on-site .g6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+
+  /* ---------- Barra de avisos ---------- */
+  .on-site .ann { background: #F4F1EB; color: #7E6637; border-bottom: 1px solid #E7E2D8; font-size: 13px; font-weight: 600; letter-spacing: .05em; text-align: center; padding: 9px 16px; }
+
+  /* ---------- Encabezado ---------- */
+  .on-site .hdr { padding-top: 16px; padding-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+  .on-site .hdr-logo { display: block; }
+  .on-site .hdr-logo img { height: 72px; width: auto; display: block; max-width: none; }
+  .on-site .hdr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+  .on-site .nav { display: flex; flex-wrap: wrap; gap: 8px 36px; }
+  .on-site .nav a { padding: 8px 0; border-bottom: 2px solid transparent; font-weight: 500; font-size: 15px; }
+  .on-site .nav a:hover { color: #7E6637; }
+  .on-site .nav a[aria-current="page"] { border-bottom-color: #7E6637; }
+  .on-site .cartl { white-space: nowrap; display: flex; align-items: center; gap: 8px; min-height: 44px; color: #2A2622; font-weight: 500; font-size: 14px; }
+  .on-site .cartl:hover { color: #7E6637; }
+
+  /* Selector de país/idioma (Catalogo.dc.html: .hbtn y .lmenu) */
+  .on-site .hbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 6px; border: 0; background: none; color: #1B1515; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+  .on-site .hbtn:hover { color: #7E6637; }
+  .on-site .hbtn-sm { padding: 0; font-size: 14px; color: #2A2622; white-space: nowrap; }
+  .on-site .cartb { position: relative; }
+  .on-site .lsel { position: relative; }
+  .on-site .lmenu { position: absolute; right: 0; top: 46px; z-index: 60; min-width: 140px; background: #fff; border: 1px solid #E3D6B2; box-shadow: 0 14px 30px -14px rgba(60, 48, 30, .4); display: flex; flex-direction: column; }
+  .on-site .lmenu button { border: 0; background: #fff; text-align: left; padding: 12px 16px; font-family: inherit; font-size: 14px; color: #1B1515; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .on-site .lmenu button:hover { background: #FBF5DF; }
+  .on-site .lmenu button[aria-pressed="true"] { color: #7E6637; font-weight: 600; }
+  .on-site .lmenu-eb { padding: 12px 16px 4px; font: 600 11px/1 var(--on-font); letter-spacing: .16em; text-transform: uppercase; color: #A38A56; }
+  .on-site .lmenu-sep { height: 1px; background: #E7E2D8; }
+  .on-site .cbadge { min-width: 20px; height: 20px; border-radius: 10px; background: #DDBF6B; color: #1B1515; font-family: var(--on-font-alt); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box; }
+
+  /* Menú de administración / cuenta (<details class="usr">) */
+  .on-site .usr { position: relative; }
+  .on-site .usr-chip { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 16px; border: 1px solid #1B1515; box-sizing: border-box; font: 600 12px/1 var(--on-font); letter-spacing: .14em; text-transform: uppercase; color: #1B1515; background: #fff; white-space: nowrap; }
+  .on-site .usr-chip::-webkit-details-marker { display: none; }
+  .on-site .usr-chip:hover,
+  .on-site .usr[open] .usr-chip { background: #1B1515; color: #fff; }
+  .on-site .usr-chip:focus-visible { outline: 2px solid #C5AB78; outline-offset: 3px; }
+  .on-site summary.hbtn { list-style: none; }
+  .on-site summary.hbtn::-webkit-details-marker { display: none; }
+  .on-site .usr[open] summary.hbtn { color: #7E6637; }
+  .on-site .usr-menu { position: absolute; right: 0; top: calc(100% + 10px); width: 256px; max-width: calc(100vw - 32px); background: #fff; border: 1px solid #E7E2D8; border-top: 3px solid #C5AB78; box-shadow: 0 18px 36px -18px rgba(60, 48, 30, .35); z-index: 60; box-sizing: border-box; }
+  .on-site .usr-head { padding: 18px 20px 16px; border-bottom: 1px solid #E7E2D8; display: flex; flex-direction: column; gap: 6px; }
+  .on-site .usr-eb { font: 600 11px/1 var(--on-font); letter-spacing: .16em; text-transform: uppercase; color: #7E6637; }
+  .on-site .usr-m { font: 500 14px/1.3 var(--on-font); color: #1B1515; word-break: break-all; }
+  .on-site .usr-it { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; padding: 0 20px; min-height: 50px; font: 500 15px/1.2 var(--on-font); color: #1B1515; text-decoration: none; cursor: pointer; border-bottom: 1px solid #E7E2D8; }
+  .on-site .usr-it:last-child { border-bottom: 0; color: #6F675E; }
+  .on-site button.usr-it { width: 100%; border-top: 0; border-left: 0; border-right: 0; background: #fff; text-align: left; }
+  .on-site .usr-ar { color: #A38A56; }
+  .on-site .usr-it:hover,
+  .on-site .usr-it:focus-visible { background: #F7F5F0; color: #7E6637; outline: none; }
+
+  /* ---------- Encabezado fijo (script _sticky del diseño) ---------- */
+  .on-site.stk { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background: rgba(255, 255, 255, .97); border-bottom: 1px solid #E7DDC0; box-shadow: 0 8px 22px -16px rgba(60, 45, 15, .45); transform: translateY(-110%); transition: transform .25s; pointer-events: none; }
+  .on-site.stk.is-on { transform: translateY(0); pointer-events: auto; }
+  .on-site .stk-in { max-width: 1328px; margin: 0 auto; box-sizing: border-box; padding: 6px 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; }
+  .on-site .stk-logo { display: block; }
+  .on-site .stk-logo img { height: 42px; width: auto; display: block; max-width: none; }
+  .on-site.stk .nav { flex-wrap: nowrap; gap: 4px 30px; overflow-x: auto; scrollbar-width: none; }
+  .on-site.stk .nav::-webkit-scrollbar { display: none; }
+  .on-site.stk .nav a { white-space: nowrap; padding-top: 10px; padding-bottom: 10px; }
+  .on-site .stk-cart { font-size: 14px; font-weight: 500; color: #2A2622; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+  .on-site .stk-cart:hover { color: #7E6637; }
+
+  /* ---------- Pie ---------- */
+  .on-site.ftr { background: #F7F5F0; color: #5E564B; border-top: 3px solid; border-image: linear-gradient(90deg, #A38A56, #DCCBA0, #A38A56) 1; }
+  .on-site .ftr-top { padding-top: 72px; padding-bottom: 44px; display: flex; flex-wrap: wrap; gap: 48px 40px; }
+  .on-site .ftr-brand { flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+  .on-site .ftr-logo { align-self: flex-start; display: block; }
+  .on-site .ftr-logo img { height: 84px; width: auto; display: block; max-width: none; }
+  .on-site .ftr-tag { margin: 0; max-width: 320px; font-size: 15px; }
+  .on-site .ftr-socs { display: flex; gap: 12px; }
+  .on-site .ftr-info { display: flex; flex-direction: column; gap: 10px; font-size: 15px; margin-top: 4px; }
+  .on-site .ftr-info > div { display: flex; gap: 10px; }
+  .on-site .ftr-info svg { flex: 0 0 18px; margin-top: 3px; color: #A38A56; }
+  .on-site .ftr-info a:hover { color: #7E6637; }
+  .on-site .ftr-bot { padding-top: 20px; padding-bottom: 32px; border-top: 1px solid #E7E2D8; font-size: 13px; text-align: center; }
+  .on-site .fcol { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 12px; font-size: 15px; }
+  .on-site .fcol h4 { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #1B1515; }
+  .on-site .fcol a:hover { color: #7E6637; }
+  .on-site .soc { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #D8D1C2; background: #fff; color: #7E6637; display: inline-flex; align-items: center; justify-content: center; }
+  .on-site .soc:hover { background: #F4F1EB; }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width: 1000px) {
+    .on-site .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .on-site .g6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .on-site .h2 { font-size: 36px; }
+  }
+  @media (max-width: 680px) {
+    .on-site .wrap { padding-left: 20px; padding-right: 20px; }
+    .on-site .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .on-site .g6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* Encabezado en móvil: el menú cabe en una línea desde 390 px */
+    .on-site .hdr .nav { gap: 4px 20px; }
+    /* Barra fija en móvil: sin logo y con menos relleno (fit() del diseño) */
+    .on-site .stk-in { padding: 4px 16px; }
+    .on-site .stk-logo { display: none; }
+  }
+  @media (max-width: 460px) {
+    .on-site .hdr .nav { gap: 4px 14px; }
+    .on-site .g3,
+    .on-site .g4 { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .on-site.stk { transition: none; }
+    .on-site .card { transition: none; }
+  }
+}

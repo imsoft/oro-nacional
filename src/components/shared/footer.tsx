@@ -1,255 +1,134 @@
 "use client";
 
-import { Link } from "@/i18n/routing";
 import Image from "next/image";
-import { useTranslations, useLocale } from "next-intl";
-import { Mail, Phone, MapPin } from "lucide-react";
-import { FacebookIcon, InstagramIcon, TikTokIcon } from "@/components/icons/social-brand-icons";
-import { useState, useEffect } from "react";
-import { getStoreSettings, type StoreSettings } from "@/lib/supabase/settings";
-import { getCategories } from "@/lib/supabase/products-multilingual";
+import { useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/routing";
 import { SITE_CONTACT } from "@/lib/site-contact";
+import { SITE_LOGO_HEIGHT, SITE_LOGO_SRC, SITE_LOGO_WIDTH } from "./site-nav";
 
-interface Category {
-  id: string | unknown;
-  name: string;
-  slug: string;
-  description?: string;
-  image_url?: string | unknown;
-  created_at?: unknown;
-  updated_at?: unknown;
-}
+const ICON_PROPS = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.6,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
 
+type FooterLink = { key: string; href: string };
+
+const COLUMNS: { title: string; links: FooterLink[] }[] = [
+  {
+    title: "shop",
+    links: [
+      { key: "available", href: "/catalog" },
+      { key: "upcoming", href: "/catalog?tab=proximos" },
+      { key: "packages", href: "/#paquetes" },
+      { key: "digitalCatalog", href: "/#descargas" },
+    ],
+  },
+  {
+    title: "company",
+    links: [
+      { key: "about", href: "/about" },
+      { key: "contact", href: "/contact" },
+      { key: "blog", href: "/blog" },
+      { key: "catalog", href: "/catalog" },
+    ],
+  },
+  {
+    title: "service",
+    links: [
+      { key: "shipping", href: "/shipping" },
+      { key: "care", href: "/care" },
+      { key: "faq", href: "/faq" },
+    ],
+  },
+  {
+    title: "legal",
+    links: [
+      { key: "privacy", href: "/privacy" },
+      { key: "terms", href: "/terms" },
+      // La página Legal unificada llega en una etapa posterior
+      { key: "cookies", href: "/privacy#cookies" },
+    ],
+  },
+];
+
+/**
+ * Pie del rediseño 2026 (Main.dc.html). Los datos de contacto salen de
+ * src/lib/site-contact.ts.
+ */
 const Footer = () => {
-  const t = useTranslations("footer");
-  const locale = useLocale() as 'es' | 'en';
-  const [settings, setSettings] = useState<StoreSettings | null>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const t = useTranslations("site");
+  const pathname = usePathname();
+  const year = new Date().getFullYear();
 
-  // Load store settings and categories on mount
-  useEffect(() => {
-    const loadData = async () => {
-      const [settingsData, categoriesData] = await Promise.all([
-        getStoreSettings(),
-        getCategories(locale),
-      ]);
-      setSettings(settingsData);
-      setCategories(categoriesData);
-    };
-    loadData();
-  }, [locale]);
-
-  // Mapear slugs de categorías a rutas
-  // Las rutas conocidas tienen páginas dedicadas, otras van al catálogo con filtro
-  const getCategoryRoute = (slug: string): string => {
-    const slugLower = slug.toLowerCase();
-    
-    // Rutas conocidas con páginas dedicadas
-    const knownRoutes: Record<string, string> = {
-      'rings': '/rings',
-      'anillos': '/rings',
-      'necklaces': '/necklaces',
-      'collares': '/necklaces',
-      'earrings': '/earrings',
-      'aretes': '/earrings',
-      'bracelets': '/bracelets',
-      'pulseras': '/bracelets',
-    };
-    
-    // Buscar en ambos idiomas
-    const route = knownRoutes[slugLower];
-    if (route) return route;
-    
-    // Para nuevas categorías, ir al catálogo con el slug como parámetro
-    // Esto permitirá filtrar por categoría en el catálogo
-    return `/catalog?category=${slug}`;
+  const goTop = (e: React.MouseEvent) => {
+    if (pathname !== "/") return;
+    e.preventDefault();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   };
 
-  const navigation = {
-    tienda: categories.map((category) => ({
-      name: category.name,
-      href: getCategoryRoute(category.slug),
-    })).filter((item) => item.name && item.href), // Filtrar categorías vacías
-    empresa: [
-      { name: t("company.about"), href: "/about" },
-      { name: t("company.contact"), href: "/contact" },
-      { name: t("company.blog"), href: "/blog" },
-      { name: t("company.catalog"), href: "/catalog" },
-    ],
-    servicio: [
-      { name: t("service.shipping"), href: "/shipping" },
-      { name: t("service.care"), href: "/care" },
-      { name: t("service.faq"), href: "/faq" },
-    ],
-    legal: [
-      { name: t("legal.privacy"), href: "/privacy" },
-      { name: t("legal.terms"), href: "/terms" },
-      { name: t("legal.cookies"), href: "/privacy#cookies" },
-    ],
-  };
   return (
-    <footer className="bg-muted" aria-labelledby="footer-heading">
-      <h2 id="footer-heading" className="sr-only">
-        Footer
-      </h2>
-      <div className="mx-auto max-w-7xl px-6 pb-8 pt-16 sm:pt-24 lg:px-8 lg:pt-32">
-        <div className="xl:grid xl:grid-cols-3 xl:gap-8">
-          <div className="space-y-8">
+    <footer className="on-site ftr">
+      <div className="wrap ftr-top">
+        <div className="ftr-brand">
+          <Link href="/" aria-label={t("homeAria")} className="ftr-logo" onClick={goTop}>
+            <Image
+              src={SITE_LOGO_SRC}
+              alt={t("logoAlt")}
+              width={SITE_LOGO_WIDTH}
+              height={SITE_LOGO_HEIGHT}
+            />
+          </Link>
+          <p className="ftr-tag">{t("footer.tagline")}</p>
+          <div className="ftr-socs">
+            <a className="soc" href={SITE_CONTACT.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5H16l.5-3h-3V8.6c0-.9.3-1.6 1.6-1.6h1.5V4.3C16.3 4.2 15.4 4 14.4 4 12.2 4 10.5 5.4 10.5 8v2.5H8v3h2.5V21h3z" /></svg>
+            </a>
+            <a className="soc" href={SITE_CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r=".9" fill="currentColor" /></svg>
+            </a>
+            <a className="soc" href={SITE_CONTACT.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.5 3c.3 2.2 1.6 3.6 3.8 3.9v3c-1.4 0-2.7-.4-3.8-1.2v5.6a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.8 2.4V3h2.9z" /></svg>
+            </a>
+          </div>
+          <div className="ftr-info">
             <div>
-              <Image
-                src="/logos/logo-oro-nacional.png"
-                alt="Logo Oro Nacional - Joyería Elegante en Jalisco"
-                width={240}
-                height={80}
-                className="h-16 w-auto md:h-20"
-              />
-              <p className="mt-4 text-sm text-muted-foreground">
-                {t("tagline")}
-              </p>
+              <svg {...ICON_PROPS}><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+              <span>{`${SITE_CONTACT.streetAddress}, ${SITE_CONTACT.city}, ${SITE_CONTACT.state}`}</span>
             </div>
-            <div className="flex space-x-6">
-              <Link
-                href={SITE_CONTACT.facebookUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground transition-colors hover:text-foreground"
-                aria-label={t("social.facebook")}
-              >
-                <span className="sr-only">{t("social.facebook")}</span>
-                <FacebookIcon className="h-6 w-6" />
-              </Link>
-              <Link
-                href={SITE_CONTACT.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground transition-colors hover:text-foreground"
-                aria-label={t("social.instagram")}
-              >
-                <span className="sr-only">{t("social.instagram")}</span>
-                <InstagramIcon className="h-6 w-6" />
-              </Link>
-              <Link
-                href={SITE_CONTACT.tiktokUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground transition-colors hover:text-foreground"
-                aria-label={t("social.tiktok")}
-              >
-                <span className="sr-only">{t("social.tiktok")}</span>
-                <TikTokIcon className="h-6 w-6" />
-              </Link>
+            <div>
+              <svg {...ICON_PROPS}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></svg>
+              <a href={SITE_CONTACT.phoneHref}>{SITE_CONTACT.phoneIntlDisplay}</a>
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <MapPin className="h-4 w-4" />
-                <Link
-                  href={SITE_CONTACT.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-foreground transition-colors"
-                >
-                  {settings?.address || SITE_CONTACT.streetAddress}
-                </Link>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Phone className="h-4 w-4" />
-                <Link
-                  href={settings?.phone ? `tel:${settings.phone.replace(/\s/g, '')}` : SITE_CONTACT.phoneHref}
-                  className="hover:text-foreground"
-                >
-                  {settings?.phone || SITE_CONTACT.phoneDisplay}
-                </Link>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Mail className="h-4 w-4" />
-                <Link
-                  href={`mailto:${settings?.contact_email || SITE_CONTACT.email}`}
-                  className="hover:text-foreground"
-                >
-                  {settings?.contact_email || SITE_CONTACT.email}
-                </Link>
-              </div>
+            <div>
+              <svg {...ICON_PROPS}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+              <a href={SITE_CONTACT.emailHref}>{SITE_CONTACT.email}</a>
             </div>
-          </div>
-          <div className="mt-16 grid grid-cols-2 gap-8 xl:col-span-2 xl:mt-0">
-            <div className="md:grid md:grid-cols-2 md:gap-8">
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  {t("shop.title")}
-                </h3>
-                <ul role="list" className="mt-6 space-y-4">
-                  {navigation.tienda.map((item) => (
-                    <li key={item.name}>
-                      <Link
-                        href={item.href}
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {item.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="mt-10 md:mt-0">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {t("company.title")}
-                </h3>
-                <ul role="list" className="mt-6 space-y-4">
-                  {navigation.empresa.map((item) => (
-                    <li key={item.name}>
-                      <Link
-                        href={item.href}
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {item.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            <div className="md:grid md:grid-cols-2 md:gap-8">
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  {t("service.title")}
-                </h3>
-                <ul role="list" className="mt-6 space-y-4">
-                  {navigation.servicio.map((item) => (
-                    <li key={item.name}>
-                      <Link
-                        href={item.href}
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {item.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="mt-10 md:mt-0">
-                <h3 className="text-sm font-semibold text-foreground">{t("legal.title")}</h3>
-                <ul role="list" className="mt-6 space-y-4">
-                  {navigation.legal.map((item) => (
-                    <li key={item.name}>
-                      <Link
-                        href={item.href}
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {item.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div>
+              <svg {...ICON_PROPS}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              <span>{t("footer.hours")}</span>
             </div>
           </div>
         </div>
-        <div className="mt-16 border-t border-border pt-8 sm:mt-20 lg:mt-24">
-          <p className="text-xs text-muted-foreground text-center">
-            &copy; {new Date().getFullYear()} Oro Nacional. {t("copyright")}
-          </p>
-        </div>
+        {COLUMNS.map((col) => (
+          <div className="fcol" key={col.title}>
+            <h4>{t(`footer.${col.title}`)}</h4>
+            {col.links.map((l) => (
+              <Link key={l.key} href={l.href}>
+                {t(`footer.${l.key}`)}
+              </Link>
+            ))}
+          </div>
+        ))}
       </div>
+      <div className="wrap ftr-bot">{t("footer.copyright", { year })}</div>
     </footer>
   );
 };
