@@ -4,6 +4,10 @@
  * Copia del <style> del diseño, con las reglas que el diseño sobrescribe más
  * abajo ya combinadas (.pill, .medbtn, .g5, .pcard2, .qty). Todo vive bajo
  * .on-cat, que se pone junto a .on-site en la raíz de la página.
+ *
+ * Contraste (WCAG AA): los dorados de los textos chicos se oscurecieron un poco,
+ * con el mismo tono, para llegar a 4.5:1 (#A38A56 → #877247, #B89A47 → #887235,
+ * #8A7240 → #7C663A) y la palabra BROQUEL del encabezado a 3:1 (#C9A94E → #9D8130).
  */
 
 @layer components {
@@ -15,7 +19,7 @@
   .on-cat .cat-hero { background: #F7EBC4; position: relative; margin-top: 8px; }
   .on-cat .cat-hero-in { padding-top: 22px; padding-bottom: 26px; text-align: center; display: flex; flex-direction: column; align-items: center; }
   .on-cat .cat-h1 { margin: 0; display: flex; flex-direction: column; align-items: center; font-weight: 400; }
-  .on-cat .cat-hero .pf { color: #C9A94E; font-size: 40px; }
+  .on-cat .cat-hero .pf { color: #9D8130; font-size: 40px; }
   .on-cat .cat-hero .gv { font-size: 68px; line-height: 1.05; margin-top: -4px; }
   .on-cat .cat-tabsrow { padding-top: 26px; padding-bottom: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
   .on-cat .vtabs { display: flex; flex-wrap: wrap; border: 1px solid #D9BC67; background: #fff; }
@@ -61,7 +65,7 @@
   .on-cat .pkopts { display: flex; flex-wrap: wrap; gap: 8px; }
   .on-cat .pkopt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 46px; padding: 4px 10px; border: 1px solid #D8D1C2; background: #fff; color: #1B1515; font-family: inherit; box-sizing: border-box; }
   .on-cat .pkopt b { font-size: 14px; font-weight: 600; }
-  .on-cat .pkopt i { font-style: normal; font-size: 12px; color: #8A7240; }
+  .on-cat .pkopt i { font-style: normal; font-size: 12px; color: #7C663A; }
   .on-cat .pkopt.on { background: #F7EBC4; border-color: #D9BC67; }
   .on-cat .pkbar-mid { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   .on-cat .pkbar-count { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 14px; }
@@ -130,12 +134,12 @@
   .on-cat .fam-sec { padding-top: 44px; }
   .on-cat .pill { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; border-bottom: 1px solid #E3D6B2; padding: 0 0 10px; margin-bottom: 22px; }
   .on-cat .pill h2 { min-width: 0; overflow-wrap: anywhere; margin: 0; font-family: var(--on-font-serif); font-weight: 400; font-size: 30px; line-height: 1.1; color: #2B2522; letter-spacing: .01em; flex: 1; }
-  .on-cat .pill > span { font-family: var(--on-font-alt); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-weight: 500; color: #A38A56; }
+  .on-cat .pill > span { font-family: var(--on-font-alt); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-weight: 500; color: #877247; }
   .on-cat .medbtn { border: 0; background: none; color: #7E6637; font-family: var(--on-font-alt); font-size: 12px; font-weight: 500; letter-spacing: .05em; padding: 0 4px; margin-right: 14px; cursor: pointer; border-radius: 0; }
   .on-cat .medbtn:hover { color: #1B1515; }
   .on-cat .fam { display: flex; gap: 24px; align-items: flex-start; }
   .on-cat .earc { flex: 0 0 140px; width: 140px; position: sticky; top: 200px; }
-  .on-cat .earc-t { font-family: var(--on-font-alt); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #A38A56; margin-bottom: 8px; }
+  .on-cat .earc-t { font-family: var(--on-font-alt); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #877247; margin-bottom: 8px; }
   .on-cat .ear-box { position: relative; width: 100%; aspect-ratio: 600 / 880; overflow: hidden; background: #111; }
   .on-cat .ear-box > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .on-cat .stud { position: absolute; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
@@ -157,8 +161,8 @@
   .on-cat .pzm:focus-visible { outline: 2px solid #7E6637; }
   .on-cat .pcode { margin-top: 8px; font-family: var(--on-font-alt); font-size: 12.5px; color: #4a4543; line-height: 1.3; }
   .on-cat .pcode b { font-weight: 600; color: #1B1515; letter-spacing: .02em; }
-  .on-cat .pmed { font-family: var(--on-font-alt); font-size: 11.5px; color: #A38A56; margin-top: 2px; }
-  .on-cat .prx { margin-top: 6px; font-family: var(--on-font-alt); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: #B89A47; }
+  .on-cat .pmed { font-family: var(--on-font-alt); font-size: 11.5px; color: #877247; margin-top: 2px; }
+  .on-cat .prx { margin-top: 6px; font-family: var(--on-font-alt); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: #887235; }
   .on-cat .pprice { display: flex; align-items: baseline; gap: 8px; margin-top: auto; padding-top: 10px; font-family: var(--on-font-alt); }
   .on-cat .pprice s { font-size: 12px; color: #9B9387; }
   .on-cat .pprice strong { font-size: 15px; font-weight: 600; color: #1B1515; }
@@ -192,7 +196,7 @@
   .on-cat .dhead h2 { margin: 0; font-family: var(--on-font-serif); font-weight: 400; font-size: 26px; color: #2B2522; }
   .on-cat .dclose { border: 0; background: none; font-size: 26px; line-height: 1; color: #7E6637; cursor: pointer; padding: 4px 8px; }
   .on-cat .dbody { padding: 6px 22px 10px; overflow: auto; flex: 1; min-height: 60px; }
-  .on-cat .dsec { margin: 16px 0 4px; font-family: var(--on-font-alt); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #A38A56; }
+  .on-cat .dsec { margin: 16px 0 4px; font-family: var(--on-font-alt); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #877247; }
   .on-cat .dmuted { margin: 16px 0; font-size: 14px; color: #5E564B; }
   .on-cat .dpk { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F0E8D2; font-size: 14px; }
   .on-cat .dpk small { display: block; color: #7E6637; font-size: 12px; }
@@ -231,7 +235,7 @@
     .on-cat .pk-head h2 { font-size: 40px; }
     .on-cat .steps-head h2 { font-size: 44px; }
     /* En móvil el panel del carrito ocupa toda la pantalla bajo el encabezado */
-    .on-cat .drawer { top: 0; max-height: 100dvh; height: 100dvh; border: 0; }
+    .on-cat .drawer { top: 0; width: 100%; max-height: 100dvh; height: 100dvh; border: 0; }
     /* En móvil la pestaña del carrito va abajo a la derecha y en horizontal, para no tapar las tarjetas */
     .on-cat .ctab { top: auto; bottom: 16px; right: 12px; flex-direction: row; gap: 8px; padding: 10px 14px; border-right: 1px solid #D9BC67; }
     .on-cat .ctab .v { writing-mode: horizontal-tb; transform: none; }
