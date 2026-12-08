@@ -13,6 +13,7 @@ import { CatalogEditor } from "@/components/admin/panel/catalog-editor";
 import { AddModelCard } from "@/components/admin/panel/add-model-card";
 import { stockState } from "@/components/admin/panel/stock";
 import { PdfTab } from "@/components/admin/panel/pdf-tab";
+import { PackageEditor } from "@/components/admin/panel/package-editor";
 
 type Tab = "cat" | "inv" | "pdf";
 type Filter = "todos" | "disponible" | "temporada" | "proximo" | "oculto";
@@ -50,6 +51,9 @@ export default function CatalogoAdmin() {
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  // «Desactivar solo los modelos que se agoten» (migración 064)
+  const [rules, setRules] = useState<{ has064: boolean; autoHideSoldOut: boolean } | null>(null);
+  const [savingRule, setSavingRule] = useState(false);
 
   const load = useCallback(() => {
     adminFetch<AdminCatalogResponse>("/api/admin/catalog")
@@ -58,7 +62,37 @@ export default function CatalogoAdmin() {
         setData(res);
       })
       .catch((e) => setError(errorText(e)));
+    adminFetch<{ has064: boolean; autoHideSoldOut: boolean }>("/api/admin/store-rules")
+      .then(setRules)
+      .catch(() => setRules({ has064: false, autoHideSoldOut: false }));
   }, []);
+
+  const toggleAutoHide = useCallback(
+    async (next: boolean) => {
+      setSavingRule(true);
+      try {
+        const res = await adminFetch<{ has064: boolean; autoHideSoldOut: boolean; hidden: string[] }>(
+          "/api/admin/store-rules",
+          { method: "POST", body: JSON.stringify({ autoHideSoldOut: next }) }
+        );
+        setRules({ has064: res.has064, autoHideSoldOut: res.autoHideSoldOut });
+        if (res.hidden.length > 0) {
+          toast.success(`Se ocultaron ${res.hidden.length} modelos agotados`, { description: res.hidden.join(", ") });
+          load();
+          refreshPanelBadges();
+        } else {
+          toast.success(
+            next ? "Los modelos que se agoten se ocultarán solos" : "Los modelos agotados ya no se ocultan solos"
+          );
+        }
+      } catch (e) {
+        toast.error("No se pudo cambiar la opción", { description: errorText(e) });
+      } finally {
+        setSavingRule(false);
+      }
+    },
+    [load]
+  );
 
   useEffect(() => {
     load();
@@ -350,7 +384,12 @@ export default function CatalogoAdmin() {
         </div>
       )}
 
-      {tab === "pdf" && <PdfTab models={models} families={data.families} />}
+      {tab === "pdf" && (
+        <>
+          <PackageEditor />
+          <PdfTab models={models} families={data.families} />
+        </>
+      )}
 
       {tab === "inv" && (
         <div className="pn-stack">
@@ -371,6 +410,19 @@ export default function CatalogoAdmin() {
               <b>{nOut}</b>
               <span>Agotados</span>
             </div>
+          </div>
+          <div className="card pn-auto">
+            <Switch
+              checked={!!rules?.autoHideSoldOut}
+              disabled={!rules?.has064 || savingRule}
+              label="Desactivar al agotarse"
+              onChange={toggleAutoHide}
+            />
+            <span style={{ fontWeight: 600 }}>Desactivar solo los modelos que se agoten</span>
+            <span className="pn-muted" style={{ fontSize: 12 }}>
+              y activarlos otra vez al recibir existencia
+            </span>
+            {rules && !rules.has064 && <Pill tone="warn">Falta correr la migración 064</Pill>}
           </div>
           <div className="card pn-scroll">
             <div style={{ minWidth: 680 }}>
@@ -395,7 +447,8 @@ export default function CatalogoAdmin() {
           </div>
           <p className="pn-note">
             Captura la existencia en pares y el mínimo para el aviso de resurtido. Con mínimo 0 el modelo no genera
-            avisos. Existencia y mínimo no se muestran en el sitio.
+            avisos. Existencia y mínimo no se muestran en el sitio. Cada pedido pagado descuenta sus pares; con la
+            opción de arriba, el modelo que llega a 0 se oculta del catálogo y vuelve al capturar existencia.
           </p>
         </div>
       )}

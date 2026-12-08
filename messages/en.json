@@ -1814,7 +1814,7 @@
       "over": "You are {n} pairs over: remove some or choose a bigger package.",
       "complete": "Package complete! You now get {d}% off.",
       "missing": "{n, plural, one {# pair} other {# pairs}} left to complete your package.",
-      "from10": "Discounts start at 10 pairs.",
+      "fromMin": "Discounts start at {n} pairs.",
       "current": "You have {d}% off for pairs.",
       "viewCart": "View my cart · {count} pairs"
     },
@@ -2024,12 +2024,8 @@
       "alt": "Model in profile wearing a stud earring",
       "perPair": "per pair",
       "retail": "Retail",
-      "r0": "1–9 pairs",
-      "r1": "10–19 pairs",
-      "r2": "20–29 pairs",
-      "r3": "30–59 pairs",
-      "r4": "60–89 pairs",
-      "r5": "90 or more",
+      "rangeSpan": "{from}–{to} pairs",
+      "rangeUp": "{from} or more",
       "list": "List {n}"
     },
     "downloads": {
@@ -2468,6 +2464,18 @@
     "optional": "(optional)",
     "shipNote": "Insured shipping across Mexico. The cost is calculated with your order and added to the total.",
     "shipTime": "Estimated delivery: {days} business days after payment is confirmed.",
+    "shipMethod": "Shipping method",
+    "shipOpt": {
+      "estandar": {
+        "label": "Standard shipping",
+        "desc": "Insured shipping anywhere in Mexico.",
+        "days": "{days} business days"
+      },
+      "express": {
+        "label": "Express shipping",
+        "desc": "Arrives sooner: we prepare and ship it with priority."
+      }
+    },
     "method": "Payment method",
     "methods": {
       "card": {
@@ -2522,6 +2530,8 @@
     "disc": "Quantity discount ({percent}%)",
     "shipping": "Shipping",
     "shipFree": "Free",
+    "shipStd": "Standard shipping",
+    "shipExp": "Express shipping",
     "financing": "Financing, {months} months",
     "total": "Total",
     "monthly": "{months} payments of {monthly}",
@@ -2547,7 +2557,8 @@
       "generic": "We could not send your order. Try again or message us on WhatsApp.",
       "priceChanged": "Prices were updated. Review the new total and confirm again.",
       "unavailable": "Some models or packages are no longer available ({codes}). We removed them from your cart: review the summary and confirm again.",
-      "plan": "The selected term is not available for this amount."
+      "plan": "The selected term is not available for this amount.",
+      "shipping": "Express shipping is no longer available. Check the total and try again."
     },
     "done": {
       "eyebrow": "Order {number}",
@@ -2587,6 +2598,8 @@
       "sendReceipt": "Send receipt by WhatsApp",
       "keep": "Back to catalog",
       "shipTo": "Ship to",
+      "tracking": "Tracking number",
+      "trackingLink": "Track my shipment on {carrier}",
       "details": "Order details"
     },
     "shipPending": "To be confirmed",

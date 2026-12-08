@@ -1,6 +1,6 @@
 // Resumen del pedido del catálogo de broqueles (panel del carrito del diseño).
 // Sin dependencias: sirve en el navegador y, en la etapa de pago, en el servidor.
-import { applyDiscount, pairDiscountPercent } from "./discounts";
+import { applyDiscount, pairDiscountPercent, DEFAULT_PAIR_DISCOUNT_TIERS, type DiscountTier } from "./discounts";
 
 /** Variante de un paquete listo: '15' es el básico; '15:1', '15:2'... opciones del panel. */
 export interface PackageVariant {
@@ -57,23 +57,35 @@ export interface CartSummary {
  * Descuento que muestran las tarjetas (dCard del diseño): con paquete
  * personalizado, el del tamaño elegido; en pedido libre, la escala por pares.
  */
-export function displayDiscount(pack: number, customPairs: number, packDiscount: (pairs: number) => number): number {
-  return pack ? packDiscount(pack) : pairDiscountPercent(customPairs);
+export function displayDiscount(
+  pack: number,
+  customPairs: number,
+  packDiscount: (pairs: number) => number,
+  tiers: ReadonlyArray<DiscountTier> = DEFAULT_PAIR_DISCOUNT_TIERS
+): number {
+  return pack ? packDiscount(pack) : pairDiscountPercent(customPairs, tiers);
 }
 
 /**
  * Descuento que se cobra (dApl del diseño): el del paquete personalizado solo
  * cuando está completo; si no, la escala por pares.
  */
-export function appliedDiscount(pack: number, customPairs: number, packDiscount: (pairs: number) => number): number {
-  return pack && customPairs === pack ? packDiscount(pack) : pairDiscountPercent(customPairs);
+export function appliedDiscount(
+  pack: number,
+  customPairs: number,
+  packDiscount: (pairs: number) => number,
+  tiers: ReadonlyArray<DiscountTier> = DEFAULT_PAIR_DISCOUNT_TIERS
+): number {
+  return pack && customPairs === pack ? packDiscount(pack) : pairDiscountPercent(customPairs, tiers);
 }
 
 export function summarizeCart(
   input: CartInput,
   models: ReadonlyMap<string, CartModelInfo>,
   variants: ReadonlyMap<string, PackageVariant>,
-  packDiscount: (pairs: number) => number
+  packDiscount: (pairs: number) => number,
+  /** Escala por pares (la del servidor; por omisión, la del diseño) */
+  tiers: ReadonlyArray<DiscountTier> = DEFAULT_PAIR_DISCOUNT_TIERS
 ): CartSummary {
   const packageLines: CartPackageLine[] = [];
   for (const [key, count] of Object.entries(input.pkgs)) {
@@ -95,7 +107,7 @@ export function summarizeCart(
   const packagePairs = packageLines.reduce((a, l) => a + l.pairs * l.count, 0);
   const packageSubtotal = packageLines.reduce((a, l) => a + l.subtotal, 0);
   const customSubtotal = modelLines.reduce((a, l) => a + l.pairs * (l.price ?? 0), 0);
-  const discount = appliedDiscount(input.pack, customPairs, packDiscount);
+  const discount = appliedDiscount(input.pack, customPairs, packDiscount, tiers);
   const customTotal = applyDiscount(customSubtotal, discount);
 
   return {

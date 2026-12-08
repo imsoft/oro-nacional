@@ -1,5 +1,6 @@
 // Tipos que comparten las rutas /api/admin/* y las pantallas del panel.
 import type { BroquelCatalogRow, BroquelFamilyRow, BroquelStatus } from "@/lib/broquel-catalog/types";
+import type { StorePackage } from "@/lib/broquel-catalog/packages";
 
 /** Modelo del catálogo con columnas privadas (inventario, SIA) y su precio por par. */
 export interface AdminCatalogModel extends BroquelCatalogRow {
@@ -58,6 +59,25 @@ export interface AdminBadges {
   ordersToAttend: number;
   newLeads: number;
   lowStock: number;
+}
+
+/** Modelo que se puede poner en un paquete listo (editor de paquetes). */
+export interface PackageEditorModel {
+  code: string;
+  name: string;
+  family: string;
+  status: BroquelStatus;
+  photo: string | null;
+  price: number | null;
+}
+
+/** Respuesta de GET /api/admin/packages (migración 064). */
+export interface PackageEditorResponse {
+  has064: boolean;
+  packages: StorePackage[];
+  models: PackageEditorModel[];
+  /** Proporción para reescalar el precio base del diseño */
+  ratio: number;
 }
 
 export const LEAD_STATUSES: LeadStatus[] = ["nuevo", "contactado", "descartado"];

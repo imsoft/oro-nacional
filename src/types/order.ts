@@ -93,6 +93,12 @@ export interface Order {
   shipping_pending?: boolean | null;
   locale?: 'es' | 'en' | null;
 
+  // Reglas de la tienda (migración 064). Ausentes si no se ha corrido.
+  shipping_method?: 'estandar' | 'express' | null;
+  tracking_number?: string | null;
+  shipping_carrier?: string | null;
+  stock_applied_at?: string | null;
+
   // Timestamps
   created_at: string;
   updated_at: string;

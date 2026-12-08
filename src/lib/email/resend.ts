@@ -387,7 +387,9 @@ export async function sendOrderStatusEmail(
   order: Order,
   status: OrderStatus,
   locale: 'es' | 'en' = 'es',
-  note?: string | null
+  note?: string | null,
+  /** Guía de envío al pasar a Enviado (DHL con link de rastreo) */
+  tracking?: { number: string; carrier: string; url: string | null } | null
 ): Promise<{ success: boolean; error?: string }> {
   const subjects: Record<'es' | 'en', Record<OrderStatus, string>> = {
     es: {
@@ -425,6 +427,7 @@ export async function sendOrderStatusEmail(
         status,
         locale,
         note: note ?? null,
+        tracking: tracking ?? null,
       })
     );
 
@@ -528,6 +531,7 @@ export async function sendBroquelOrderEmails(
         lines,
         shipping: Number(order.shipping_cost ?? 0),
         shippingPending: !!order.shipping_pending,
+        shippingExpress: order.shipping_method === 'express',
         total,
         months,
         monthly: months ? Math.round((total / months) * 100) / 100 : null,
@@ -572,6 +576,7 @@ export async function sendBroquelOrderEmails(
         discountPercent: Number(order.discount_percent ?? 0),
         shipping: Number(order.shipping_cost ?? 0),
         shippingPending: !!order.shipping_pending,
+        shippingExpress: order.shipping_method === 'express',
         total,
         months,
         payUrl,

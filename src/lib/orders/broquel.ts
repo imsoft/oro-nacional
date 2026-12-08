@@ -19,8 +19,10 @@ import {
   type CheckoutMethod,
   type LinkPlan,
   type OrderQuote,
+  type ShippingMethod,
   type ShippingSettings,
 } from '@/lib/broquel-catalog/order';
+import { trackingUrl } from '@/lib/orders/tracking';
 import { getFinancedTotal } from '@/lib/payment-links/installments';
 import { getOrderWithItems } from '@/lib/orders/server';
 import { INSTALLMENT_LINK_TTL_SECONDS } from '@/lib/payment-links/server';
@@ -37,6 +39,7 @@ export type BroquelOrderErrorCode =
   | 'prices_unavailable'
   | 'price_changed'
   | 'plan_unavailable'
+  | 'shipping_unavailable'
   | 'not_payable'
   | 'server_error';
 
@@ -84,22 +87,30 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const textOrNull = (v: unknown): string | null =>
   typeof v === 'string' && v.trim() ? v.trim() : null;
 
-/** Ajustes de envío de store_settings. */
+/** ¿La fila de store_settings ya trae las columnas de la migración 064? */
+export const hasStoreRules = (row: Record<string, unknown> | null | undefined): boolean =>
+  !!row && 'auto_hide_sold_out' in row;
+
+/**
+ * Ajustes de envío de store_settings. El exprés solo se ofrece con un costo
+ * mayor a 0 y con la migración 064 (sin ella no se puede guardar el método
+ * elegido en el pedido).
+ */
 export async function getShippingSettings(client: SupabaseClient): Promise<ShippingSettings> {
-  const { data, error } = await client
-    .from('store_settings')
-    .select('free_shipping_from, standard_shipping_cost, delivery_time')
-    .limit(1)
-    .maybeSingle();
+  // '*' para saber si la 064 ya se corrió sin romper la consulta si no
+  const { data, error } = await client.from('store_settings').select('*').limit(1).maybeSingle();
   if (error) console.error('[Broquel order] Ajustes de envío:', error);
+  const row = (data ?? null) as Record<string, unknown> | null;
   const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
-  const from = num(data?.free_shipping_from);
-  const std = num(data?.standard_shipping_cost);
+  const from = num(row?.free_shipping_from);
+  const std = num(row?.standard_shipping_cost);
+  const exp = num(row?.express_shipping_cost);
   return {
     freeShippingFrom: from != null && Number.isFinite(from) ? from : null,
     // Vacío en el panel = "por confirmar": no se cobra y se avisa (no es 0 ni error)
     standardCost: std != null && Number.isFinite(std) ? Math.max(0, std) : null,
-    deliveryTime: textOrNull(data?.delivery_time),
+    expressCost: hasStoreRules(row) && exp != null && Number.isFinite(exp) && exp > 0 ? exp : null,
+    deliveryTime: textOrNull(row?.delivery_time),
   };
 }
 
@@ -131,14 +142,15 @@ export async function getBankDetails(admin: SupabaseClient): Promise<BankDetails
 export async function quoteBroquelCart(
   admin: SupabaseClient,
   cart: CartInput,
-  locale: 'es' | 'en'
+  locale: 'es' | 'en',
+  shippingMethod: ShippingMethod = 'estandar'
 ) {
   const [catalog, shipping] = await Promise.all([getBroquelCatalog(), getShippingSettings(admin)]);
   if (!catalog.pricesAvailable) {
     throw new BroquelOrderError('prices_unavailable', 'Los precios no están disponibles en este momento.');
   }
   const ctx = buildCartContext(catalog, locale);
-  const quote = quoteOrder(cart, ctx, shipping);
+  const quote = quoteOrder(cart, ctx, shipping, shippingMethod);
   return { ctx, quote, shipping };
 }
 
@@ -162,6 +174,8 @@ export async function createBroquelOrder(
     customer: BroquelCustomerInput;
     method: CheckoutMethod;
     plan: LinkPlan;
+    /** Envío elegido; el exprés solo si la tienda lo ofrece */
+    shippingMethod?: ShippingMethod;
     locale: 'es' | 'en';
     userId: string | null;
     /** Total que vio el cliente; si cambió, se avisa en lugar de cobrar otro monto */
@@ -171,7 +185,13 @@ export async function createBroquelOrder(
   const { cart, customer, method, locale, userId } = params;
   const plan: LinkPlan = method === 'link' ? params.plan : 1;
 
-  const { ctx, quote } = await quoteBroquelCart(admin, cart, locale);
+  const requestedShipping: ShippingMethod = params.shippingMethod === 'express' ? 'express' : 'estandar';
+  const { ctx, quote } = await quoteBroquelCart(admin, cart, locale, requestedShipping);
+
+  // Exprés pedido pero ya no se ofrece (cambió la configuración): se avisa
+  if (requestedShipping === 'express' && quote.shippingMethod !== 'express') {
+    throw new BroquelOrderError('shipping_unavailable', 'El envío exprés ya no está disponible. Revisa el total.');
+  }
 
   if (quote.unavailable.length > 0) {
     throw new BroquelOrderError('unavailable', 'Algunos modelos o paquetes ya no están disponibles.', {
@@ -244,6 +264,9 @@ export async function createBroquelOrder(
         access_token: token,
         shipping_pending: quote.shippingPending,
         locale,
+        // Columna de la 064: solo se escribe con exprés, que solo se ofrece con
+        // la 064 corrida (el valor por omisión de la columna es 'estandar')
+        ...(quote.shippingMethod === 'express' ? { shipping_method: 'express' } : {}),
       })
       .select()
       .single();
@@ -475,6 +498,14 @@ export function toPublicOrder(order: BroquelOrder, bank: BankDetails | null) {
     discountAmount: Number(order.discount_amount ?? 0),
     shipping: Number(order.shipping_cost ?? 0),
     shippingPending: !!order.shipping_pending,
+    shippingMethod: (order.shipping_method === 'express' ? 'express' : 'estandar') as ShippingMethod,
+    tracking: order.tracking_number
+      ? {
+          number: order.tracking_number,
+          carrier: order.shipping_carrier || 'DHL',
+          url: trackingUrl(order.shipping_carrier, order.tracking_number),
+        }
+      : null,
     total,
     months,
     monthly: months ? round2(total / months) : null,

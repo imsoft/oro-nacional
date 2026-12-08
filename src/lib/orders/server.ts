@@ -12,6 +12,7 @@ import {
   sendOrderConfirmationEmail,
   sendOrderNotificationEmail,
 } from '@/lib/email/resend';
+import { applyBroquelOrderStock } from '@/lib/orders/stock';
 
 export type CheckoutCurrency = 'MXN' | 'USD';
 
@@ -397,6 +398,12 @@ export async function finalizePaidOrder(
 
     order.payment_status = 'Pagado';
     if (order.status === 'Pendiente') order.status = 'Procesando';
+  }
+
+  // Catálogo de broqueles: descontar los pares del inventario (una sola vez,
+  // también si ya estaba pagado y la primera vez falló)
+  if (order.order_kind === 'broquel') {
+    await applyBroquelOrderStock(admin, orderId);
   }
 
   // Reclamar el envío de correos de forma atómica para no duplicarlos

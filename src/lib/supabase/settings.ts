@@ -208,7 +208,14 @@ export interface StoreSettings {
   legal_name?: string | null;
   legal_rfc?: string | null;
   legal_address?: string | null;
+  // Migración 064 (reglas de la tienda). Ausentes si no se ha corrido.
+  pair_discount_tiers?: Array<{ minPairs: number; percent: number }> | null;
+  auto_hide_sold_out?: boolean;
+  pending_order_days?: number;
 }
+
+/** Columna de store_settings que indica que la migración 064 ya se corrió. */
+export const STORE_SETTINGS_064_MARKER = "auto_hide_sold_out";
 
 /** Columnas de store_settings que agrega la migración 062. */
 export const STORE_SETTINGS_062_COLUMNS = [
@@ -240,6 +247,8 @@ export interface UpdateStoreSettingsData {
   legal_name?: string | null;
   legal_rfc?: string | null;
   legal_address?: string | null;
+  pair_discount_tiers?: Array<{ minPairs: number; percent: number }> | null;
+  pending_order_days?: number;
 }
 
 /**

@@ -1,20 +1,28 @@
 "use client";
 
 // Configuración (Panel.dc.html): datos de la empresa y legales, datos
-// bancarios para transferencia, envío, descuento por pares y tipo de cambio.
-// Guarda en store_settings con la sesión del admin (RLS is_store_admin) y
-// después regenera las páginas legales por /api/admin/revalidate.
+// bancarios para transferencia, envío, descuento por pares, cancelación de
+// pedidos sin pagar y tipo de cambio. Guarda en store_settings con la sesión
+// del admin (RLS is_store_admin) y después regenera las páginas legales, el
+// catálogo y el inicio por /api/admin/revalidate. El cobro lee la escala de
+// la base en el servidor.
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   STORE_SETTINGS_062_COLUMNS,
+  STORE_SETTINGS_064_MARKER,
   getStoreSettings,
   updateStoreSettings,
   type StoreSettings,
   type UpdateStoreSettingsData,
 } from "@/lib/supabase/settings";
 import { adminFetch } from "@/lib/admin/client";
-import { PAIR_DISCOUNT_TIERS } from "@/lib/broquel-catalog/discounts";
+import {
+  DEFAULT_PAIR_DISCOUNT_TIERS,
+  TIER_LIMITS,
+  resolveDiscountTiers,
+  validateDiscountTiers,
+} from "@/lib/broquel-catalog/discounts";
 import { SITE_LEGAL } from "@/lib/site-contact";
 import { PanelError, PanelLoading, Pill } from "@/components/admin/panel/ui";
 
@@ -37,7 +45,19 @@ type Form = {
   legal_name: string;
   legal_rfc: string;
   legal_address: string;
+  /** Escala por pares, de menor a mayor (texto de los campos) */
+  tiers: { minPairs: string; percent: string }[];
+  pending_order_days: string;
 };
+
+/** Opciones del panel para cancelar pedidos sin pagar (0 = nunca). */
+const PENDING_DAYS: [string, string][] = [
+  ["3", "3 días"],
+  ["7", "7 días"],
+  ["15", "15 días"],
+  ["30", "30 días"],
+  ["0", "Nunca"],
+];
 
 const str = (v: unknown) => (v == null ? "" : String(v));
 
@@ -60,7 +80,15 @@ const toForm = (s: StoreSettings): Form => ({
   legal_name: str(s.legal_name),
   legal_rfc: str(s.legal_rfc),
   legal_address: str(s.legal_address),
+  tiers: resolveDiscountTiers(s.pair_discount_tiers).map((t) => ({ minPairs: String(t.minPairs), percent: String(t.percent) })),
+  pending_order_days: str(s.pending_order_days ?? 0),
 });
+
+/** Número de un campo de texto ("15", "15.5", "15,5", "15 %"); NaN si no es número. */
+const toNum = (raw: string) => {
+  const t = raw.trim().replace(/[%\s]/g, "").replace(",", ".");
+  return t ? Number(t) : NaN;
+};
 
 /** Monto opcional: vacío = por definir (null). */
 const optionalAmount = (raw: string): number | null | "error" => {
@@ -73,6 +101,7 @@ const optionalAmount = (raw: string): number | null | "error" => {
 export default function AdminSettings() {
   const [form, setForm] = useState<Form | null>(null);
   const [has062, setHas062] = useState(false);
+  const [has064, setHas064] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -85,6 +114,7 @@ export default function AdminSettings() {
       setError(null);
       // Si la migración 062 no se ha corrido, la fila no trae esas columnas
       setHas062(STORE_SETTINGS_062_COLUMNS.every((c) => c in s));
+      setHas064(STORE_SETTINGS_064_MARKER in s);
       setForm(toForm(s));
     });
   }, []);
@@ -103,6 +133,22 @@ export default function AdminSettings() {
   const rfc = form.legal_rfc.trim().toUpperCase();
   const pending = (v: string) => (v.trim() ? null : <Pill tone="warn">Pendiente</Pill>);
 
+  const setTier = (i: number, k: "minPairs" | "percent") => (e: { target: { value: string } }) =>
+    setForm((p) => (p ? { ...p, tiers: p.tiers.map((t, j) => (j === i ? { ...t, [k]: e.target.value } : t)) } : p));
+  const removeTier = (i: number) => setForm((p) => (p ? { ...p, tiers: p.tiers.filter((_, j) => j !== i) } : p));
+  const addTier = () =>
+    setForm((p) => {
+      if (!p) return p;
+      const last = p.tiers[p.tiers.length - 1];
+      const next = last ? Math.min(TIER_LIMITS.maxPairs, (Number(last.minPairs) || 0) + 30) : 10;
+      return { ...p, tiers: [...p.tiers, { minPairs: String(next), percent: last ? last.percent : "0" }] };
+    });
+  // Rango que cubre cada escalón según el siguiente (solo para mostrar)
+  const tierEnd = (i: number) => {
+    const next = Number(form.tiers[i + 1]?.minPairs);
+    return Number.isInteger(next) && next > 1 ? `a ${next - 1} pares` : "pares o más";
+  };
+
   const save = async () => {
     const rate = Number(form.exchange_rate.replace(",", "."));
     if (!Number.isFinite(rate) || rate <= 0) {
@@ -119,6 +165,19 @@ export default function AdminSettings() {
     if (!form.store_name.trim() || !form.contact_email.trim() || !form.phone.trim()) {
       toast.error("Nombre comercial, correo y teléfono son obligatorios");
       return;
+    }
+    let tiers: { minPairs: number; percent: number }[] | null = null;
+    let pendingDays = 0;
+    if (has064) {
+      const parsed = validateDiscountTiers(
+        form.tiers.map((t) => ({ minPairs: toNum(t.minPairs), percent: toNum(t.percent) }))
+      );
+      if (!parsed.ok) {
+        toast.error("Revisa el descuento por pares", { description: parsed.error });
+        return;
+      }
+      tiers = parsed.tiers;
+      pendingDays = Number(form.pending_order_days) || 0;
     }
     if (has062) {
       if (clabe && clabe.length !== 18) {
@@ -156,6 +215,9 @@ export default function AdminSettings() {
         legal_address: opt(form.legal_address),
       });
     }
+    if (has064 && tiers) {
+      Object.assign(data, { pair_discount_tiers: tiers, pending_order_days: pendingDays });
+    }
 
     setSaving(true);
     const result = await updateStoreSettings(data);
@@ -164,8 +226,12 @@ export default function AdminSettings() {
       toast.error("No se guardó la configuración", { description: result.error });
       return;
     }
-    // Las páginas legales muestran razón social, RFC y domicilio
+    // Las páginas legales muestran razón social, RFC y domicilio; el catálogo
+    // y el inicio, la escala de descuento
     adminFetch("/api/admin/revalidate", { method: "POST", body: JSON.stringify({ target: "legal" }) }).catch(() => {});
+    if (has064) {
+      adminFetch("/api/admin/revalidate", { method: "POST", body: JSON.stringify({ target: "catalog" }) }).catch(() => {});
+    }
     const prices = result.pricesUpdated;
     toast.success("Configuración guardada", {
       description:
@@ -178,6 +244,16 @@ export default function AdminSettings() {
 
   return (
     <div className="c-config pn-stack">
+      {!has064 && (
+        <div className="pn-alert" role="status">
+          <strong>Falta correr la migración 064.</strong>
+          <span>
+            La escala de descuento por pares, el envío exprés, la guía de envío, la cancelación de pedidos sin pagar y
+            «Desactivar solo los modelos que se agoten» se activan cuando se corra en el SQL Editor de Supabase.
+            Mientras tanto se usa la escala del diseño.
+          </span>
+        </div>
+      )}
       {!has062 && (
         <div className="pn-alert" role="status">
           <strong>Falta correr la migración 062.</strong>
@@ -282,20 +358,76 @@ export default function AdminSettings() {
           <div className="card">
             <h2>Descuento por pares</h2>
             <p className="sub">Según los pares del pedido, mezclando modelos. Los paquetes traen el suyo.</p>
-            {[...PAIR_DISCOUNT_TIERS].reverse().map((t, i, arr) => {
-              const next = arr[i + 1];
-              return (
-                <div key={t.minPairs} className="pn-li">
-                  <span style={{ fontSize: 13 }}>
-                    {next ? `${t.minPairs} a ${next.minPairs - 1} pares` : `${t.minPairs} pares o más`}
-                  </span>
-                  <strong>{t.percent} %</strong>
-                </div>
-              );
-            })}
-            <p className="pn-note" style={{ marginTop: 6 }}>
-              La escala está fija en el código del catálogo; para cambiarla hay que pedirlo a imSoft.
-            </p>
+            {has064 ? (
+              <>
+                {form.tiers.map((t, i) => (
+                  <div key={i} className="pn-tier">
+                    <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                      De
+                      <input
+                        id={`ti-min-${i}`}
+                        className="in"
+                        type="text"
+                        inputMode="numeric"
+                        value={t.minPairs}
+                        onChange={setTier(i, "minPairs")}
+                        aria-label={`Pares desde los que aplica el escalón ${i + 1}`}
+                        style={{ width: 56 }}
+                      />
+                      {tierEnd(i)}
+                    </span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <input
+                        id={`ti-${i}`}
+                        className="in"
+                        type="text"
+                        inputMode="decimal"
+                        value={t.percent}
+                        onChange={setTier(i, "percent")}
+                        aria-label={`Descuento en por ciento del escalón ${i + 1}`}
+                        style={{ width: 62 }}
+                      />
+                      <span>%</span>
+                      <button
+                        type="button"
+                        className="btn btn-line btn-sm"
+                        onClick={() => removeTier(i)}
+                        disabled={form.tiers.length <= 1}
+                        aria-label={`Quitar el escalón ${i + 1}`}
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  </div>
+                ))}
+                {form.tiers.length < TIER_LIMITS.maxTiers && (
+                  <button type="button" className="btn btn-line btn-sm" onClick={addTier} style={{ marginTop: 6 }}>
+                    Agregar escalón
+                  </button>
+                )}
+                <p className="pn-note" style={{ marginTop: 6 }}>
+                  Pares de 1 a {TIER_LIMITS.maxPairs} sin repetir y descuento de 0 a {TIER_LIMITS.maxPercent} %. Se
+                  aplica al guardar: el catálogo, el inicio y el cobro usan esta escala.
+                </p>
+              </>
+            ) : (
+              <>
+                {DEFAULT_PAIR_DISCOUNT_TIERS.map((t, i, arr) => {
+                  const next = arr[i + 1];
+                  return (
+                    <div key={t.minPairs} className="pn-li">
+                      <span style={{ fontSize: 13 }}>
+                        {next ? `${t.minPairs} a ${next.minPairs - 1} pares` : `${t.minPairs} pares o más`}
+                      </span>
+                      <strong>{t.percent} %</strong>
+                    </div>
+                  );
+                })}
+                <p className="pn-note" style={{ marginTop: 6 }}>
+                  <Pill tone="warn">Falta correr la migración 064</Pill> para editar la escala.
+                </p>
+              </>
+            )}
           </div>
           <div className="card">
             <h2>Idioma y moneda</h2>
@@ -455,6 +587,28 @@ export default function AdminSettings() {
           </div>
           <p className="pn-note" style={{ marginTop: 10 }}>
             Meses con intereses y links de pago se generan en «Link de pago».
+          </p>
+          <div className="fld" style={{ marginTop: 10 }}>
+            <label className="lbl" htmlFor="cf-dias">
+              Cancelar pedidos con tarjeta sin pagar después de
+            </label>
+            <select
+              id="cf-dias"
+              className="in"
+              value={form.pending_order_days}
+              onChange={set("pending_order_days")}
+              disabled={!has064}
+            >
+              {PENDING_DAYS.map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="pn-note" style={{ marginTop: 6 }}>
+            Se cancelan al abrir Pedidos; no se borran, quedan como registro. Transferencias y links de pago no se
+            tocan.
           </p>
         </div>
       </div>

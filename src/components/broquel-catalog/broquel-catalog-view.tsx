@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useBroquelCartStore, CUSTOM_PACK_SIZES, type CustomPackSize } from "@/stores/broquel-cart-store";
-import { applyDiscount } from "@/lib/broquel-catalog/discounts";
+import { applyDiscount, DEFAULT_PAIR_DISCOUNT_TIERS, firstDiscountPairs } from "@/lib/broquel-catalog/discounts";
 import {
   displayDiscount,
   formatMxn,
@@ -178,9 +178,13 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   const modelName = useCallback((m: BroquelModel) => (en ? m.nameEn || m.name : m.name), [en]);
   const famName = (f: BroquelFamily) => (en ? f.nameEn || f.name : f.name);
   const packDiscount = useMemo(() => {
-    const byPairs = new Map(catalog.packages.map((p) => [p.pairs, p.discount]));
+    // Descuento de cada tamaño, también de los paquetes quitados de la tienda (paquete personalizado)
+    const byPairs = new Map<number, number>(
+      Object.entries(catalog.packDiscounts ?? {}).map(([pairs, d]) => [Number(pairs), d])
+    );
+    for (const p of catalog.packages) byPairs.set(p.pairs, p.discount);
     return (pairs: number) => byPairs.get(pairs) ?? 0;
-  }, [catalog.packages]);
+  }, [catalog.packages, catalog.packDiscounts]);
 
   const isDisp = vista === "disp";
   const families = useMemo(() => {
@@ -213,9 +217,11 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
     prune(new Set(availableModels.keys()), new Set(variants.keys()));
   }, [hydrated, prune, availableModels, variants]);
 
+  // Escala por pares del servidor (editable en el panel)
+  const tiers = catalog.discountTiers ?? DEFAULT_PAIR_DISCOUNT_TIERS;
   const summary = useMemo(
-    () => summarizeCart({ qty, pack, pkgs }, availableModels, variants, packDiscount),
-    [qty, pack, pkgs, availableModels, variants, packDiscount]
+    () => summarizeCart({ qty, pack, pkgs }, availableModels, variants, packDiscount, tiers),
+    [qty, pack, pkgs, availableModels, variants, packDiscount, tiers]
   );
   const total = summary.customPairs;
   const cartPairs = summary.packagePairs + total;
@@ -223,7 +229,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   const plusOk = total < cap;
 
   // Descuento que muestran las tarjetas y el filtro de precio
-  const dCard = displayDiscount(pack, total, packDiscount);
+  const dCard = displayDiscount(pack, total, packDiscount, tiers);
   const finP = useCallback((p: number) => applyDiscount(p, dCard), [dCard]);
 
   // ---------- Filtros ----------
@@ -284,6 +290,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   // ---------- Barra «Tu paquete» ----------
   const dApl = pack && total === pack ? packDiscount(pack) : summary.discount;
   const falta = pack ? Math.max(pack - total, 0) : 0;
+  const firstPairs = firstDiscountPairs(tiers);
   const barWidth = pack ? Math.min(100, (total / pack) * 100) : Math.min(100, (total / 90) * 100);
   const barMsg = pack
     ? total > pack
@@ -291,8 +298,8 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
       : falta === 0
         ? t("bar.complete", { d: dApl })
         : t("bar.missing", { n: falta })
-    : total < 10
-      ? t("bar.from10")
+    : firstPairs != null && total < firstPairs
+      ? t("bar.fromMin", { n: firstPairs })
       : t("bar.current", { d: dApl });
 
   // ---------- WhatsApp ----------
@@ -331,7 +338,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
           <span className="pkpr">{t("packages.from", { price: formatMxn(p.price) })}</span>
           <span className="pkpp">{t("packages.perPair", { price: formatMxn(p.price / p.pairs) })}</span>
           <span className="pkmeta">{t("packages.meta", { models: p.models, pairs: p.pairs })}</span>
-          <span className="pkbox">{t("cart.withBox")}</span>
+          {p.withBox !== false && <span className="pkbox">{t("cart.withBox")}</span>}
           <button type="button" className="pkbtn" onClick={() => addPackage(key)}>
             {t("packages.add")}
           </button>

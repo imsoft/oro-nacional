@@ -2,7 +2,10 @@
 
 // Pedidos (Panel.dc.html): filtros por situación, forma de pago y estado.
 // El cambio de estado va por /api/admin/orders/status, que además manda el
-// correo al cliente. Los estados o formas de pago desconocidos se muestran tal cual.
+// correo al cliente (al pasar a Enviado, con la guía de DHL si se captura).
+// Al abrir se cancelan los pedidos con tarjeta sin pagar más viejos que los
+// días configurados (/api/admin/orders/cleanup; nunca se borran).
+// Los estados o formas de pago desconocidos se muestran tal cual.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -26,6 +29,7 @@ import {
 import { getAllOrders, getOrderById, deleteOrderPermanently } from "@/lib/supabase/orders";
 import { adminFetch, errorText } from "@/lib/admin/client";
 import { getWhatsAppHref } from "@/lib/whatsapp";
+import { DEFAULT_CARRIER, trackingUrl } from "@/lib/orders/tracking";
 import type { Order, OrderListItem } from "@/types/order";
 import { PanelLoading, Pill, money, refreshPanelBadges, shortDate } from "@/components/admin/panel/ui";
 import {
@@ -48,6 +52,26 @@ const FILTERS: [Filter, string, (o: OrderListItem) => boolean][] = [
 
 const COLS = "96px 84px minmax(160px,1fr) 110px 150px 110px 150px 120px";
 
+/** Opciones de «Cancelar pendientes tras» (0 = nunca). */
+const PENDING_DAYS: [number, string][] = [
+  [3, "3 días"],
+  [7, "7 días"],
+  [15, "15 días"],
+  [30, "30 días"],
+  [0, "Nunca"],
+];
+
+/** Pedido con tarjeta de la tienda, sin pagar y más viejo que `days` días (misma regla que el servidor). */
+const isStale = (o: OrderListItem, days: number, now: number) =>
+  days > 0 &&
+  o.status === "Pendiente" &&
+  o.payment_method === "Tarjeta" &&
+  (o.source ?? "web") === "web" &&
+  (o.payment_status === "Pendiente" || o.payment_status === "Fallido") &&
+  new Date(o.created_at).getTime() < now - days * 24 * 60 * 60 * 1000;
+
+type CleanupResult = { days: number; has064: boolean; cancelled: string[]; skipped: string[] };
+
 export default function OrdersAdmin() {
   const t = useTranslations("admin.orders");
   const [orders, setOrders] = useState<OrderListItem[] | null>(null);
@@ -58,14 +82,70 @@ export default function OrdersAdmin() {
   const [orderToDelete, setOrderToDelete] = useState<OrderListItem | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  // Reglas de la migración 064
+  const [rules, setRules] = useState<{ has064: boolean; pendingOrderDays: number } | null>(null);
+  const [cleaning, setCleaning] = useState(false);
+  const [now, setNow] = useState(0);
+  // Pasar a Enviado: guía de envío (opcional)
+  const [shipping, setShipping] = useState<{ order: OrderListItem; tracking: string; carrier: string } | null>(null);
 
   const load = useCallback(() => {
-    getAllOrders().then(setOrders);
+    getAllOrders().then((list) => {
+      setOrders(list);
+      setNow(Date.now());
+    });
   }, []);
 
+  /** Cancela los pedidos vencidos en el servidor y recarga la lista. */
+  const cleanup = useCallback(
+    async (manual: boolean) => {
+      setCleaning(true);
+      try {
+        const res = await adminFetch<CleanupResult>("/api/admin/orders/cleanup", { method: "POST" });
+        if (res.cancelled.length > 0) {
+          toast.success(`${res.cancelled.length} pedidos sin pagar cancelados`, { description: res.cancelled.join(", ") });
+          refreshPanelBadges();
+        } else if (manual) {
+          toast.message(res.skipped.length > 0 ? "No se pudieron cancelar algunos pedidos" : "No hay pedidos vencidos", {
+            description: res.skipped.length > 0 ? `Revísalos en Stripe: ${res.skipped.join(", ")}` : undefined,
+          });
+        }
+      } catch (e) {
+        if (manual) toast.error("No se pudieron cancelar los pedidos vencidos", { description: errorText(e) });
+      } finally {
+        setCleaning(false);
+        load();
+      }
+    },
+    [load]
+  );
+
   useEffect(() => {
-    load();
-  }, [load]);
+    adminFetch<{ has064: boolean; pendingOrderDays: number }>("/api/admin/store-rules")
+      .then((r) => {
+        setRules(r);
+        // Limpieza perezosa: solo si hay días configurados
+        if (r.has064 && r.pendingOrderDays > 0) cleanup(false);
+        else load();
+      })
+      .catch(() => {
+        setRules({ has064: false, pendingOrderDays: 0 });
+        load();
+      });
+  }, [cleanup, load]);
+
+  const setDays = async (days: number) => {
+    try {
+      const r = await adminFetch<{ has064: boolean; pendingOrderDays: number }>("/api/admin/store-rules", {
+        method: "POST",
+        body: JSON.stringify({ pendingOrderDays: days }),
+      });
+      setRules(r);
+      toast.success(days ? `Los pedidos sin pagar se cancelarán a los ${days} días` : "Los pedidos sin pagar ya no se cancelan solos");
+    } catch (e) {
+      toast.error("No se pudo guardar", { description: errorText(e) });
+    }
+  };
 
   const statusLabel = (status: string) => {
     const map: Record<string, string> = {
@@ -92,13 +172,27 @@ export default function OrdersAdmin() {
   }, [orders, filter, query]);
 
   // Actualiza el pedido y manda al cliente el correo del nuevo estado
-  const changeStatus = async (order: OrderListItem, status: string) => {
+  const changeStatus = async (
+    order: OrderListItem,
+    status: string,
+    tracking?: { trackingNumber: string; carrier: string }
+  ) => {
     setChanging(order.id);
     try {
-      const result = await adminFetch<{ emailSent?: boolean; emailError?: string; customerEmail?: string }>(
-        "/api/admin/orders/status",
-        { method: "POST", body: JSON.stringify({ orderId: order.id, status }) }
-      );
+      const result = await adminFetch<{
+        emailSent?: boolean;
+        emailError?: string;
+        customerEmail?: string;
+        trackingSaved?: boolean;
+      }>("/api/admin/orders/status", {
+        method: "POST",
+        body: JSON.stringify({ orderId: order.id, status, ...(tracking ?? {}) }),
+      });
+      if (tracking?.trackingNumber && !result.trackingSaved) {
+        toast.warning("La guía no se guardó en el pedido", {
+          description: "Falta correr la migración 064. Sí se incluyó en el correo al cliente.",
+        });
+      }
       if (result.emailSent) {
         toast.success(t("statusUpdated"), { description: t("statusEmailSent", { email: result.customerEmail ?? "" }) });
       } else if (result.emailError) {
@@ -144,6 +238,9 @@ export default function OrdersAdmin() {
   if (!orders) return <PanelLoading text="Cargando pedidos…" />;
 
   const sel = detail?.order;
+  const days = rules?.pendingOrderDays ?? 0;
+  const stale = orders.filter((o) => isStale(o, days, now));
+  const selTracking = sel?.tracking_number ? trackingUrl(sel.shipping_carrier, sel.tracking_number) : null;
 
   return (
     <div className="c-pedidos pn-stack">
@@ -154,6 +251,31 @@ export default function OrdersAdmin() {
               {label} · {orders.filter(test).length}
             </button>
           ))}
+        </div>
+        <div className="pn-chips" style={{ alignItems: "center", gap: 8 }}>
+          <label htmlFor="in-dias" className="pn-muted" style={{ fontSize: 12.5 }}>
+            Cancelar pendientes tras
+          </label>
+          <select
+            id="in-dias"
+            className="in"
+            value={String(days)}
+            disabled={!rules?.has064}
+            title={rules && !rules.has064 ? "Falta correr la migración 064" : undefined}
+            onChange={(e) => setDays(Number(e.target.value))}
+            style={{ width: "auto", minHeight: 32 }}
+          >
+            {PENDING_DAYS.map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
+          </select>
+          {stale.length > 0 && (
+            <button type="button" className="btn btn-red btn-sm" disabled={cleaning} onClick={() => cleanup(true)}>
+              Cancelar vencidos ({stale.length})
+            </button>
+          )}
         </div>
         <input
           className="in"
@@ -212,7 +334,11 @@ export default function OrdersAdmin() {
                     value={o.status}
                     disabled={changing === o.id}
                     aria-label={`Estado del pedido ${o.order_number}`}
-                    onChange={(e) => changeStatus(o, e.target.value)}
+                    onChange={(e) =>
+                      e.target.value === "Enviado"
+                        ? setShipping({ order: o, tracking: "", carrier: DEFAULT_CARRIER })
+                        : changeStatus(o, e.target.value)
+                    }
                     style={{ minHeight: 30, fontSize: 12.5 }}
                   >
                     {!known && (
@@ -250,9 +376,69 @@ export default function OrdersAdmin() {
       </div>
       <p className="pn-note">
         Un pedido pendiente de pago es uno que se empezó y no se pagó (o una transferencia por confirmar). Al cambiar
-        el estado se avisa al cliente por correo. Los pagados con tarjeta se marcan solos cuando Stripe confirma el
-        cobro.
+        el estado se avisa al cliente por correo; al marcarlo enviado puedes capturar la guía de DHL. Los pagados con
+        tarjeta se marcan solos cuando Stripe confirma el cobro. Los pedidos con tarjeta sin pagar se cancelan (no se
+        borran) después de los días elegidos; los pagados y enviados quedan como registro.
       </p>
+
+      <Dialog open={!!shipping} onOpenChange={(open) => !open && setShipping(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Marcar como enviado</DialogTitle>
+            <DialogDescription>
+              {shipping?.order.order_number} · {shipping?.order.customer_name}. El cliente recibe el aviso por correo con
+              la guía y el link de rastreo.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="on-panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!shipping) return;
+              const { order, tracking, carrier } = shipping;
+              setShipping(null);
+              changeStatus(order, "Enviado", { trackingNumber: tracking.trim(), carrier: carrier.trim() || DEFAULT_CARRIER });
+            }}
+            style={{ display: "flex", flexDirection: "column", gap: 10 }}
+          >
+            <div className="fld">
+              <label className="lbl" htmlFor="ship-guia">
+                Número de guía <span className="pn-muted">(opcional)</span>
+              </label>
+              <input
+                id="ship-guia"
+                className="in"
+                value={shipping?.tracking ?? ""}
+                onChange={(e) => setShipping((s) => (s ? { ...s, tracking: e.target.value } : s))}
+                autoComplete="off"
+                maxLength={40}
+                autoFocus
+              />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="ship-carrier">
+                Paquetería
+              </label>
+              <input
+                id="ship-carrier"
+                className="in"
+                value={shipping?.carrier ?? ""}
+                onChange={(e) => setShipping((s) => (s ? { ...s, carrier: e.target.value } : s))}
+                maxLength={40}
+              />
+            </div>
+            <p className="pn-note">DHL se conectará en vivo más adelante; por ahora la guía se escribe a mano.</p>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" className="btn btn-line btn-sm" onClick={() => setShipping(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-pri btn-sm">
+                Marcar enviado
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
@@ -322,6 +508,28 @@ export default function OrdersAdmin() {
                     </p>
                   </div>
                 )}
+                {sel.order_kind === "broquel" && (
+                  <div>
+                    <p className="mb-1 text-xs text-muted-foreground">Envío</p>
+                    <p>{sel.shipping_method === "express" ? "Exprés" : "Estándar"}</p>
+                  </div>
+                )}
+                {sel.tracking_number && (
+                  <div>
+                    <p className="mb-1 text-xs text-muted-foreground">Guía</p>
+                    <p>
+                      {sel.shipping_carrier || DEFAULT_CARRIER} · {sel.tracking_number}
+                      {selTracking && (
+                        <>
+                          {" "}
+                          <a href={selTracking} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#7E6637] underline">
+                            Rastrear
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                )}
                 {sel.stripe_payment_intent_id && (
                   <div>
                     <p className="mb-1 text-xs text-muted-foreground">Stripe</p>
@@ -360,7 +568,9 @@ export default function OrdersAdmin() {
                 </div>
                 {sel.shipping_cost > 0 && (
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Envío</span>
+                    <span className="text-muted-foreground">
+                      {sel.shipping_method === "express" ? "Envío exprés" : "Envío"}
+                    </span>
                     <span>{money(sel.shipping_cost)}</span>
                   </div>
                 )}

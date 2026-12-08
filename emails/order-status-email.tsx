@@ -1,4 +1,4 @@
-import { Button, Heading, Hr, Section, Text } from 'react-email';
+import { Button, Heading, Hr, Link, Section, Text } from 'react-email';
 import * as React from 'react';
 import { EmailLayout, emailColors, emailButton, EMAIL_SITE_URL } from './components/email-layout';
 import type { OrderStatus } from '../src/types/order';
@@ -10,6 +10,8 @@ interface OrderStatusEmailProps {
   locale: 'es' | 'en';
   // Nota opcional del admin para el cliente (p. ej. guía de rastreo)
   note?: string | null;
+  // Guía de envío capturada en el panel al marcar Enviado
+  tracking?: { number: string; carrier: string; url: string | null } | null;
 }
 
 type StatusCopy = { preview: string; title: string; message: string };
@@ -18,6 +20,8 @@ const copy: Record<'es' | 'en', Record<OrderStatus, StatusCopy> & {
   greeting: string;
   orderNumber: string;
   noteLabel: string;
+  trackingLabel: string;
+  trackingLink: string;
   button: string;
   footer: string;
 }> = {
@@ -25,6 +29,8 @@ const copy: Record<'es' | 'en', Record<OrderStatus, StatusCopy> & {
     greeting: 'Hola',
     orderNumber: 'Número de pedido',
     noteLabel: 'Nota de Oro Nacional',
+    trackingLabel: 'Guía de envío',
+    trackingLink: 'Rastrear mi envío',
     button: 'Ver mi pedido',
     footer: 'Este es un correo automático. Si tienes dudas, responde por WhatsApp o escríbenos a hola@oronacional.com.',
     Pendiente: {
@@ -57,6 +63,8 @@ const copy: Record<'es' | 'en', Record<OrderStatus, StatusCopy> & {
     greeting: 'Hello',
     orderNumber: 'Order number',
     noteLabel: 'Note from Oro Nacional',
+    trackingLabel: 'Tracking number',
+    trackingLink: 'Track my shipment',
     button: 'View my order',
     footer: 'This is an automated email. If you have questions, reach us on WhatsApp or at hola@oronacional.com.',
     Pendiente: {
@@ -93,6 +101,7 @@ export const OrderStatusEmail = ({
   status,
   locale = 'es',
   note,
+  tracking,
 }: OrderStatusEmailProps) => {
   const t = copy[locale];
   const s = t[status];
@@ -112,6 +121,23 @@ export const OrderStatusEmail = ({
         <Text style={label}>{t.orderNumber}</Text>
         <Text style={orderNumberText}>{orderNumber}</Text>
       </Section>
+
+      {tracking && (
+        <Section style={section}>
+          <Hr style={hr} />
+          <Text style={label}>{t.trackingLabel}</Text>
+          <Text style={trackingText}>
+            {tracking.carrier} · {tracking.number}
+          </Text>
+          {tracking.url && (
+            <Text style={text}>
+              <Link href={tracking.url} style={trackingLinkStyle}>
+                {t.trackingLink}
+              </Link>
+            </Text>
+          )}
+        </Section>
+      )}
 
       {note && (
         <Section style={section}>
@@ -144,4 +170,6 @@ const text = { color: emailColors.text, fontSize: '16px', lineHeight: '1.5', mar
 const label = { color: emailColors.muted, fontSize: '14px', fontWeight: '600', margin: '0 0 4px' };
 const orderNumberText = { color: emailColors.gold, fontSize: '20px', fontWeight: '700', margin: '0' };
 const hr = { borderColor: emailColors.border, margin: '0 0 16px', width: 'auto' };
+const trackingText = { color: emailColors.text, fontSize: '18px', fontWeight: '700', margin: '0 0 8px', letterSpacing: '0.02em' };
+const trackingLinkStyle = { color: emailColors.text, fontWeight: '600', textDecoration: 'underline' };
 const buttonSection = { textAlign: 'center' as const, padding: '8px 48px 16px' };

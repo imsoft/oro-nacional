@@ -417,7 +417,7 @@ export function OrderView({ orderId }: { orderId: string }) {
             ))}
             <div className="srows">
               <div>
-                <span>{t("shipping")}</span>
+                <span>{order.shippingMethod === "express" ? t("shipExp") : t("shipping")}</span>
                 <span className="mu">{order.shippingPending ? t("shipPending") : order.shipping > 0 ? money(order.shipping) : t("shipFree")}</span>
               </div>
             </div>
@@ -437,6 +437,19 @@ export function OrderView({ orderId }: { orderId: string }) {
               <strong>{td("shipTo")}:</strong> {order.customer.name}, {order.customer.address}, {order.customer.city},{" "}
               {order.customer.state}, C. P. {order.customer.zip}
             </p>
+            {order.tracking && (
+              <p className="pnote" style={{ marginTop: 8 }}>
+                <strong>{td("tracking")}:</strong> {order.tracking.carrier} · {order.tracking.number}
+                {order.tracking.url && (
+                  <>
+                    {" "}
+                    <a href={order.tracking.url} target="_blank" rel="noopener noreferrer" className="otrack">
+                      {td("trackingLink", { carrier: order.tracking.carrier })}
+                    </a>
+                  </>
+                )}
+              </p>
+            )}
           </div>
         </aside>
       </div>

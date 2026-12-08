@@ -24,7 +24,7 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import { SITE_CONTACT } from "@/lib/site-contact";
-import { PAIR_DISCOUNT_TIERS } from "./discounts";
+import { DEFAULT_PAIR_DISCOUNT_TIERS } from "./discounts";
 import type { BroquelCatalog, BroquelFamily, BroquelModel, BroquelPackage } from "./types";
 
 if (typeof window !== "undefined") {
@@ -124,7 +124,7 @@ const TX = {
     pkTitle: "Paquetes listos",
     pkRight: "CON CAJA",
     pkName: (n: number) => `Paquete de ${n} pares`,
-    pkMeta: (list: string, models: number) => `${list} · ${models} modelos · con caja`,
+    pkMeta: (list: string, models: number, withBox = true) => `${list} · ${models} modelos${withBox ? " · con caja" : ""}`,
     pkNote: "Los paquetes traen su propio descuento y no suman pares para la escala.",
     orderTitle: "Cómo pedir",
     orderRight: "ORO 10K",
@@ -188,7 +188,8 @@ const TX = {
     pkTitle: "Ready-made packages",
     pkRight: "WITH BOX",
     pkName: (n: number) => `Package of ${n} pairs`,
-    pkMeta: (list: string, models: number) => `${list.replace("Lista", "List")} · ${models} models · with box`,
+    pkMeta: (list: string, models: number, withBox = true) =>
+      `${list.replace("Lista", "List")} · ${models} models${withBox ? " · with box" : ""}`,
     pkNote: "Packages have their own discount and do not count toward the volume scale.",
     orderTitle: "How to order",
     orderRight: "10K GOLD",
@@ -711,8 +712,10 @@ export function fallbackModel(code: string): PdfModel {
 }
 
 /** Escala de descuento en orden ascendente con su rango de pares. */
-function discountScale() {
-  const asc = [...PAIR_DISCOUNT_TIERS].sort((a, b) => a.minPairs - b.minPairs);
+/** Escala vigente (Configuración, migración 064) con la del diseño como respaldo. */
+function discountScale(data: CatalogPdfData) {
+  const tiers = data.catalog.discountTiers?.length ? data.catalog.discountTiers : DEFAULT_PAIR_DISCOUNT_TIERS;
+  const asc = [...tiers].sort((a, b) => a.minPairs - b.minPairs);
   return asc.map((tier, i) => ({
     from: tier.minPairs,
     to: i < asc.length - 1 ? asc[i + 1].minPairs - 1 : null,
@@ -732,7 +735,7 @@ async function howToBuyPage(k: Kit, data: CatalogPdfData, t: Texts, locale: PdfL
     y += 12;
   }
   y += 4;
-  const scale = discountScale();
+  const scale = discountScale(data);
   const gap = 8;
   const tw = (CW - gap * (scale.length - 1)) / Math.max(1, scale.length);
   scale.forEach((s, i) => {
@@ -749,13 +752,13 @@ async function howToBuyPage(k: Kit, data: CatalogPdfData, t: Texts, locale: PdfL
   }
 
   // Paquetes listos
-  y = pill(k, y, t.pkTitle, t.pkRight);
+  y = pill(k, y, t.pkTitle, data.catalog.packages.every((p) => p.withBox !== false) ? t.pkRight : "");
   for (const p of data.catalog.packages) {
     const box = await k.img.get(p.photo);
     k.round(X0, y, CW, 46, 6, C.white, C.codeBg);
     if (box) k.fit(box, X0 + 8, y + 4, 38, 38);
     k.text(t.pkName(p.pairs), X0 + 56, y + 19, 10, k.f.bold, C.ink);
-    k.text(t.pkMeta(p.list, p.models), X0 + 56, y + 32, 7.4, k.f.sans, C.muted);
+    k.text(t.pkMeta(p.list, p.models, p.withBox !== false), X0 + 56, y + 32, 7.4, k.f.sans, C.muted);
     k.text(`${p.discount}%`, X0 + 330, y + 25, 15, k.f.serif, C.label, "center");
     k.text(t.off, X0 + 330, y + 35, 6.4, k.f.sans, C.measure, "center");
     if (withPrices) {
@@ -879,7 +882,11 @@ async function packageIntro(k: Kit, t: Texts, pkg: BroquelPackage, y: number, wi
   k.text(t.included, X0, y + 22, 22, k.f.script, C.script2);
   k.text(t.discount(pkg.discount), X0, y + 48, 20, k.f.serif, C.label);
   let ly = y + 66;
-  for (const l of t.pkLines(pkg.list, modelsCount, pkg.pairs)) {
+  // Sin caja (Productos → paquetes) se quita la línea que la menciona
+  const lines = t.pkLines(pkg.list, modelsCount, pkg.pairs).filter(
+    (l) => pkg.withBox !== false || !/caja|box/i.test(l.t)
+  );
+  for (const l of lines) {
     for (const w of k.wrap(l.t, CW - bw - 20, 7.6, l.b ? k.f.bold : k.f.sans)) {
       k.text(w, X0, ly, 7.6, l.b ? k.f.bold : k.f.sans, l.b ? C.ink2 : C.text2);
       ly += 11;

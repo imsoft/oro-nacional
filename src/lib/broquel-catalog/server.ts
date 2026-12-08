@@ -1,6 +1,7 @@
 // Catálogo de broqueles por modelo: lectura en el servidor.
 // SOLO servidor (componentes de servidor y rutas de API): usa el cliente con
 // service role para leer costos y parámetros, que no son públicos.
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { supabase as anonClient } from "@/lib/supabase/client";
 import {
@@ -10,7 +11,15 @@ import {
   type SubcategoryBroquelPricingData,
 } from "@/lib/supabase/pricing";
 import { broquelPairPrice } from "./pricing";
-import { BROQUEL_PACKAGES, packagePriceRatio, scalePackagePrice } from "./packages";
+import {
+  REFERENCE_PAIR_PRICES,
+  defaultStorePackages,
+  packagePriceRatio,
+  storePackagePrice,
+  validatePackageContents,
+  type StorePackage,
+} from "./packages";
+import { resolveDiscountTiers, type DiscountTier } from "./discounts";
 import type {
   BroquelCatalog,
   BroquelCatalogRow,
@@ -144,6 +153,93 @@ export async function getBroquelPairPrices(
 }
 
 /**
+ * Escala de descuento por pares de store_settings (migración 064). Sin la
+ * columna, vacía o no válida: la escala del diseño. store_settings se lee en
+ * público, así que sirve también sin service role.
+ */
+export async function getPairDiscountTiers(
+  client: SupabaseClient = createAdminClient() ?? anonClient
+): Promise<DiscountTier[]> {
+  const { data, error } = await client.from("store_settings").select("*").limit(1).maybeSingle();
+  if (error) console.error("[broquel-catalog] escala de descuento:", error.message);
+  return resolveDiscountTiers((data as { pair_discount_tiers?: unknown } | null)?.pair_discount_tiers);
+}
+
+/** Fila de broquel_packages (migración 064). */
+export interface BroquelPackageRow {
+  pairs: number;
+  list_label: string;
+  discount: number | string;
+  base_price: number | string | null;
+  contents: unknown;
+  with_box: boolean;
+  active: boolean;
+  photo_path: string | null;
+  pdf_path: string | null;
+  pdf_file_name: string | null;
+  sort_order: number;
+  updated_at?: string;
+}
+
+/** Convierte una fila de broquel_packages; null si el contenido no es válido. */
+export function toStorePackage(row: BroquelPackageRow): StorePackage | null {
+  const contents = validatePackageContents(Number(row.pairs), row.contents);
+  if (!contents.ok) return null;
+  const def = defaultStorePackages().find((p) => p.pairs === Number(row.pairs));
+  const base = row.base_price == null ? null : Number(row.base_price);
+  return {
+    pairs: Number(row.pairs),
+    list: row.list_label || def?.list || "",
+    discount: Number(row.discount),
+    basePrice: base != null && Number.isFinite(base) && base > 0 ? base : null,
+    models: Object.keys(contents.contents).length,
+    photo: row.photo_path ?? def?.photo ?? null,
+    pdf: row.pdf_path ?? def?.pdf ?? "",
+    pdfFileName: row.pdf_file_name ?? def?.pdfFileName ?? "",
+    contents: contents.contents,
+    active: row.active !== false,
+    withBox: row.with_box !== false,
+  };
+}
+
+/**
+ * Paquetes listos de la tienda (broquel_packages, migración 064), en orden.
+ * Trae también los quitados de la tienda (`active: false`); quien los venda o
+ * los muestre debe filtrarlos. Sin la tabla, vacía o con un paquete no válido
+ * se usan los paquetes del diseño (constantes de packages.ts) para ese tamaño.
+ * broquel_packages se lee en público, así que sirve también sin service role.
+ */
+export async function getBroquelPackages(
+  client: SupabaseClient = createAdminClient() ?? anonClient
+): Promise<StorePackage[]> {
+  return (await readBroquelPackages(client)).packages;
+}
+
+/**
+ * Igual que getBroquelPackages, pero dice si la tabla existe (migración 064):
+ * el panel lo usa para avisar que falta correrla.
+ */
+export async function readBroquelPackages(
+  client: SupabaseClient
+): Promise<{ hasTable: boolean; packages: StorePackage[] }> {
+  const defaults = defaultStorePackages();
+  const { data, error } = await client.from("broquel_packages").select("*").order("sort_order", { ascending: true });
+  if (error) {
+    // Sin la 064 la tabla no existe: paquetes del diseño
+    const missing = error.code === "42P01" || error.code === "PGRST205";
+    if (!missing) console.error("[broquel-catalog] paquetes:", error.message);
+    return { hasTable: !missing, packages: defaults };
+  }
+  const byPairs = new Map<number, StorePackage>();
+  for (const row of (data ?? []) as BroquelPackageRow[]) {
+    const pkg = toStorePackage(row);
+    if (pkg) byPairs.set(pkg.pairs, pkg);
+    else console.error(`[broquel-catalog] paquete de ${row.pairs} pares no válido: se usa el del diseño`);
+  }
+  return { hasTable: true, packages: defaults.map((d) => byPairs.get(d.pairs) ?? d) };
+}
+
+/**
  * Catálogo completo para el sitio público: familias con sus modelos disponibles
  * (con precio por par) y próximos (sin precio), y los paquetes listos con su
  * precio reescalado. Los modelos ocultos no se devuelven.
@@ -154,13 +250,15 @@ export async function getBroquelCatalog(): Promise<BroquelCatalog> {
   const admin = createAdminClient();
   const client = admin ?? anonClient;
 
-  const [familiesRes, catalogRes] = await Promise.all([
+  const [familiesRes, catalogRes, discountTiers, storePackages] = await Promise.all([
     client.from("broquel_families").select("*").order("sort_disponibles", { ascending: true }),
     // Sin service role solo se pueden leer las columnas públicas (migración 061)
     client
       .from("broquel_catalog")
       .select(admin ? "*" : PUBLIC_CATALOG_COLUMNS)
       .order("sort_order", { ascending: true }),
+    getPairDiscountTiers(client),
+    getBroquelPackages(client),
   ]);
 
   if (familiesRes.error) console.error("[broquel-catalog] familias:", familiesRes.error);
@@ -193,9 +291,16 @@ export async function getBroquelCatalog(): Promise<BroquelCatalog> {
 
   const pricesAvailable = priceByCode.size > 0;
   const ratio = pricesAvailable ? packagePriceRatio((code) => priceByCode.get(code) ?? null) : 1;
-  const packages: BroquelPackage[] = BROQUEL_PACKAGES.map((pkg) => {
-    const price = scalePackagePrice(pkg.basePrice, ratio);
-    return {
+  // Sin precios del servidor, los paquetes con contenido propio se muestran con
+  // los precios de referencia (no se venden: el pago exige pricesAvailable)
+  const pairPrice = (code: string) =>
+    pricesAvailable ? (priceByCode.get(code) ?? null) : (REFERENCE_PAIR_PRICES[code] ?? null);
+  const packages: BroquelPackage[] = [];
+  for (const pkg of storePackages) {
+    if (!pkg.active) continue;
+    const price = storePackagePrice(pkg, ratio, pairPrice);
+    if (price == null || !(price > 0)) continue; // algún modelo del paquete ya no tiene precio
+    packages.push({
       pairs: pkg.pairs,
       list: pkg.list,
       discount: pkg.discount,
@@ -206,16 +311,20 @@ export async function getBroquelCatalog(): Promise<BroquelCatalog> {
       price,
       pricePerPair: Math.round(price / pkg.pairs),
       contents: { ...pkg.contents },
-    };
-  });
+      withBox: pkg.withBox,
+    });
+  }
 
   return {
     families,
     packages,
+    // Descuento de cada tamaño, aunque el paquete listo no se venda: lo usa el paquete personalizado
+    packDiscounts: Object.fromEntries(storePackages.map((p) => [p.pairs, p.discount])),
     counts: {
       disponibles: models.filter((m) => m.status === "disponible").length,
       proximos: models.filter((m) => m.status === "proximo").length,
     },
     pricesAvailable,
+    discountTiers,
   };
 }

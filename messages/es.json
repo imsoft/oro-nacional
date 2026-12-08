@@ -1806,7 +1806,7 @@
       "over": "Te pasas por {n} pares: quita algunos o elige un paquete mayor.",
       "complete": "¡Paquete completo! Ya tienes el {d}% de descuento.",
       "missing": "{n, plural, one {Falta # par} other {Faltan # pares}} para completar tu paquete.",
-      "from10": "Desde 10 pares ya tienes descuento.",
+      "fromMin": "Desde {n} pares ya tienes descuento.",
       "current": "Llevas {d}% de descuento por pares.",
       "viewCart": "Ver mi carrito · {count} pares"
     },
@@ -2016,12 +2016,8 @@
       "alt": "Modelo de perfil con broquel",
       "perPair": "por par",
       "retail": "Menudeo",
-      "r0": "1–9 pares",
-      "r1": "10–19 pares",
-      "r2": "20–29 pares",
-      "r3": "30–59 pares",
-      "r4": "60–89 pares",
-      "r5": "90 o más",
+      "rangeSpan": "{from}–{to} pares",
+      "rangeUp": "{from} o más",
       "list": "Lista {n}"
     },
     "downloads": {
@@ -2460,6 +2456,18 @@
     "optional": "(opcional)",
     "shipNote": "Envío asegurado a toda la República Mexicana. El costo se calcula con tu pedido y se suma al total.",
     "shipTime": "Entrega estimada: {days} días hábiles después de confirmar el pago.",
+    "shipMethod": "Tipo de envío",
+    "shipOpt": {
+      "estandar": {
+        "label": "Envío estándar",
+        "desc": "Paquetería asegurada a toda la República Mexicana.",
+        "days": "{days} días hábiles"
+      },
+      "express": {
+        "label": "Envío exprés",
+        "desc": "Llega antes: lo preparamos y enviamos con prioridad."
+      }
+    },
     "method": "Método de pago",
     "methods": {
       "card": {
@@ -2514,6 +2522,8 @@
     "disc": "Descuento por pares ({percent} %)",
     "shipping": "Envío",
     "shipFree": "Gratis",
+    "shipStd": "Envío estándar",
+    "shipExp": "Envío exprés",
     "financing": "Financiamiento a {months} meses",
     "total": "Total",
     "monthly": "{months} pagos de {monthly}",
@@ -2539,7 +2549,8 @@
       "generic": "No pudimos enviar tu pedido. Intenta de nuevo o escríbenos por WhatsApp.",
       "priceChanged": "Los precios se actualizaron. Revisa el nuevo total y vuelve a confirmar.",
       "unavailable": "Algunos modelos o paquetes ya no están disponibles ({codes}). Los quitamos de tu carrito: revisa el resumen y vuelve a confirmar.",
-      "plan": "El plazo elegido no está disponible para este monto."
+      "plan": "El plazo elegido no está disponible para este monto.",
+      "shipping": "El envío exprés ya no está disponible. Revisa el total y vuelve a intentarlo."
     },
     "done": {
       "eyebrow": "Pedido {number}",
@@ -2579,6 +2590,8 @@
       "sendReceipt": "Enviar comprobante por WhatsApp",
       "keep": "Volver al catálogo",
       "shipTo": "Envío a",
+      "tracking": "Guía de envío",
+      "trackingLink": "Rastrear mi envío en {carrier}",
       "details": "Detalle del pedido"
     },
     "shipPending": "Por confirmar",

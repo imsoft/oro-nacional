@@ -1,4 +1,5 @@
 // Tipos del catálogo de broqueles por modelo (rediseño 2026, migración 060)
+import type { DiscountTier } from "./discounts";
 
 export type BroquelStatus = "disponible" | "proximo" | "oculto";
 
@@ -99,6 +100,8 @@ export interface BroquelPackage {
   pricePerPair: number;
   /** Composición básica: clave del modelo → pares */
   contents: Record<string, number>;
+  /** Se entrega con caja (editable en el panel, migración 064; por omisión sí) */
+  withBox?: boolean;
 }
 
 export interface BroquelCatalog {
@@ -108,4 +111,11 @@ export interface BroquelCatalog {
   counts: { disponibles: number; proximos: number };
   /** false si no se pudieron calcular precios (sin service role o sin costos) */
   pricesAvailable: boolean;
+  /** Escala de descuento por pares (store_settings, migración 064; si falta, la del diseño), de menor a mayor */
+  discountTiers: DiscountTier[];
+  /**
+   * Descuento de cada tamaño de paquete (pares → %), también de los paquetes
+   * quitados de la tienda: es el del paquete personalizado completo.
+   */
+  packDiscounts?: Record<number, number>;
 }

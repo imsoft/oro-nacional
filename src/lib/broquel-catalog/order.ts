@@ -3,6 +3,7 @@
 // resumen) y la ruta /api/pedidos (para cobrar). El cobro SIEMPRE se calcula en
 // el servidor con el catálogo del servidor; el navegador solo manda cantidades.
 import { summarizeCart, type CartInput, type CartModelInfo, type CartSummary, type PackageVariant } from "./cart";
+import { DEFAULT_PAIR_DISCOUNT_TIERS, type DiscountTier } from "./discounts";
 import type { BroquelCatalog } from "./types";
 
 /** Tamaños de paquete personalizado válidos (0 = pedido libre). Igual que el carrito. */
@@ -19,14 +20,28 @@ export type CheckoutMethod = "card" | "transfer" | "link";
 export type LinkPlan = 1 | 3 | 6 | 12;
 export const LINK_PLANS: readonly LinkPlan[] = [1, 3, 6, 12];
 
+/** Envío elegido por el cliente (orders.shipping_method, migración 064). */
+export type ShippingMethod = "estandar" | "express";
+export const SHIPPING_METHODS: readonly ShippingMethod[] = ["estandar", "express"];
+
 /** Envío con los ajustes de la tienda (store_settings). */
 export interface ShippingSettings {
-  /** Gratis a partir de este monto (MXN). null o 0 = no aplica. */
+  /** Gratis a partir de este monto (MXN). null o 0 = no aplica. Solo para el estándar. */
   freeShippingFrom: number | null;
   /** Costo del envío estándar (MXN). null = por confirmar (no se cobra). */
   standardCost: number | null;
+  /**
+   * Costo del envío exprés (MXN). null = no se ofrece (vacío o 0 en el panel,
+   * o falta la migración 064 para guardar el método en el pedido).
+   */
+  expressCost?: number | null;
   /** Tiempo de entrega en días hábiles, p. ej. '3-5'. */
   deliveryTime: string | null;
+}
+
+/** ¿Se ofrece el envío exprés? Solo con un costo mayor a 0 capturado. */
+export function expressAvailable(settings: ShippingSettings): boolean {
+  return settings.expressCost != null && Number(settings.expressCost) > 0;
 }
 
 export interface CartContext {
@@ -35,13 +50,26 @@ export interface CartContext {
   packDiscount: (pairs: number) => number;
   /** Datos de cada modelo disponible (foto y nombres) para las líneas del pedido. */
   modelData: Map<string, { name: string; nameEs: string; photo: string | null }>;
-  packageData: Map<string, { list: string; photo: string | null }>;
+  packageData: Map<string, { list: string; photo: string | null; withBox: boolean }>;
+  /** Escala de descuento por pares del servidor */
+  tiers: ReadonlyArray<DiscountTier>;
 }
 
 /** Lo mínimo del catálogo que necesita el pago (se manda a la página /checkout). */
 export interface CheckoutCatalog {
   models: Array<{ code: string; name: string; nameEn: string | null; price: number | null; photo: string | null }>;
-  packages: Array<{ pairs: number; price: number; discount: number; list: string; photo: string | null }>;
+  packages: Array<{
+    pairs: number;
+    price: number;
+    discount: number;
+    list: string;
+    photo: string | null;
+    withBox?: boolean;
+  }>;
+  /** Escala de descuento por pares (la que cobra el servidor) */
+  tiers: DiscountTier[];
+  /** Descuento de cada tamaño de paquete, también de los quitados de la tienda */
+  packDiscounts?: Record<number, number>;
 }
 
 /** Modelos disponibles y paquetes del catálogo, sin los datos que el pago no usa. */
@@ -50,7 +78,16 @@ export function toCheckoutCatalog(catalog: BroquelCatalog): CheckoutCatalog {
     models: catalog.families.flatMap((f) =>
       f.disponibles.map((m) => ({ code: m.code, name: m.name, nameEn: m.nameEn, price: m.pricePerPair, photo: m.photo }))
     ),
-    packages: catalog.packages.map((p) => ({ pairs: p.pairs, price: p.price, discount: p.discount, list: p.list, photo: p.photo })),
+    packages: catalog.packages.map((p) => ({
+      pairs: p.pairs,
+      price: p.price,
+      discount: p.discount,
+      list: p.list,
+      photo: p.photo,
+      withBox: p.withBox !== false,
+    })),
+    tiers: catalog.discountTiers ?? DEFAULT_PAIR_DISCOUNT_TIERS.map((t) => ({ ...t })),
+    ...(catalog.packDiscounts ? { packDiscounts: { ...catalog.packDiscounts } } : {}),
   };
 }
 
@@ -69,35 +106,65 @@ export function buildCartContext(catalog: BroquelCatalog | CheckoutCatalog, loca
     modelData.set(m.code, { name, nameEs: m.name, photo: m.photo });
   }
   const variants = new Map<string, PackageVariant>();
-  const packageData = new Map<string, { list: string; photo: string | null }>();
+  const packageData = new Map<string, { list: string; photo: string | null; withBox: boolean }>();
   const discounts = new Map<number, number>();
+  // Descuentos de todos los tamaños (también los paquetes quitados de la tienda)
+  for (const [pairs, discount] of Object.entries(compact.packDiscounts ?? {})) {
+    const n = Number(pairs);
+    if (Number.isFinite(n) && Number.isFinite(discount)) discounts.set(n, discount);
+  }
   for (const p of compact.packages) {
     discounts.set(p.pairs, p.discount);
     if (!(p.price > 0)) continue;
     const key = String(p.pairs);
     variants.set(key, { key, pairs: p.pairs, option: 0, price: p.price });
-    packageData.set(key, { list: p.list, photo: p.photo });
+    packageData.set(key, { list: p.list, photo: p.photo, withBox: p.withBox !== false });
   }
-  return { models, variants, packDiscount: (pairs) => discounts.get(pairs) ?? 0, modelData, packageData };
+  return {
+    models,
+    variants,
+    packDiscount: (pairs) => discounts.get(pairs) ?? 0,
+    modelData,
+    packageData,
+    tiers: compact.tiers ?? DEFAULT_PAIR_DISCOUNT_TIERS,
+  };
 }
 
 const freeApplies = (merchandiseTotal: number, settings: ShippingSettings) =>
   settings.freeShippingFrom != null && settings.freeShippingFrom > 0 && merchandiseTotal >= settings.freeShippingFrom;
 
-/**
- * Costo de envío estándar: gratis desde `freeShippingFrom`; si no, el costo
- * estándar. Con el costo vacío (null, "por confirmar" en el panel) no se cobra:
- * ver isShippingPending.
- */
-export function shippingCost(merchandiseTotal: number, settings: ShippingSettings): number {
-  if (!(merchandiseTotal > 0) || freeApplies(merchandiseTotal, settings)) return 0;
-  if (settings.standardCost == null) return 0;
-  const cost = Number(settings.standardCost);
+const money2 = (n: unknown) => {
+  const cost = Number(n);
   return Number.isFinite(cost) && cost > 0 ? Math.round(cost * 100) / 100 : 0;
+};
+
+/**
+ * Costo de envío.
+ * - Estándar: gratis desde `freeShippingFrom`; si no, el costo estándar. Con
+ *   el costo vacío (null, "por confirmar" en el panel) no se cobra: ver
+ *   isShippingPending.
+ * - Exprés: siempre su costo (el envío gratis es solo para el estándar). Si
+ *   no se ofrece (expressAvailable), se cotiza como estándar.
+ */
+export function shippingCost(
+  merchandiseTotal: number,
+  settings: ShippingSettings,
+  method: ShippingMethod = "estandar"
+): number {
+  if (!(merchandiseTotal > 0)) return 0;
+  if (method === "express" && expressAvailable(settings)) return money2(settings.expressCost);
+  if (freeApplies(merchandiseTotal, settings)) return 0;
+  if (settings.standardCost == null) return 0;
+  return money2(settings.standardCost);
 }
 
-/** Envío "por confirmar": el costo estándar está vacío y no aplica el envío gratis. */
-export function isShippingPending(merchandiseTotal: number, settings: ShippingSettings): boolean {
+/** Envío "por confirmar": estándar con el costo vacío y sin envío gratis. */
+export function isShippingPending(
+  merchandiseTotal: number,
+  settings: ShippingSettings,
+  method: ShippingMethod = "estandar"
+): boolean {
+  if (method === "express" && expressAvailable(settings)) return false;
   return merchandiseTotal > 0 && !freeApplies(merchandiseTotal, settings) && settings.standardCost == null;
 }
 
@@ -151,6 +218,8 @@ export interface OrderQuote {
   /** Mercancía después del descuento (= summary.total) */
   merchandise: number;
   shipping: number;
+  /** Envío elegido (exprés solo si se ofrece; si no, estándar) */
+  shippingMethod: ShippingMethod;
   /** Envío por confirmar (no incluido en el total) */
   shippingPending: boolean;
   /** Total a cobrar de contado */
@@ -164,20 +233,27 @@ export interface OrderQuote {
  * Cotiza el pedido con las mismas funciones del carrito (summarizeCart,
  * appliedDiscount): el monto que ve el cliente en el carrito es el que se cobra.
  */
-export function quoteOrder(cart: CartInput, ctx: CartContext, shipping: ShippingSettings): OrderQuote {
+export function quoteOrder(
+  cart: CartInput,
+  ctx: CartContext,
+  shipping: ShippingSettings,
+  method: ShippingMethod = "estandar"
+): OrderQuote {
   const unavailable = [
     ...Object.keys(cart.qty).filter((code) => !ctx.models.has(code)),
     ...Object.keys(cart.pkgs).filter((key) => !ctx.variants.has(key)),
   ];
-  const summary = summarizeCart(cart, ctx.models, ctx.variants, ctx.packDiscount);
+  const summary = summarizeCart(cart, ctx.models, ctx.variants, ctx.packDiscount, ctx.tiers);
   const merchandise = summary.total;
-  const ship = shippingCost(merchandise, shipping);
+  const shippingMethod: ShippingMethod = method === "express" && expressAvailable(shipping) ? "express" : "estandar";
+  const ship = shippingCost(merchandise, shipping, shippingMethod);
   return {
     summary,
     discountAmount: Math.max(0, summary.customSubtotal - summary.customTotal),
     merchandise,
     shipping: ship,
-    shippingPending: isShippingPending(merchandise, shipping),
+    shippingMethod,
+    shippingPending: isShippingPending(merchandise, shipping, shippingMethod),
     total: Math.round((merchandise + ship) * 100) / 100,
     totalPairs: summary.customPairs + summary.packagePairs,
     unavailable,
@@ -215,7 +291,7 @@ export function buildOrderLines(quote: OrderQuote, ctx: CartContext, pack: numbe
     rows.push({
       line_kind: "paquete",
       product_id: null,
-      product_name: `Paquete de ${l.pairs} pares${data?.list ? ` (${data.list})` : ""} con caja`,
+      product_name: `Paquete de ${l.pairs} pares${data?.list ? ` (${data.list})` : ""}${data?.withBox === false ? "" : " con caja"}`,
       product_slug: null,
       product_sku: `PAQ-${l.pairs}`,
       product_image: data?.photo ?? null,

@@ -66,6 +66,21 @@
   .on-pay .plan b { display: block; font-size: 14px; font-weight: 600; }
   .on-pay .plan span span { color: #6F675E; }
 
+  /* Tipo de envío (estándar o exprés): mismas tarjetas que los métodos de pago */
+  .on-pay .pships { border: 0; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .on-pay .pships legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #3a3532; }
+  .on-pay .pship { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; border: 1px solid #E3DCCB; background: #fff; cursor: pointer; font-size: 15px; line-height: 1.5; }
+  .on-pay .pship:hover { border-color: #D9C58E; }
+  .on-pay .pship.on { border-color: #D9BC67; background: #FFFDF5; box-shadow: 0 0 0 1px #D9BC67; }
+  .on-pay .pship:has(input:focus-visible) { outline: 2px solid #C5AB78; outline-offset: 3px; }
+  .on-pay .pship input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+  .on-pay .pship .dot { flex: 0 0 18px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #B9AE92; margin-top: 3px; background: #fff; position: relative; }
+  .on-pay .pship.on .dot { border-color: #B8923F; }
+  .on-pay .pship.on .dot::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #C9A94E; }
+  .on-pay .pship b { display: block; font-size: 15px; font-weight: 600; }
+  .on-pay .pship .d { display: block; font-size: 13px; color: #6F675E; margin-top: 2px; }
+  .on-pay .pship .pr { flex: 0 0 auto; font-weight: 600; font-size: 15px; white-space: nowrap; }
+
   /* ---------- Botón de pago ---------- */
   .on-pay .pay { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; width: 100%; box-sizing: border-box; border: 0; background: #DDBF6B; color: #1B1515; font-weight: 700; font-size: 16px; font-family: inherit; padding: 0 20px; text-align: center; }
   .on-pay .pay:hover { background: #D4B35A; }
@@ -106,6 +121,7 @@
   .on-pay .ostate { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px; border: 1px solid #E3D6B2; background: #FBF8EE; color: #7E6637; }
   .on-pay .ostate.ok { border-color: #A6D3B4; background: #EEF8F1; color: #1F6B3A; }
   .on-pay .ostate.bad { border-color: #E8B4AE; background: #FDF3F2; color: #8A1C12; }
+  .on-pay .otrack { color: #7E6637; border-bottom: 1px solid #C5AB78; font-weight: 600; }
   .on-pay .olead { margin: 14px 0 0; font-size: 16px; color: #4A433A; max-width: 640px; }
   .on-pay .stripe-box { padding: 16px; border: 1px solid #E3DCCB; background: #fff; }
   .on-pay .pload { padding: 80px 0; text-align: center; color: #6F675E; }
@@ -125,6 +141,7 @@
     .on-pay .plans { grid-template-columns: minmax(0, 1fr); }
     .on-pay .pm { padding: 16px; gap: 12px; }
     .on-pay .pm .ic { display: none; }
+    .on-pay .pship { padding: 14px; gap: 10px; }
     .on-pay .tot strong { font-size: 28px; }
   }
 }

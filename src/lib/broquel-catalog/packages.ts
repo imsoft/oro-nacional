@@ -90,3 +90,100 @@ export function packagePriceRatio(currentPrice: (code: string) => number | null)
 export function scalePackagePrice(basePrice: number, ratio: number): number {
   return Math.round(basePrice * ratio);
 }
+
+// =============================================
+// Paquetes editables en el panel (migración 064, tabla broquel_packages)
+// =============================================
+
+/** Tamaños de paquete que vende la tienda (no se agregan ni quitan tamaños: solo su contenido). */
+export const PACKAGE_SIZES = [15, 20, 30, 60, 90] as const;
+/** Tope de pares de un mismo modelo dentro de un paquete. */
+export const PACKAGE_MAX_PAIRS_PER_MODEL = 99;
+
+/**
+ * Paquete tal como lo guarda la tienda. `basePrice` es el precio del diseño
+ * (se reescala con la calculadora); null cuando el admin cambió el contenido:
+ * entonces el precio se calcula con los modelos del paquete (contentsPackagePrice).
+ */
+export interface StorePackage extends Omit<BroquelPackageDefinition, "basePrice"> {
+  basePrice: number | null;
+  /** false = «Quitar de la tienda»: no se vende (su descuento sigue sirviendo al paquete personalizado) */
+  active: boolean;
+  /** Se entrega con caja */
+  withBox: boolean;
+}
+
+/** Los paquetes del diseño en el formato de la tienda (respaldo sin la migración 064). */
+export function defaultStorePackages(): StorePackage[] {
+  return BROQUEL_PACKAGES.map((p) => ({ ...p, contents: { ...p.contents }, active: true, withBox: true }));
+}
+
+/** ¿El contenido es exactamente el del diseño para ese tamaño? */
+export function isDesignContents(pairs: number, contents: Record<string, number>): boolean {
+  const def = BROQUEL_PACKAGES.find((p) => p.pairs === pairs)?.contents;
+  if (!def) return false;
+  const a = Object.entries(contents).filter(([, n]) => n > 0);
+  return a.length === Object.keys(def).length && a.every(([code, n]) => def[code] === n);
+}
+
+export type PackageContentsValidation =
+  | { ok: true; contents: Record<string, number> }
+  | { ok: false; error: string };
+
+/**
+ * Valida el contenido de un paquete: claves de modelo conocidas, pares enteros
+ * de 1 a 99 por modelo y en total exactamente los pares del paquete.
+ */
+export function validatePackageContents(
+  pairs: number,
+  raw: unknown,
+  knownCodes?: ReadonlySet<string>
+): PackageContentsValidation {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "Contenido no válido." };
+  const contents: Record<string, number> = {};
+  let total = 0;
+  for (const [code, n] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^[A-Z0-9-]{1,20}$/.test(code)) return { ok: false, error: `Clave no válida: ${code}` };
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > PACKAGE_MAX_PAIRS_PER_MODEL) {
+      return { ok: false, error: `Pares no válidos en ${code} (de 1 a ${PACKAGE_MAX_PAIRS_PER_MODEL}).` };
+    }
+    if (n === 0) continue;
+    if (knownCodes && !knownCodes.has(code)) return { ok: false, error: `El modelo ${code} no está en el catálogo.` };
+    contents[code] = n;
+    total += n;
+  }
+  if (total !== pairs) {
+    return { ok: false, error: `El paquete de ${pairs} pares lleva ${total} ${total === 1 ? "par" : "pares"}.` };
+  }
+  return { ok: true, contents };
+}
+
+/**
+ * Precio de un paquete con contenido propio: los pares de cada modelo a su
+ * precio actual, menos el descuento del paquete, redondeado a pesos (así arma
+ * el precio el panel del diseño). null si falta el precio de algún modelo.
+ */
+export function contentsPackagePrice(
+  contents: Record<string, number>,
+  discount: number,
+  pairPrice: (code: string) => number | null
+): number | null {
+  let sum = 0;
+  for (const [code, n] of Object.entries(contents)) {
+    const price = pairPrice(code);
+    if (price == null || !Number.isFinite(price) || price <= 0) return null;
+    sum += price * n;
+  }
+  return sum > 0 ? Math.round(sum * (1 - discount / 100)) : null;
+}
+
+/** Precio del paquete en la tienda: el del diseño reescalado o, si cambió el contenido, el de sus modelos. */
+export function storePackagePrice(
+  pkg: Pick<StorePackage, "basePrice" | "contents" | "discount">,
+  ratio: number,
+  pairPrice: (code: string) => number | null
+): number | null {
+  return pkg.basePrice != null
+    ? scalePackagePrice(pkg.basePrice, ratio)
+    : contentsPackagePrice(pkg.contents, pkg.discount, pairPrice);
+}

@@ -21,6 +21,8 @@ export interface BroquelOrderAdminEmailProps {
   discountPercent: number;
   shipping: number;
   shippingPending: boolean;
+  /** Envío exprés elegido en el pago */
+  shippingExpress?: boolean;
   total: number;
   months: number | null;
   payUrl: string | null;
@@ -112,7 +114,7 @@ export const BroquelOrderAdminEmail = (p: BroquelOrderAdminEmailProps) => {
             </Column>
           </Row>
         ))}
-        <Text style={text}>Envío: {p.shippingPending ? 'Por confirmar (no se cobró; acuérdalo con el cliente)' : p.shipping > 0 ? money(p.shipping) : 'Gratis'}</Text>
+        <Text style={text}>Envío {p.shippingExpress ? 'exprés' : 'estándar'}: {p.shippingPending ? 'Por confirmar (no se cobró; acuérdalo con el cliente)' : p.shipping > 0 ? money(p.shipping) : 'Gratis'}</Text>
         <Text style={total}>Total: {money(p.total)}</Text>
         <Text style={text}>
           <Link href={p.pdfUrl} style={link}>

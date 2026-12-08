@@ -9,6 +9,7 @@ import { AccountHead, AccountPage } from "@/components/account/account-parts";
 import { useAuthStore } from "@/stores/auth-store";
 import { getUserOrders } from "@/lib/supabase/orders";
 import { dateLocale } from "@/lib/seo";
+import { trackingUrl } from "@/lib/orders/tracking";
 import type { Order, OrderStatus } from "@/types/order";
 import {
   Dialog,
@@ -22,6 +23,7 @@ import {
 const MyOrdersPage = () => {
   const t = useTranslations("profile.orders");
   const tProfile = useTranslations("profile");
+  const tDone = useTranslations("payPage.done");
   const locale = useLocale();
   const router = useRouter();
   const { isAuthenticated, hasCheckedSession, user } = useAuthStore();
@@ -176,6 +178,24 @@ const MyOrdersPage = () => {
                         <p className="text-sm text-muted-foreground">
                           {order.shipping_city}, {order.shipping_state} {order.shipping_zip_code}
                         </p>
+                        {order.tracking_number && (
+                          <p className="text-sm text-foreground mt-2">
+                            <strong>{tDone("tracking")}:</strong> {order.shipping_carrier || "DHL"} · {order.tracking_number}
+                            {trackingUrl(order.shipping_carrier, order.tracking_number) && (
+                              <>
+                                {" "}
+                                <a
+                                  href={trackingUrl(order.shipping_carrier, order.tracking_number) ?? undefined}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-[#7E6637] underline"
+                                >
+                                  {tDone("trackingLink", { carrier: order.shipping_carrier || "DHL" })}
+                                </a>
+                              </>
+                            )}
+                          </p>
+                        )}
                       </div>
 
                       {/* Productos */}

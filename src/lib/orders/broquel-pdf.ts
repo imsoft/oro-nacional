@@ -31,6 +31,9 @@ const TX = {
     pairs: (n: number) => `${n} ${n === 1 ? 'par' : 'pares'}`,
     packages: (n: number) => `${n} ${n === 1 ? 'paquete' : 'paquetes'}`,
     shipping: 'Envío',
+    shippingStd: 'Envío estándar',
+    shippingExp: 'Envío exprés',
+    tracking: (carrier: string, n: string) => `Guía ${carrier}: ${n}`,
     free: 'Gratis',
     shipPending: 'Por confirmar',
     total: 'Total',
@@ -68,6 +71,9 @@ const TX = {
     pairs: (n: number) => `${n} ${n === 1 ? 'pair' : 'pairs'}`,
     packages: (n: number) => `${n} ${n === 1 ? 'package' : 'packages'}`,
     shipping: 'Shipping',
+    shippingStd: 'Standard shipping',
+    shippingExp: 'Express shipping',
+    tracking: (carrier: string, n: string) => `${carrier} tracking: ${n}`,
     free: 'Free',
     shipPending: 'To be confirmed',
     total: 'Total',
@@ -215,6 +221,8 @@ export async function buildBroquelOrderPdf(
     ...wrap(order.shipping_address, font, 10, colW),
     `${order.shipping_city}, ${order.shipping_state}`,
     `C. P. ${order.shipping_zip_code}`,
+    order.shipping_method === 'express' ? t.shippingExp : t.shippingStd,
+    ...(order.tracking_number ? [t.tracking(order.shipping_carrier || 'DHL', order.tracking_number)] : []),
   ];
   const rows = Math.max(left.length, right.length);
   for (let i = 0; i < rows; i++) {
@@ -262,7 +270,7 @@ export async function buildBroquelOrderPdf(
   y -= 8;
   if (order.total_pairs) text(t.totalPairs(order.total_pairs), M + 8, y, 10, font, MUTED);
   const shipping = Number(order.shipping_cost ?? 0);
-  rightText(t.shipping, colQty + 50, y, 10, font, MUTED);
+  rightText(order.shipping_method === 'express' ? t.shippingExp : t.shippingStd, colQty + 50, y, 10, font, MUTED);
   rightText(order.shipping_pending ? t.shipPending : shipping > 0 ? money(shipping) : t.free, colAmt - 8, y, 10);
   y -= 22;
   const total = Number(order.total_charged ?? order.total);

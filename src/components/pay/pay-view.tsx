@@ -8,11 +8,16 @@ import { useLegacyCartCount } from "@/hooks/use-cart-count";
 import { formatMxn, whatsAppOrderMessage } from "@/lib/broquel-catalog/cart";
 import {
   buildCartContext,
+  expressAvailable,
   quoteOrder,
+  shippingCost,
+  isShippingPending,
   LINK_PLANS,
+  SHIPPING_METHODS,
   type CheckoutCatalog,
   type CheckoutMethod,
   type LinkPlan,
+  type ShippingMethod,
   type ShippingSettings,
 } from "@/lib/broquel-catalog/order";
 import { getFinancedTotal } from "@/lib/payment-links/installments";
@@ -92,8 +97,20 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
     prune(new Set(ctx.models.keys()), new Set(ctx.variants.keys()));
   }, [hydrated, pricesAvailable, prune, ctx]);
 
-  const quote = useMemo(() => quoteOrder(cart, ctx, shipping), [cart, ctx, shipping]);
+  // Envío: el exprés solo aparece si la tienda le puso costo (lo decide el servidor)
+  const hasExpress = expressAvailable(shipping);
+  const [shipMethod, setShipMethod] = useState<ShippingMethod>("estandar");
+  const quote = useMemo(
+    () => quoteOrder(cart, ctx, shipping, hasExpress ? shipMethod : "estandar"),
+    [cart, ctx, shipping, hasExpress, shipMethod]
+  );
   const { summary } = quote;
+  const shipPrice = (m: ShippingMethod) =>
+    isShippingPending(summary.total, shipping, m)
+      ? t("shipPending")
+      : shippingCost(summary.total, shipping, m) > 0
+        ? money(shippingCost(summary.total, shipping, m))
+        : t("shipFree");
 
   const [method, setMethod] = useState<CheckoutMethod>(cardEnabled ? "card" : "transfer");
   const [plan, setPlan] = useState<LinkPlan>(1);
@@ -174,6 +191,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
           cart: { qty: cart.qty, pack: cart.pack, pkgs: cart.pkgs },
           customer: values,
           method,
+          shipping: quote.shippingMethod,
           plan: method === "link" ? activePlan.months : 1,
           locale,
           expectedTotal: quote.total,
@@ -186,6 +204,10 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
         if (data?.code === "price_changed") {
           router.refresh();
           showError(t("errors.priceChanged"));
+        } else if (data?.code === "shipping_unavailable") {
+          setShipMethod("estandar");
+          router.refresh();
+          showError(t("errors.shipping"));
         } else if (data?.code === "unavailable" && Array.isArray(data.unavailable)) {
           const gone = new Set<string>(data.unavailable);
           prune(
@@ -340,6 +362,36 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                     </label>
                     <textarea id="p-notes" rows={2} maxLength={1000} value={values.notes} onChange={set("notes")} />
                   </div>
+                  {hasExpress && (
+                    <fieldset className="pships">
+                      <legend>{t("shipMethod")}</legend>
+                      {SHIPPING_METHODS.map((m) => {
+                        const on = quote.shippingMethod === m;
+                        return (
+                          <label key={m} className={`pship${on ? " on" : ""}`}>
+                            <input
+                              type="radio"
+                              name="shipping"
+                              value={m}
+                              checked={on}
+                              onChange={() => setShipMethod(m)}
+                            />
+                            <span className="dot" aria-hidden="true" />
+                            <span style={{ flex: 1, minWidth: 0 }}>
+                              <b>{t(`shipOpt.${m}.label`)}</b>
+                              <span className="d">
+                                {t(`shipOpt.${m}.desc`)}
+                                {m === "estandar" && shipping.deliveryTime
+                                  ? ` ${t("shipOpt.estandar.days", { days: shipping.deliveryTime })}.`
+                                  : ""}
+                              </span>
+                            </span>
+                            <span className="pr">{shipPrice(m)}</span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                  )}
                   <p className="pnote">
                     {t("shipNote")}
                     {shipping.deliveryTime ? ` ${t("shipTime", { days: shipping.deliveryTime })}` : ""}
@@ -541,7 +593,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                     </div>
                   )}
                   <div>
-                    <span>{t("shipping")}</span>
+                    <span>{hasExpress ? (quote.shippingMethod === "express" ? t("shipExp") : t("shipStd")) : t("shipping")}</span>
                     <span className="mu">{quote.shippingPending ? t("shipPending") : quote.shipping > 0 ? money(quote.shipping) : t("shipFree")}</span>
                   </div>
                   {financing > 0 && (

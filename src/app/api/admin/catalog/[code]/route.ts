@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { guardAdmin, revalidateLocalized, revalidateCatalogPdfs, CATALOG_PATHS } from "@/lib/admin/server";
+import { getStoreRules } from "@/lib/admin/store-rules";
 import { CATALOG_STATUSES, type CatalogModelPatch } from "@/lib/admin/types";
 
 export const dynamic = "force-dynamic";
@@ -87,11 +88,39 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "No hay cambios" }, { status: 400 });
   }
+  const modelCode = decodeURIComponent(code);
+
+  // «Desactivar solo los modelos que se agoten» (migración 064): al capturar
+  // 0 pares el modelo disponible se oculta, y el que se ocultó solo por
+  // agotarse vuelve a disponible al capturar existencia. Un cambio manual de
+  // estado manda sobre la regla.
+  const row: CatalogModelPatch & { sold_out_hidden_at?: string | null } = { ...patch };
+  if ("stock" in patch || "status" in patch) {
+    const rules = await getStoreRules(admin);
+    if (rules.has064) {
+      const { data: current } = await admin
+        .from("broquel_catalog")
+        .select("stock, status, sold_out_hidden_at")
+        .eq("code", modelCode)
+        .maybeSingle();
+      if (current && "status" in patch) {
+        row.sold_out_hidden_at = null;
+      } else if (current && rules.autoHideSoldOut && typeof patch.stock === "number") {
+        if (patch.stock === 0 && current.stock > 0 && current.status === "disponible") {
+          row.status = "oculto";
+          row.sold_out_hidden_at = new Date().toISOString();
+        } else if (patch.stock > 0 && current.status === "oculto" && current.sold_out_hidden_at) {
+          row.status = "disponible";
+          row.sold_out_hidden_at = null;
+        }
+      }
+    }
+  }
 
   const { data, error } = await admin
     .from("broquel_catalog")
-    .update(patch)
-    .eq("code", decodeURIComponent(code))
+    .update(row)
+    .eq("code", modelCode)
     .select("*")
     .maybeSingle();
 
@@ -104,7 +133,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
   }
 
   // Inventario y mínimo no se ven en el sitio; lo demás sí
-  const onlyPrivate = Object.keys(patch).every((k) => k === "stock" || k === "stock_min");
+  const onlyPrivate = Object.keys(row).every((k) => k === "stock" || k === "stock_min");
   if (!onlyPrivate) {
     revalidateLocalized(CATALOG_PATHS);
     revalidateCatalogPdfs();

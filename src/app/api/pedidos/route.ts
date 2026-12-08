@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStripe, isStripeConfigured } from '@/lib/stripe/config';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { LINK_PLANS, parseCheckoutCart, type CheckoutMethod, type LinkPlan } from '@/lib/broquel-catalog/order';
+import {
+  LINK_PLANS,
+  parseCheckoutCart,
+  type CheckoutMethod,
+  type LinkPlan,
+  type ShippingMethod,
+} from '@/lib/broquel-catalog/order';
 import {
   BroquelOrderError,
   cancelAbandonedCardOrder,
@@ -40,6 +46,8 @@ export async function POST(request: NextRequest) {
     }
     const plan = (LINK_PLANS as readonly number[]).includes(Number(body.plan)) ? (Number(body.plan) as LinkPlan) : 1;
     const locale: 'es' | 'en' = body.locale === 'en' ? 'en' : 'es';
+    // Envío elegido: el servidor decide si el exprés se ofrece y cuánto cuesta
+    const shippingMethod: ShippingMethod = body.shipping === 'express' ? 'express' : 'estandar';
 
     if (method === 'card' && !isStripeConfigured()) {
       return NextResponse.json(
@@ -105,6 +113,7 @@ export async function POST(request: NextRequest) {
       customer,
       method,
       plan,
+      shippingMethod,
       locale,
       userId,
       expectedTotal: Number.isFinite(expected) && expected > 0 ? expected : null,
@@ -127,7 +136,14 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof BroquelOrderError) {
-      const status = error.code === 'server_error' ? 500 : error.code === 'price_changed' ? 409 : error.code === 'prices_unavailable' ? 503 : 400;
+      const status =
+        error.code === 'server_error'
+          ? 500
+          : error.code === 'price_changed' || error.code === 'shipping_unavailable'
+            ? 409
+            : error.code === 'prices_unavailable'
+              ? 503
+              : 400;
       return NextResponse.json({ error: error.message, code: error.code, ...error.details }, { status });
     }
     console.error('[Pedidos] Error inesperado:', error);

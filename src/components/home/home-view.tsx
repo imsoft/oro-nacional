@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useBroquelCartStore } from "@/stores/broquel-cart-store";
 import { formatMxn } from "@/lib/broquel-catalog/cart";
-import { PAIR_DISCOUNT_TIERS } from "@/lib/broquel-catalog/discounts";
+import { DEFAULT_PAIR_DISCOUNT_TIERS } from "@/lib/broquel-catalog/discounts";
 import { digitalCatalogPdfUrl, packagePdfUrl, upcomingPdfUrl } from "@/lib/broquel-catalog/pdfs";
 import type { BroquelCatalog, BroquelModel } from "@/lib/broquel-catalog/types";
 import { AvisameForm } from "@/components/broquel-catalog/avisame-form";
@@ -81,16 +81,23 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
       : upcomingNames.join("");
 
   const exampleBase = byCode.get(EXAMPLE_CODE)?.pricePerPair ?? EXAMPLE_FALLBACK;
-  // La escala va de menor a mayor descuento (PAIR_DISCOUNT_TIERS viene de mayor a menor)
-  const ascending = [...PAIR_DISCOUNT_TIERS].sort((x, y) => x.minPairs - y.minPairs);
-  const tiers = [{ minPairs: 1, percent: 0 }, ...ascending].map((tier, i) => ({
-    key: tier.minPairs,
-    pct: tier.percent === 0 ? "—" : `${tier.percent}%`,
-    h: 24 + tier.percent * 4,
-    range: t(`promo.r${i}` as "promo.r0"),
-    list: tier.percent === 0 ? t("promo.retail") : t("promo.list", { n: ascending.length + 1 - i }),
-    price: formatMxn(exampleBase * (1 - tier.percent / 100)),
-  }));
+  // Escala del servidor (editable en el panel), de menor a mayor descuento.
+  // Antes del primer escalón va el menudeo (sin descuento).
+  const ascending = catalog.discountTiers ?? DEFAULT_PAIR_DISCOUNT_TIERS;
+  const steps = ascending[0]?.minPairs === 1 ? [...ascending] : [{ minPairs: 1, percent: 0 }, ...ascending];
+  const tiers = steps.map((tier, i) => {
+    const next = steps[i + 1];
+    return {
+      key: tier.minPairs,
+      pct: tier.percent === 0 ? "—" : `${tier.percent}%`,
+      h: 24 + tier.percent * 4,
+      range: next
+        ? t("promo.rangeSpan", { from: tier.minPairs, to: next.minPairs - 1 })
+        : t("promo.rangeUp", { from: tier.minPairs }),
+      list: tier.percent === 0 ? t("promo.retail") : t("promo.list", { n: steps.length - i }),
+      price: formatMxn(exampleBase * (1 - tier.percent / 100)),
+    };
+  });
 
   // Acercamiento que sigue al cursor en la galería (solo con mouse). Se aplica
   // directo al elemento, como en el diseño, para no volver a pintar la página.

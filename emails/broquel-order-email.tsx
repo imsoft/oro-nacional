@@ -31,6 +31,8 @@ export interface BroquelOrderEmailProps {
   shipping: number;
   /** Envío por confirmar (no incluido en el total) */
   shippingPending: boolean;
+  /** Envío exprés elegido en el pago */
+  shippingExpress?: boolean;
   total: number;
   months: number | null;
   monthly: number | null;
@@ -64,6 +66,8 @@ const tr = {
     order: 'Número de pedido',
     summary: 'Resumen',
     shipping: 'Envío',
+    shippingStd: 'Envío estándar',
+    shippingExp: 'Envío exprés',
     free: 'Gratis',
     shipPending: 'Por confirmar por WhatsApp',
     total: 'Total',
@@ -104,6 +108,8 @@ const tr = {
     order: 'Order number',
     summary: 'Summary',
     shipping: 'Shipping',
+    shippingStd: 'Standard shipping',
+    shippingExp: 'Express shipping',
     free: 'Free',
     shipPending: 'To be confirmed by WhatsApp',
     total: 'Total',
@@ -192,7 +198,7 @@ export const BroquelOrderEmail = (p: BroquelOrderEmailProps) => {
         ))}
         <Row style={lineRow}>
           <Column style={{ width: '70%' }}>
-            <Text style={lineName}>{t.shipping}</Text>
+            <Text style={lineName}>{p.shippingExpress ? t.shippingExp : t.shippingStd}</Text>
           </Column>
           <Column style={{ width: '30%' }}>
             <Text style={lineAmount}>{p.shippingPending ? t.shipPending : p.shipping > 0 ? money(p.shipping) : t.free}</Text>
