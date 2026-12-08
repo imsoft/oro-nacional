@@ -128,7 +128,7 @@ const RegisterPage = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <main className="flex-1 flex items-center justify-center px-6 py-12 pt-32">
+        <main className="flex-1 flex items-center justify-center px-6 py-12 pt-12">
           <div className="w-full max-w-md text-center">
             <div className="flex justify-center mb-6">
               <div className="rounded-full bg-[#D4AF37]/10 p-6">
@@ -196,7 +196,7 @@ const RegisterPage = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center px-6 py-12 pt-32">
+      <main className="flex-1 flex items-center justify-center px-6 py-12 pt-12">
         <div className="w-full max-w-md">
           {/* Header */}
           <div className="text-center mb-8">

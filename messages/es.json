@@ -1889,7 +1889,8 @@
       "note": "Precios en pesos mexicanos (MXN), antes de envío. En el pedido personalizado el precio final varía según los modelos y se confirma al finalizar.",
       "checkout": "Finalizar compra",
       "keep": "Seguir comprando",
-      "whatsapp": "Enviar mi pedido por WhatsApp"
+      "whatsapp": "Enviar mi pedido por WhatsApp",
+      "legacy": "{count, plural, one {Tienes # pieza} other {Tienes # piezas}} en tu carrito de joyería. Ver carrito →"
     },
     "wa": {
       "greeting": "Hola, quiero hacer un pedido:",

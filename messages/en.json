@@ -1897,7 +1897,8 @@
       "note": "Prices in Mexican pesos (MXN), before shipping. For custom orders the final price depends on the models and is confirmed at checkout.",
       "checkout": "Checkout",
       "keep": "Keep shopping",
-      "whatsapp": "Send my order by WhatsApp"
+      "whatsapp": "Send my order by WhatsApp",
+      "legacy": "{count, plural, one {You have # piece} other {You have # pieces}} in your jewelry cart. View cart →"
     },
     "wa": {
       "greeting": "Hi, I would like to place an order:",

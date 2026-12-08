@@ -34,6 +34,11 @@ interface BroquelCartState {
   addPackage: (key: string) => void;
   removePackage: (key: string) => void;
   clear: () => void;
+  /**
+   * Quita del carrito los modelos y paquetes que ya no están a la venta
+   * (ocultos, pasados a próximos o borrados), para que no ocupen lugar.
+   */
+  prune: (validCodes: ReadonlySet<string>, validPackages: ReadonlySet<string>) => void;
 }
 
 const sumPairs = (qty: Record<string, number>) =>
@@ -60,9 +65,12 @@ export const useBroquelCartStore = create<BroquelCartState>()(
           const cap = s.pack || Infinity;
           let n = Math.floor(Number.isFinite(pairs) ? pairs : 0);
           n = Math.max(0, Math.min(n, MAX_PAIRS_PER_MODEL));
-          // Con paquete personalizado no se pasa del tamaño elegido
-          const room = cap - (sumPairs(s.qty) - current);
-          if (n > room) n = Math.max(0, room);
+          // Con paquete personalizado no se pasa del tamaño elegido. Solo limita al
+          // subir: si ya se pasó (cambió a un paquete menor), «−» quita de uno en uno.
+          if (n > current) {
+            const room = cap - (sumPairs(s.qty) - current);
+            if (n > room) n = Math.max(current, room);
+          }
           const qty = { ...s.qty };
           if (n <= 0) delete qty[code];
           else qty[code] = n;
@@ -90,6 +98,18 @@ export const useBroquelCartStore = create<BroquelCartState>()(
         }),
 
       clear: () => set({ qty: {}, pkgs: {}, pack: 0 }),
+
+      prune: (validCodes, validPackages) =>
+        set((s) => {
+          const qtyKeys = Object.keys(s.qty).filter((k) => !validCodes.has(k));
+          const pkgKeys = Object.keys(s.pkgs).filter((k) => !validPackages.has(k));
+          if (qtyKeys.length === 0 && pkgKeys.length === 0) return s;
+          const qty = { ...s.qty };
+          const pkgs = { ...s.pkgs };
+          qtyKeys.forEach((k) => delete qty[k]);
+          pkgKeys.forEach((k) => delete pkgs[k]);
+          return { qty, pkgs };
+        }),
     }),
     {
       name: "on-broquel-cart",

@@ -4,7 +4,15 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useBroquelCartStore } from "@/stores/broquel-cart-store";
+import { useLegacyCartCount } from "@/hooks/use-cart-count";
 import { formatMxn, type CartSummary } from "@/lib/broquel-catalog/cart";
+
+/**
+ * El pago del catálogo nuevo (tarjeta, transferencia y link) llega en la etapa 2.
+ * Mientras tanto el pedido se envía por WhatsApp: el checkout anterior no lee
+ * este carrito y dejaría al cliente en un carrito vacío.
+ */
+const CHECKOUT_READY = false;
 
 interface CartDrawerProps {
   summary: CartSummary;
@@ -16,8 +24,16 @@ interface CartDrawerProps {
 export function CartTab({ pairs }: { pairs: number }) {
   const t = useTranslations("bcat.cart");
   const toggle = useBroquelCartStore((s) => s.toggleOpen);
+  const open = useBroquelCartStore((s) => s.open);
   return (
-    <button type="button" className="ctab" aria-label={t("tab")} aria-controls="carrito" onClick={toggle}>
+    <button
+      type="button"
+      className="ctab"
+      aria-label={t("tab")}
+      aria-expanded={open}
+      aria-controls={open ? "carrito" : undefined}
+      onClick={toggle}
+    >
       {pairs > 0 && <span className="cbadge">{pairs}</span>}
       <span className="v">{t("tab")}</span>
     </button>
@@ -32,15 +48,20 @@ export function CartDrawer({ summary, pack, whatsAppHref }: CartDrawerProps) {
   const removePackage = useBroquelCartStore((s) => s.removePackage);
   const setPairs = useBroquelCartStore((s) => s.setPairs);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const legacyCount = useLegacyCartCount();
 
-  // Foco en «cerrar» al abrir y Esc para cerrar
+  // Foco en «cerrar» al abrir, Esc para cerrar y el foco regresa al botón que lo abrió
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
   }, [setOpen]);
 
   const pairsWord = (n: number) => (n === 1 ? t("pair") : t("pairs"));
@@ -57,6 +78,13 @@ export function CartDrawer({ summary, pack, whatsAppHref }: CartDrawerProps) {
       </div>
       <div className="dbody">
         {summary.empty && <p className="dmuted">{t("empty")}</p>}
+        {legacyCount > 0 && (
+          <p className="dmuted">
+            <Link href="/cart" className="dlegacy">
+              {t("legacy", { count: legacyCount })}
+            </Link>
+          </p>
+        )}
 
         {hasPkgs && <div className="dsec">{t("packages")}</div>}
         {summary.packageLines.map((l) => (
@@ -122,13 +150,22 @@ export function CartDrawer({ summary, pack, whatsAppHref }: CartDrawerProps) {
           <strong>{formatMxn(summary.total)}</strong>
         </div>
         <span className="dnote">{t("note")}</span>
-        <Link className="dbtn" href="/checkout">
-          {t("checkout")}
-        </Link>
+        {CHECKOUT_READY ? (
+          <Link className="dbtn" href="/checkout">
+            {t("checkout")}
+          </Link>
+        ) : (
+          whatsAppHref &&
+          !summary.empty && (
+            <a className="dbtn" href={whatsAppHref} target="_blank" rel="noopener noreferrer">
+              {t("whatsapp")}
+            </a>
+          )
+        )}
         <button type="button" className="dlink" onClick={() => setOpen(false)}>
           {t("keep")}
         </button>
-        {whatsAppHref && (
+        {CHECKOUT_READY && whatsAppHref && !summary.empty && (
           <a className="dlink" href={whatsAppHref} target="_blank" rel="noopener noreferrer">
             {t("whatsapp")}
           </a>

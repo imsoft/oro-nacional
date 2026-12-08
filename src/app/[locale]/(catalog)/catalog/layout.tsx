@@ -29,7 +29,7 @@ export async function generateMetadata({
       siteName: 'Oro Nacional',
       images: [
         {
-          url: `${baseUrl}/logos/logo-oro-nacional.png`,
+          url: `${baseUrl}/rediseno/og-catalogo.jpg`,
           width: 1200,
           height: 630,
           alt: title,
@@ -40,7 +40,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title,
       description,
-      images: [`${baseUrl}/logos/logo-oro-nacional.png`],
+      images: [`${baseUrl}/rediseno/og-catalogo.jpg`],
       creator: '@OroNacional',
       site: '@OroNacional',
     },

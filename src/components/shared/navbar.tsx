@@ -53,6 +53,7 @@ const Navbar = () => {
   // «Carrito» lleva al catálogo con el panel abierto.
   const onCatalog = pathname === "/catalog";
   const toggleCart = useBroquelCartStore((s) => s.toggleOpen);
+  const cartOpen = useBroquelCartStore((s) => s.open);
   // En el diseño la barra fija no repite «Carrito» dentro del catálogo
   const stickyCart = !onCatalog;
 
@@ -77,7 +78,8 @@ const Navbar = () => {
               <button
                 type="button"
                 aria-label={cartLabel}
-                aria-controls="carrito"
+                aria-expanded={cartOpen}
+                aria-controls={cartOpen ? "carrito" : undefined}
                 className="hbtn cartb"
                 onClick={toggleCart}
               >

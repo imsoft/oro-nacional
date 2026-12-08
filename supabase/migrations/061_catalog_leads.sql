@@ -1,5 +1,6 @@
 -- ============================================
--- 061: Prospectos «Avísame» del catálogo (rediseño 2026)
+-- 061: Prospectos «Avísame» del catálogo y columnas privadas del catálogo
+-- (rediseño 2026)
 -- ============================================
 -- En la pestaña «Próximos modelos» el cliente deja su nombre y su WhatsApp para
 -- que le avisen cuando lleguen los modelos nuevos. El formulario escribe por la
@@ -64,3 +65,19 @@ $$;
 -- La función solo la llama el servidor (service role)
 REVOKE ALL ON FUNCTION public.upsert_catalog_lead(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.upsert_catalog_lead(TEXT, TEXT, TEXT, TEXT) TO service_role;
+
+-- ============================================
+-- Columnas privadas de broquel_catalog
+-- ============================================
+-- La 060 dio lectura de la tabla completa al público. Inventario, mínimo, precio
+-- SIA de referencia y el enlace a la subcategoría (costos) son internos: el
+-- público y los clientes con sesión solo leen las columnas del catálogo. El
+-- servidor (service role) sigue leyendo todo; el panel del catálogo (etapa 4)
+-- escribe y lee esas columnas por rutas de servidor.
+REVOKE SELECT ON public.broquel_catalog FROM anon, authenticated;
+GRANT SELECT (
+  id, code, name_es, name_en, family_key, status, season_label,
+  measure_label, measure_mm, measure_approx, viewer_shape,
+  photo_path, photo_full_path, face_photo_path, face_width, face_height,
+  tags, sort_order, created_at, updated_at
+) ON public.broquel_catalog TO anon, authenticated;

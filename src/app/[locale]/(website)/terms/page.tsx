@@ -47,7 +47,7 @@ const TermsPage = async ({ params }: { params: Params }) => {
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
-      <main className="flex-1 mx-auto max-w-4xl px-6 lg:px-8 pt-32 pb-24 lg:py-32">
+      <main className="flex-1 mx-auto max-w-4xl px-6 lg:px-8 pt-12 pb-24 lg:pt-16 lg:pb-32">
         <Link
           href="/"
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors mb-8"

@@ -91,7 +91,7 @@ const LoginForm = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center px-6 py-12 pt-32">
+      <main className="flex-1 flex items-center justify-center px-6 py-12 pt-12">
         <div className="w-full max-w-md">
           {/* Header */}
           <div className="text-center mb-8">

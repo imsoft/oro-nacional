@@ -14,7 +14,7 @@ const ContactPage = () => {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-b from-muted/50 to-background pt-32 lg:pt-40 pb-8 lg:pb-12">
+      <section className="relative bg-gradient-to-b from-muted/50 to-background pt-12 lg:pt-16 pb-8 lg:pb-12">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="text-center">
             <p className="text-sm font-semibold text-[#D4AF37] uppercase tracking-wide">

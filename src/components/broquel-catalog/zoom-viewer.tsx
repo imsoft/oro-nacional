@@ -69,12 +69,33 @@ export function ZoomViewer({ photo, onClose }: { photo: ZoomPhoto; onClose: () =
     [zoomAt]
   );
 
-  // Teclado, bloqueo del scroll de la página y foco inicial
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Teclado, bloqueo del scroll de la página, foco atrapado en el visor y
+  // regreso del foco al elemento que lo abrió
   useEffect(() => {
     const prev = document.body.style.overflow;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab" && dialogRef.current) {
+        const items = [...dialogRef.current.querySelectorAll<HTMLElement>("button")];
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (!dialogRef.current.contains(active)) {
+          e.preventDefault();
+          first?.focus();
+        } else if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+        return;
+      }
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -86,6 +107,7 @@ export function ZoomViewer({ photo, onClose }: { photo: ZoomPhoto; onClose: () =
     return () => {
       document.body.style.overflow = prev;
       document.removeEventListener("keydown", onKey, true);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [onClose, zoomCenter]);
 
@@ -172,7 +194,7 @@ export function ZoomViewer({ photo, onClose }: { photo: ZoomPhoto; onClose: () =
   };
 
   return createPortal(
-    <div className="on-zoom" role="dialog" aria-modal="true" aria-label={photo.alt || t("aria")}>
+    <div ref={dialogRef} className="on-zoom" role="dialog" aria-modal="true" aria-label={photo.alt || t("aria")}>
       <div className="on-zoom-bar">
         <div className="on-zoom-cap">{photo.caption || photo.alt}</div>
         <div className="on-zoom-btns">

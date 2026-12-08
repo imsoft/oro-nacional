@@ -18,7 +18,8 @@ const ICON_PROPS = {
   "aria-hidden": true,
 };
 
-type FooterLink = { key: string; href: string };
+/** file: archivo estático (PDF), se abre en otra pestaña sin prefijo de idioma. */
+type FooterLink = { key: string; href: string; file?: boolean };
 
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
@@ -26,8 +27,9 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { key: "available", href: "/catalog" },
       { key: "upcoming", href: "/catalog?tab=proximos" },
-      { key: "packages", href: "/#paquetes" },
-      { key: "digitalCatalog", href: "/#descargas" },
+      // Mientras el inicio nuevo (etapa 3) no tenga sus secciones, van al catálogo
+      { key: "packages", href: "/catalog#paquetes" },
+      { key: "digitalCatalog", href: "/rediseno/pdf/catalogo-digital-2026.pdf", file: true },
     ],
   },
   {
@@ -120,11 +122,17 @@ const Footer = () => {
         {COLUMNS.map((col) => (
           <div className="fcol" key={col.title}>
             <h4>{t(`footer.${col.title}`)}</h4>
-            {col.links.map((l) => (
-              <Link key={l.key} href={l.href}>
-                {t(`footer.${l.key}`)}
-              </Link>
-            ))}
+            {col.links.map((l) =>
+              l.file ? (
+                <a key={l.key} href={l.href} target="_blank" rel="noopener">
+                  {t(`footer.${l.key}`)}
+                </a>
+              ) : (
+                <Link key={l.key} href={l.href}>
+                  {t(`footer.${l.key}`)}
+                </Link>
+              )
+            )}
           </div>
         ))}
       </div>

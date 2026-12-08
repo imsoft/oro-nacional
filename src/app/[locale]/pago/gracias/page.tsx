@@ -25,7 +25,7 @@ const ThanksContent = () => {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <section className="pt-32 lg:pt-40 pb-16 lg:pb-24">
+      <section className="pt-12 lg:pt-16 pb-16 lg:pb-24">
         <div className="mx-auto max-w-2xl px-6 lg:px-8 text-center">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#D4AF37]/10 mb-6">
             <CheckCircle2 className="h-10 w-10 text-[#D4AF37]" />

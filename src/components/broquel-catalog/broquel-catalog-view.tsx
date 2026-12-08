@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useBroquelCartStore, CUSTOM_PACK_SIZES, type CustomPackSize } from "@/stores/broquel-cart-store";
 import { applyDiscount } from "@/lib/broquel-catalog/discounts";
 import {
@@ -125,8 +126,22 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   const pkgs = useMemo(() => (hydrated ? storePkgs : {}), [hydrated, storePkgs]);
 
   // ---------- Estado de la vista ----------
-  const [vista, setVista] = useState<Vista>("disp");
+  // ?tab=proximos abre la pestaña de próximos (enlaces del pie y del inicio).
+  // Se lee también al cambiar la URL estando ya en el catálogo.
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const wantsCart = searchParams.get("carrito") === "1";
+  const [vista, setVista] = useState<Vista>(tabParam === "proximos" ? "prox" : "disp");
+  const [seenTab, setSeenTab] = useState(tabParam);
   const [fam, setFam] = useState("ALL");
+  if (tabParam !== seenTab) {
+    // Ajuste durante el render (patrón de React para estado derivado de props)
+    setSeenTab(tabParam);
+    if (tabParam === "proximos" || tabParam === "disponibles") {
+      setVista(tabParam === "proximos" ? "prox" : "disp");
+      setFam("ALL");
+    }
+  }
   const [q, setQ] = useState("");
   const [dis, setDis] = useState("ALL");
   const [pminSel, setPminSel] = useState<number | null>(null);
@@ -138,25 +153,27 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   const [zoom, setZoom] = useState<ZoomPhoto | null>(null);
   const closeZoom = useCallback(() => setZoom(null), []);
 
-  // ?tab=proximos abre la pestaña de próximos; ?carrito=1 abre el carrito
+  // Al llegar con ?tab=proximos, lleva la vista a las pestañas
   useEffect(() => {
+    if (tabParam !== "proximos") return;
+    const id = requestAnimationFrame(() =>
+      document.getElementById("vista-tabs")?.scrollIntoView({ block: "center" })
+    );
+    return () => cancelAnimationFrame(id);
+  }, [tabParam]);
+
+  // ?carrito=1 (botón «Carrito» de otras páginas) abre el panel y se quita de la URL
+  useEffect(() => {
+    if (!wantsCart) return;
+    setCartOpen(true);
     const params = new URLSearchParams(window.location.search);
-    const tab = params.get("tab");
-    const wantsCart = params.get("carrito") === "1";
-    if (tab === "proximos") {
-      // Tras el primer pintado: cambia de pestaña y lleva la vista a las pestañas
-      requestAnimationFrame(() => {
-        setVista("prox");
-        document.getElementById("vista-tabs")?.scrollIntoView({ block: "center" });
-      });
-    }
-    if (wantsCart) {
-      setCartOpen(true);
-      params.delete("carrito");
-      const qs = params.toString();
-      window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
-    }
-  }, [setCartOpen]);
+    params.delete("carrito");
+    const qs = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
+  }, [wantsCart, setCartOpen]);
+
+  // El panel del carrito se cierra al salir del catálogo
+  useEffect(() => () => setCartOpen(false), [setCartOpen]);
 
   // ---------- Datos ----------
   const modelName = useCallback((m: BroquelModel) => (en ? m.nameEn || m.name : m.name), [en]);
@@ -189,6 +206,13 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
     for (const p of catalog.packages) map.set(String(p.pairs), { key: String(p.pairs), pairs: p.pairs, option: 0, price: p.price });
     return map;
   }, [catalog.packages]);
+
+  // Modelos o paquetes guardados que ya no están a la venta salen del carrito
+  const prune = useBroquelCartStore((s) => s.prune);
+  useEffect(() => {
+    if (!hydrated) return;
+    prune(new Set(availableModels.keys()), new Set(variants.keys()));
+  }, [hydrated, prune, availableModels, variants]);
 
   const summary = useMemo(
     () => summarizeCart({ qty, pack, pkgs }, availableModels, variants, packDiscount),
@@ -330,7 +354,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
     const openZoom = () => setZoom({ src: m.photoFull || m.photo || "", alt: name, caption });
     const price = m.pricePerPair;
     return (
-      <article key={m.code} className={`pcard2${n > 0 ? " sel" : ""}${earOpen && ei >= 0 && ei === earCur ? " ear" : ""}`}>
+      <article key={m.code} id={isDisp ? m.code : undefined} className={`pcard2${n > 0 ? " sel" : ""}${earOpen && ei >= 0 && ei === earCur ? " ear" : ""}`}>
         <div className="pimgw">
           <button
             type="button"
@@ -431,8 +455,11 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
       <section aria-label={t("aria")}>
         <div className="cat-hero">
           <div className="wrap cat-hero-in">
-            <div className="pf">{t("hero.kicker")}</div>
-            <h1 className="gv">{t("hero.title")}</h1>
+            {/* El h1 lleva las dos líneas del diseño: «Broquel» y «Catálogo» */}
+            <h1 className="cat-h1">
+              <span className="pf">{t("hero.kicker")}</span>{" "}
+              <span className="gv">{t("hero.title")}</span>
+            </h1>
           </div>
         </div>
         <div className="wrap cat-tabsrow">
@@ -523,7 +550,13 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
                 {barMsg}
               </span>
             </div>
-            <button type="button" className="pkbar-cart" aria-controls="carrito" onClick={toggleCart}>
+            <button
+              type="button"
+              className="pkbar-cart"
+              aria-expanded={cartOpen}
+              aria-controls={cartOpen ? "carrito" : undefined}
+              onClick={toggleCart}
+            >
               {t("bar.viewCart", { count: cartPairs })}
             </button>
           </div>

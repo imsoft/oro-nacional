@@ -24,6 +24,11 @@ if (typeof window !== "undefined") {
   throw new Error("broquel-catalog/server solo puede usarse en el servidor");
 }
 
+/** Columnas de broquel_catalog que puede leer el público (ver migración 061). */
+const PUBLIC_CATALOG_COLUMNS =
+  "id, code, name_es, name_en, family_key, status, season_label, measure_label, measure_mm, measure_approx, " +
+  "viewer_shape, photo_path, photo_full_path, face_photo_path, face_width, face_height, tags, sort_order";
+
 interface BroquelCostRow {
   subcategory_id: string;
   gold_grams: number | string;
@@ -117,7 +122,11 @@ export async function getBroquelCatalog(): Promise<BroquelCatalog> {
 
   const [familiesRes, catalogRes] = await Promise.all([
     client.from("broquel_families").select("*").order("sort_disponibles", { ascending: true }),
-    client.from("broquel_catalog").select("*").order("sort_order", { ascending: true }),
+    // Sin service role solo se pueden leer las columnas públicas (migración 061)
+    client
+      .from("broquel_catalog")
+      .select(admin ? "*" : PUBLIC_CATALOG_COLUMNS)
+      .order("sort_order", { ascending: true }),
   ]);
 
   if (familiesRes.error) console.error("[broquel-catalog] familias:", familiesRes.error);
@@ -125,7 +134,7 @@ export async function getBroquelCatalog(): Promise<BroquelCatalog> {
 
   const familyRows = (familiesRes.data ?? []) as BroquelFamilyRow[];
   // Con service role llegan también los ocultos: cuentan para reescalar los paquetes
-  const allRows = (catalogRes.data ?? []) as BroquelCatalogRow[];
+  const allRows = (catalogRes.data ?? []) as unknown as BroquelCatalogRow[];
 
   // Precios por par (solo con service role)
   const priceByCode = new Map<string, number>();

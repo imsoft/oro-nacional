@@ -82,7 +82,7 @@ export default function ProductPage({ params }: ProductPageProps) {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="flex items-center justify-center min-h-[60vh] pt-32">
+        <div className="flex items-center justify-center min-h-[60vh] pt-12">
           <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
         </div>
         <Footer />
@@ -211,7 +211,7 @@ export default function ProductPage({ params }: ProductPageProps) {
       <div className="min-h-screen bg-background">
         <Navbar />
 
-        <main className="mx-auto max-w-7xl px-6 lg:px-8 pt-32">
+        <main className="mx-auto max-w-7xl px-6 lg:px-8 pt-12">
           {/* Breadcrumbs */}
           <Breadcrumbs
             items={[

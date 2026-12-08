@@ -62,7 +62,7 @@ export default function BlogPostPage({
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="flex items-center justify-center min-h-[60vh] pt-32">
+        <div className="flex items-center justify-center min-h-[60vh] pt-12">
           <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
         </div>
         <Footer />
@@ -75,7 +75,7 @@ export default function BlogPostPage({
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="flex flex-col items-center justify-center pt-32 pb-20 px-6">
+        <div className="flex flex-col items-center justify-center pt-12 pb-20 px-6">
           <h1 className="text-2xl font-bold text-foreground mb-4">{t("postNotFound")}</h1>
           <p className="text-muted-foreground mb-6">{t("postNotFoundDescription")}</p>
           <Link
@@ -96,7 +96,7 @@ export default function BlogPostPage({
       <Navbar />
 
       {/* Volver al blog */}
-      <div className="bg-muted/30 border-b border-border pt-28 lg:pt-32">
+      <div className="bg-muted/30 border-b border-border pt-8 lg:pt-12">
         <div className="mx-auto max-w-4xl px-6 lg:px-8 py-4">
           <Link
             href="/blog"

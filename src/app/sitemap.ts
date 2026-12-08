@@ -12,10 +12,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/contact',
     '/catalog',
     '/blog',
-    '/rings',
-    '/necklaces',
-    '/earrings',
-    '/bracelets',
+    // /rings, /necklaces, /earrings y /bracelets salen del sitemap: el catálogo
+    // del rediseño es de broqueles y esas categorías no tienen productos activos.
+    // Sus redirecciones al catálogo quedan para la etapa 5.
     '/shipping',
     '/care',
     '/faq',
