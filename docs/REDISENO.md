@@ -180,7 +180,7 @@ Requiere `supabase/migrations/069_media_library.sql`, después de la 065. **Sin 
 
 ## Migraciones del rediseño
 
-Se corren en el SQL Editor de Supabase, en orden; todas se pueden correr más de una vez: 061 (prospectos), 062 (pago), 063 (textos y secciones), 064 (reglas de la tienda y paquetes), 065 (fotos, enlaces y referencias), 066 (contacto, efectivo, contraseña de Precios), 067 (paquetes de cualquier número de pares), 068 (menú principal y pie), 069 (biblioteca de medios y video), 070 (cierra permisos de productos y Storage) y 071 (activa RLS en categorías, tallas, imágenes y especificaciones); estas dos urgen también en producción.
+Se corren en el SQL Editor de Supabase, en orden; todas se pueden correr más de una vez: 061 (prospectos), 062 (pago), 063 (textos y secciones), 064 (reglas de la tienda y paquetes), 065 (fotos, enlaces y referencias), 066 (contacto, efectivo, contraseña de Precios), 067 (paquetes de cualquier número de pares), 068 (menú principal y pie), 069 (biblioteca de medios y video), 070 (cierra permisos de productos y Storage) , 071 (activa RLS en categorías, tallas, imágenes y especificaciones) y 072 (activa RLS en blog, mensajes de contacto, direcciones y tablas antiguas); estas tres urgen también en producción.
 
 ## Pendiente del cliente
 

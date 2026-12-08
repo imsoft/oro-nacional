@@ -92,6 +92,7 @@ export function ContactForm() {
           <label htmlFor="ct-name">{t("name")} {req}</label>
           <input
             id="ct-name"
+            maxLength={120}
             type="text"
             autoComplete="name"
             required
@@ -104,13 +105,14 @@ export function ContactForm() {
         </div>
         <div className="fld">
           <label htmlFor="ct-phone">{t("phone")}</label>
-          <input id="ct-phone" type="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} />
+          <input id="ct-phone" type="tel" maxLength={30} autoComplete="tel" value={values.phone} onChange={set("phone")} />
         </div>
       </div>
       <div className="fld">
         <label htmlFor="ct-email">{t("email")} {req}</label>
         <input
           id="ct-email"
+          maxLength={254}
           type="email"
           autoComplete="email"
           required
@@ -133,6 +135,7 @@ export function ContactForm() {
         <label htmlFor="ct-message">{t("message")} {req}</label>
         <textarea
           id="ct-message"
+          maxLength={5000}
           rows={5}
           required
           value={values.message}
