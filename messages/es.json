@@ -2206,5 +2206,134 @@
       "q7": "¿Qué formas de pago aceptan?",
       "a7": "Aceptamos tarjeta de crédito o débito y transferencia. Con tarjetas participantes puedes pagar a meses con intereses."
     }
+  },
+  "blogPage": {
+    "meta": {
+      "title": "Blog: guías y novedades | Oro Nacional",
+      "description": "Guías para elegir broqueles de oro 10K, novedades del catálogo y consejos para cuidarlos. Blog de Oro Nacional, Guadalajara, Jalisco."
+    },
+    "eyebrow": "Blog",
+    "title": "Guías y novedades",
+    "lead": "Cómo elegir, qué viene y cómo cuidar tus broqueles de oro 10K.",
+    "read": "Leer artículo",
+    "emptyEyebrow": "Muy pronto",
+    "emptyTitle": "Estamos preparando las primeras guías",
+    "emptyText": "Pronto publicaremos artículos para elegir, combinar y cuidar tus broqueles de oro 10K. Mientras tanto, conoce los modelos del catálogo.",
+    "emptyCta": "Ver catálogo",
+    "back": "Volver al blog",
+    "by": "Por {name}",
+    "minutes": "{count} min de lectura",
+    "tags": "Etiquetas",
+    "ctaTitle": "¿Listo para elegir tus broqueles?",
+    "ctaText": "Arma tu paquete con los modelos que más te gusten: desde 10 pares tienes 15% de descuento.",
+    "ctaCatalog": "Ver catálogo",
+    "ctaContact": "Escríbenos",
+    "moreEyebrow": "Sigue leyendo",
+    "moreTitle": "Más artículos",
+    "notFoundTitle": "Artículo no encontrado | Oro Nacional"
+  },
+  "legalPage": {
+    "meta": {
+      "privacyTitle": "Política de privacidad | Oro Nacional",
+      "privacyDescription": "Cómo Oro Nacional recaba, usa y protege tus datos personales, tus derechos ARCO y el uso de cookies en el sitio.",
+      "termsTitle": "Aviso legal y términos de uso | Oro Nacional",
+      "termsDescription": "Reglas para usar el sitio de Oro Nacional: propiedad intelectual, uso del sitio, enlaces a terceros y legislación aplicable."
+    },
+    "eyebrow": "Legal",
+    "title": "Privacidad y términos de uso",
+    "lead": "Aquí encuentras cómo cuidamos tus datos personales y las reglas para usar nuestro sitio.",
+    "tabsLabel": "Secciones legales",
+    "tabPrivacy": "Política de privacidad",
+    "tabTerms": "Aviso legal y términos de uso",
+    "tabCookies": "Cookies",
+    "privacy": {
+      "title": "Política de privacidad",
+      "s1Title": "1. Responsable del tratamiento de datos personales",
+      "s1Text": "{company}, con domicilio en {address}, es responsable del tratamiento, uso y protección de los datos personales proporcionados por sus clientes, en cumplimiento con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).",
+      "s2Title": "2. Datos personales que recabamos",
+      "s2Intro": "Oro Nacional recaba los siguientes datos personales de manera directa o indirecta a través de su sitio web, redes sociales, o durante el proceso de compra:",
+      "s2Items": [
+        "Nombre completo",
+        "Dirección de envío y facturación",
+        "Teléfono de contacto",
+        "Correo electrónico",
+        "RFC (en caso de requerir factura)",
+        "Información de pago (procesada por terceros con protocolos de seguridad)",
+        "Historial de compras y preferencias"
+      ],
+      "s2Note": "No se solicitan ni almacenan datos sensibles (como estado de salud, religión, orientación sexual, etc.).",
+      "s3Title": "3. Finalidades del tratamiento de datos",
+      "s3PrimaryTitle": "Finalidades principales",
+      "s3PrimaryItems": [
+        "Procesar pedidos y realizar la entrega de productos.",
+        "Emitir comprobantes fiscales.",
+        "Gestionar pagos y cobros.",
+        "Brindar atención al cliente y soporte postventa."
+      ],
+      "s3SecondaryTitle": "Finalidades secundarias",
+      "s3SecondaryItems": [
+        "Enviar promociones, novedades y lanzamientos de productos.",
+        "Realizar encuestas de satisfacción y análisis de mercado.",
+        "Mejorar la experiencia del usuario en el sitio web."
+      ],
+      "s3OptOut": "El titular puede negar el uso de sus datos para finalidades secundarias enviando un correo a <mail>{email}</mail> con el asunto “Cancelación de uso secundario de datos”.",
+      "s4Title": "4. Transferencia de datos personales",
+      "s4Intro": "Oro Nacional no vende, renta ni cede datos personales a terceros. Únicamente se comparten con:",
+      "s4Items": [
+        "Empresas de mensajería (para entrega de productos).",
+        "Plataformas de pago (para procesar transacciones).",
+        "Autoridades fiscales o judiciales, en caso de requerimiento legal."
+      ],
+      "s4Note": "Todos los terceros están sujetos a cláusulas de confidencialidad y protección de datos conforme a la ley mexicana.",
+      "s5Title": "5. Derechos ARCO (acceso, rectificación, cancelación y oposición)",
+      "s5Intro": "El titular tiene derecho a:",
+      "s5Rights": [
+        "Acceder a sus datos personales.",
+        "Rectificar información incorrecta.",
+        "Cancelar sus datos cuando considere que no se requieren.",
+        "Oponerse al uso de sus datos para fines específicos."
+      ],
+      "s5Request": "Para ejercer estos derechos, el titular deberá enviar una solicitud escrita al correo <mail>{email}</mail>, incluyendo:",
+      "s5Requirements": [
+        "Nombre completo y medio de contacto.",
+        "Descripción clara del derecho que desea ejercer.",
+        "Copia de identificación oficial vigente."
+      ],
+      "s5Deadline": "El plazo de respuesta será de máximo 15 días hábiles a partir de la recepción de la solicitud.",
+      "s6Title": "6. Uso de cookies y tecnologías similares",
+      "s6Text1": "El sitio web de Oro Nacional utiliza cookies y etiquetas web para mejorar la experiencia del usuario, analizar tráfico y ofrecer contenido personalizado.",
+      "s6Text2": "El usuario puede deshabilitar las cookies desde su navegador sin afectar la funcionalidad básica del sitio.",
+      "s7Title": "7. Protección de la información",
+      "s7Text": "Oro Nacional aplica medidas de seguridad administrativa, técnica y física para proteger los datos personales contra daño, pérdida, alteración o acceso no autorizado.",
+      "s8Title": "8. Cambios a la política de privacidad",
+      "s8Text1": "Oro Nacional podrá modificar esta política para cumplir con actualizaciones legales o mejoras internas.",
+      "s8Text2": "Cualquier cambio será notificado a través del sitio web {website}, en la sección “Política de privacidad”.",
+      "s9Title": "9. Legislación y jurisdicción",
+      "s9Text1": "Esta Política de Privacidad se rige por la legislación mexicana, en particular por la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.",
+      "s9Text2": "Cualquier controversia será resuelta ante los tribunales competentes de la Ciudad de Guadalajara, Jalisco, México."
+    },
+    "terms": {
+      "title": "Aviso legal y términos de uso",
+      "s1Title": "1. Propiedad intelectual",
+      "s1Text1": "Todo el contenido del sitio web {website}, incluyendo logotipos, imágenes, textos, fotografías, diseños, descripciones y código fuente, es propiedad exclusiva de {company}.",
+      "s1Text2": "Queda estrictamente prohibida su reproducción, distribución o uso sin autorización expresa por escrito.",
+      "s2Title": "2. Uso del sitio web",
+      "s2Intro": "El usuario se compromete a:",
+      "s2Items": [
+        "Usar el sitio únicamente para fines lícitos.",
+        "No realizar actividades que afecten la seguridad o funcionalidad del sitio.",
+        "No copiar ni distribuir contenidos sin autorización."
+      ],
+      "s2Note": "Oro Nacional se reserva el derecho de restringir el acceso o cancelar cuentas que incumplan estos términos.",
+      "s3Title": "3. Enlaces a sitios de terceros",
+      "s3Text": "El sitio puede contener enlaces a páginas externas. Oro Nacional no se responsabiliza por el contenido, políticas o prácticas de dichos sitios.",
+      "s4Title": "4. Exención de responsabilidad",
+      "s4Text1": "Oro Nacional no garantiza que el sitio web esté libre de errores o interrupciones.",
+      "s4Text2": "No será responsable por pérdidas derivadas del uso del sitio, fallas tecnológicas, errores tipográficos o información desactualizada.",
+      "s5Title": "5. Modificaciones de los términos",
+      "s5Text": "Oro Nacional podrá actualizar los presentes Términos de Uso en cualquier momento, notificando los cambios en el sitio web. El uso continuo del sitio implica la aceptación de las modificaciones.",
+      "s6Title": "6. Legislación aplicable",
+      "s6Text": "Este Aviso Legal se rige por las leyes mexicanas. Cualquier disputa relacionada con el uso del sitio será competencia de los tribunales de Guadalajara, Jalisco, México."
+    }
   }
 }

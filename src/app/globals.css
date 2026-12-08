@@ -6,6 +6,8 @@
 @import "../styles/on-home.css";
 @import "../styles/on-about.css";
 @import "../styles/on-contact.css";
+@import "../styles/on-blog.css";
+@import "../styles/on-legal.css";
 
 @custom-variant dark (&:is(.dark *));
 

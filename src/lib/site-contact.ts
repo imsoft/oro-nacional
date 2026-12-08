@@ -41,3 +41,13 @@ export const SITE_OPENING_HOURS = [
   },
   { days: ["Saturday"], opens: "10:00", closes: "15:00" },
 ] as const;
+
+/**
+ * Datos de la empresa para los textos legales (privacidad y términos).
+ * Domicilio: por ahora el de la tienda; si el domicilio fiscal es otro,
+ * cámbialo aquí.
+ */
+export const SITE_LEGAL = {
+  companyName: "Oro Nacional S.A. de C.V.",
+  address: `${SITE_CONTACT.streetAddress}, ${SITE_CONTACT.city}, ${SITE_CONTACT.state}, México`,
+} as const;

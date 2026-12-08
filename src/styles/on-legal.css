@@ -1,0 +1,49 @@
+/*
+ * Privacidad y términos de uso del rediseño 2026 (Legal.dc.html).
+ *
+ * Copia del <style> del diseño (.lg, .ltab) y de los estilos en línea de sus
+ * secciones, pasados a clases. Todo vive bajo .on-legal, que va junto a
+ * .on-site en la raíz de la página (.wrap, .eyebrow y .h2 vienen de on-site.css).
+ */
+
+@layer components {
+  /* ---------- Tipografía de los textos legales ---------- */
+  .on-legal .lg h3 { margin: 34px 0 10px; font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; scroll-margin-top: 90px; }
+  .on-legal .lg h4 { margin: 20px 0 6px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #7E6637; font-weight: 700; }
+  .on-legal .lg p { margin: 0 0 12px; color: #4A433A; max-width: 760px; }
+  .on-legal .lg ul,
+  .on-legal .lg ol { margin: 0 0 14px; padding-left: 22px; color: #4A433A; max-width: 740px; }
+  .on-legal .lg ul { list-style: disc; }
+  .on-legal .lg ol { list-style: decimal; }
+  .on-legal .lg li { margin: 0 0 6px; }
+  .on-legal .lg-a { color: #7E6637; border-bottom: 1px solid #C5AB78; overflow-wrap: anywhere; }
+  .on-legal .lg-a:hover { color: #1B1515; }
+
+  /* ---------- Encabezado y pestañas ---------- */
+  .on-legal .lg-head { padding-top: 64px; padding-bottom: 40px; }
+  .on-legal .lg-head .eyebrow { margin-bottom: 14px; }
+  .on-legal .lg-head h1 { margin: 0 0 20px; font-weight: 800; font-size: 56px; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+  .on-legal .lg-head .lg-lead { max-width: 640px; font-size: 18px; }
+  .on-legal .lg-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .on-legal .ltab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border: 1px solid #D8D1C2; background: #fff; font-weight: 600; font-size: 14px; color: #1B1515; }
+  .on-legal .ltab:hover { background: #F7F5F0; }
+  .on-legal .ltab.on { background: linear-gradient(135deg, #DCCBA0 0%, #BDA46F 55%, #A38A56 100%); border-color: #BDA46F; }
+  .on-legal .ltab.on:hover { filter: brightness(1.07); }
+
+  /* ---------- Secciones ---------- */
+  .on-legal .lg-sec { padding-top: 24px; padding-bottom: 48px; scroll-margin-top: 90px; }
+  .on-legal .lg-sec:last-child { padding-bottom: 96px; }
+  .on-legal .lg-box { border-top: 1px solid #E7E2D8; padding-top: 40px; }
+  .on-legal .lg-box > .h2 { margin-top: 10px; }
+
+  /* ---------- Responsivo (media queries del diseño) ---------- */
+  @media (max-width: 600px) {
+    .on-legal .lg-head h1 { font-size: 42px; line-height: 1.05; }
+  }
+  @media (max-width: 460px) {
+    .on-legal .lg-head { padding-top: 48px; }
+    .on-legal .lg-head h1 { font-size: 36px; }
+    .on-legal .lg-box > .h2 { font-size: 30px; }
+    .on-legal .ltab { padding: 0 16px; }
+  }
+}
