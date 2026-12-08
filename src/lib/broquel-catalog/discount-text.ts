@@ -88,7 +88,8 @@ export function fillDiscountTokens<T>(
     if (typeof node === "string") {
       return node.includes("[[") ? node.replace(TOKEN_RE, (_, k: string) => values[k] ?? "") : node;
     }
-    if (node && typeof node === "object" && !Array.isArray(node)) {
+    if (Array.isArray(node)) return node.map(walk);
+    if (node && typeof node === "object") {
       const out: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(node as Record<string, unknown>)) out[k] = walk(v);
       return out;
