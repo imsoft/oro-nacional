@@ -93,7 +93,7 @@ export function CartDrawer({ summary, pack, whatsAppHref }: CartDrawerProps) {
                 {t("packageName", { pairs: l.pairs })}
                 {l.option ? ` · ${t("option", { n: l.option })}` : ""}
               </strong>
-              <small>{t("withBox")}</small>
+              {l.withBox !== false && <small>{t("withBox")}</small>}
             </span>
             <span className="dstep">
               <button type="button" aria-label={t("lessPackage")} onClick={() => removePackage(l.key)}>

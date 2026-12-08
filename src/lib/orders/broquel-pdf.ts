@@ -248,7 +248,7 @@ export async function buildBroquelOrderPdf(
     const imgW = img ? Math.min(60, (img.width / img.height) * imgH) : 0;
     const nameX = M + 8 + (kind === 'modelo' || kind === 'paquete' ? 68 : 0);
     let name = item.product_name;
-    if (locale === 'en' && kind === 'paquete' && item.package_pairs) name = `Package of ${item.package_pairs} pairs with box`;
+    if (locale === 'en' && kind === 'paquete' && item.package_pairs) name = `Package of ${item.package_pairs} pairs${/con caja/i.test(item.product_name) ? ' with box' : ''}`;
     if (locale === 'en' && kind === 'descuento') name = `Quantity discount (${Number(order.discount_percent ?? 0)}%)`;
     if (locale === 'en' && kind === 'financiamiento') name = `Financing cost (${order.installments_plan ?? ''} months)`;
     const nameLines = wrap(name, kind === 'modelo' ? font : bold, 10, colQty - 60 - nameX);

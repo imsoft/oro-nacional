@@ -469,7 +469,7 @@ function broquelEmailLines(order: Order, locale: 'es' | 'en'): BroquelEmailLine[
       detail = en ? `${qty} ${qty === 1 ? 'package' : 'packages'}` : `${qty} ${qty === 1 ? 'paquete' : 'paquetes'}`;
     }
     let name = item.product_name;
-    if (en && item.line_kind === 'paquete' && item.package_pairs) name = `Package of ${item.package_pairs} pairs with box`;
+    if (en && item.line_kind === 'paquete' && item.package_pairs) name = `Package of ${item.package_pairs} pairs${/con caja/i.test(item.product_name) ? ' with box' : ''}`;
     if (en && item.line_kind === 'descuento') name = `Quantity discount (${Number(order.discount_percent ?? 0)}%)`;
     if (en && item.line_kind === 'financiamiento') name = `Financing cost (${order.installments_plan ?? ''} months)`;
     return { name, detail, subtotal: Number(item.subtotal) };

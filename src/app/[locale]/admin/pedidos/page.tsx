@@ -50,7 +50,7 @@ const FILTERS: [Filter, string, (o: OrderListItem) => boolean][] = [
   ["cancelados", "Cancelados", (o) => o.status === "Cancelado"],
 ];
 
-const COLS = "96px 84px minmax(160px,1fr) 110px 150px 110px 150px 120px";
+const COLS = "96px 84px minmax(160px,1fr) 64px 110px 150px 110px 150px 120px";
 
 /** Opciones de «Cancelar pendientes tras» (0 = nunca). */
 const PENDING_DAYS: [number, string][] = [
@@ -288,12 +288,13 @@ export default function OrdersAdmin() {
         />
       </div>
 
-      <div className="card pn-scroll">
-        <div style={{ minWidth: 990 }}>
+      <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla de pedidos">
+        <div style={{ minWidth: 1060 }}>
           <div className="row h" style={{ gridTemplateColumns: COLS }}>
             <span>Pedido</span>
             <span>Fecha</span>
             <span>Cliente</span>
+            <span className="num">Pares</span>
             <span className="num">Total</span>
             <span>Pago</span>
             <span>Cobro</span>
@@ -316,6 +317,9 @@ export default function OrdersAdmin() {
                     <span className="pn-muted" style={{ fontSize: 11.5, wordBreak: "break-all" }}>
                       {o.customer_email}
                     </span>
+                  </span>
+                  <span className="num" style={{ fontSize: 12.5 }}>
+                    {o.total_pairs ?? "—"}
                   </span>
                   <span className="num" style={{ fontWeight: 700 }}>
                     {money(o.total)}

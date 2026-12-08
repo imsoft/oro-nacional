@@ -4,7 +4,7 @@
 // temporada, medida, etiquetas, orden, inventario y fotos).
 import { useState } from "react";
 import { toast } from "sonner";
-import { adminFetch, errorText } from "@/lib/admin/client";
+import { adminFetch, errorText, toPdfFriendlyImage } from "@/lib/admin/client";
 import type { AdminCatalogModel, CatalogModelPatch } from "@/lib/admin/types";
 import type { BroquelFamilyRow, BroquelStatus } from "@/lib/broquel-catalog/types";
 import { money } from "./ui";
@@ -73,7 +73,7 @@ export function CatalogEditor({
     setUploading(kind);
     try {
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", await toPdfFriendlyImage(file));
       body.append("kind", kind);
       const res = await adminFetch<{ photo_path?: string; photo_full_path?: string }>(
         `/api/admin/catalog/${encodeURIComponent(model.code)}/photo`,

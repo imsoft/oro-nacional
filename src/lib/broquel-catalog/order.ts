@@ -117,7 +117,7 @@ export function buildCartContext(catalog: BroquelCatalog | CheckoutCatalog, loca
     discounts.set(p.pairs, p.discount);
     if (!(p.price > 0)) continue;
     const key = String(p.pairs);
-    variants.set(key, { key, pairs: p.pairs, option: 0, price: p.price });
+    variants.set(key, { key, pairs: p.pairs, option: 0, price: p.price, withBox: p.withBox });
     packageData.set(key, { list: p.list, photo: p.photo, withBox: p.withBox !== false });
   }
   return {

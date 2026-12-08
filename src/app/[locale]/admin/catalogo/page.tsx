@@ -273,7 +273,7 @@ export default function CatalogoAdmin() {
             />
           )}
 
-          <div className="card pn-scroll">
+          <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla del catálogo">
             <div style={{ minWidth: 1000 }}>
               <div className="row h" style={{ gridTemplateColumns: COLS }}>
                 <span />
@@ -424,7 +424,7 @@ export default function CatalogoAdmin() {
             </span>
             {rules && !rules.has064 && <Pill tone="warn">Falta correr la migración 064</Pill>}
           </div>
-          <div className="card pn-scroll">
+          <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla de inventario">
             <div style={{ minWidth: 680 }}>
               <div className="row h" style={{ gridTemplateColumns: INV_COLS }}>
                 <span>Código</span>

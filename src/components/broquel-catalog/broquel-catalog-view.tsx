@@ -206,7 +206,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
 
   const variants = useMemo(() => {
     const map = new Map<string, PackageVariant>();
-    for (const p of catalog.packages) map.set(String(p.pairs), { key: String(p.pairs), pairs: p.pairs, option: 0, price: p.price });
+    for (const p of catalog.packages) map.set(String(p.pairs), { key: String(p.pairs), pairs: p.pairs, option: 0, price: p.price, withBox: p.withBox });
     return map;
   }, [catalog.packages]);
 

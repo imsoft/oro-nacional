@@ -110,7 +110,7 @@ function oracle(cart, ship, tierFn = tierD) {
 function viewSummary(cart, tiers) {
   const models = new Map();
   for (const m of catalog.families[0].disponibles) models.set(m.code, { code: m.code, name: m.name, price: m.pricePerPair });
-  const variants = new Map(catalog.packages.map((p) => [String(p.pairs), { key: String(p.pairs), pairs: p.pairs, option: 0, price: p.price }]));
+  const variants = new Map(catalog.packages.map((p) => [String(p.pairs), { key: String(p.pairs), pairs: p.pairs, option: 0, price: p.price, withBox: p.withBox ?? true }]));
   const byPairs = new Map(catalog.packages.map((p) => [p.pairs, p.discount]));
   return summarizeCart(cart, models, variants, (n) => byPairs.get(n) ?? 0, tiers);
 }

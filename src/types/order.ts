@@ -124,6 +124,7 @@ export interface OrderListItem {
   source?: 'web' | 'payment_link' | null;
   currency?: 'MXN' | 'USD' | null;
   total_charged?: number | null;
+  total_pairs?: number | null;
   created_at: string;
   items_count?: number;
 }

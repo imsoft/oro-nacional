@@ -59,3 +59,38 @@ export async function adminFetchFile(url: string, init: RequestInit = {}): Promi
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : "Error inesperado";
 }
+
+/**
+ * Los PDF del catálogo (pdf-lib) solo leen JPG y PNG. Si la foto viene en
+ * otro formato (WebP, AVIF…) se convierte en el navegador antes de subirla:
+ * a PNG si tiene transparencia, si no a JPG.
+ */
+export async function toPdfFriendlyImage(file: File): Promise<File> {
+  if (file.type === "image/jpeg" || file.type === "image/png") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let transparent = false;
+    for (let i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] < 255) {
+        transparent = true;
+        break;
+      }
+    }
+    const type = transparent ? "image/png" : "image/jpeg";
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9));
+    if (!blob) return file;
+    const name = file.name.replace(/\.[^.]+$/, "") + (transparent ? ".png" : ".jpg");
+    return new File([blob], name, { type });
+  } catch {
+    // Si el navegador no puede leerla, se sube tal cual y el servidor decide
+    return file;
+  }
+}

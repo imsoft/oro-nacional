@@ -172,7 +172,7 @@ export default function ProspectosAdmin() {
         </div>
       </div>
 
-      <div className="card pn-scroll">
+      <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla de prospectos">
         <div style={{ minWidth: 940 }}>
           <div className="row h" style={{ gridTemplateColumns: "minmax(140px,1fr) 150px 70px 130px minmax(180px,1.3fr) 96px 120px" }}>
             <span>Nombre</span>

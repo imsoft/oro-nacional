@@ -154,14 +154,29 @@ BEGIN
   v_auto := COALESCE(v_auto, false);
 
   RETURN QUERY
-  WITH pares AS (
-    SELECT i.model_code AS mc, SUM(i.quantity)::INTEGER AS n
+  WITH lineas AS (
+    -- Modelos sueltos (incluye los del paquete personalizado)
+    SELECT i.model_code AS mc, i.quantity::INTEGER AS n
     FROM public.order_items i
     WHERE i.order_id = p_order_id
       AND i.line_kind = 'modelo'
       AND i.model_code IS NOT NULL
       AND i.quantity > 0
-    GROUP BY i.model_code
+    UNION ALL
+    -- Paquetes listos: cada modelo de su contenido × paquetes comprados
+    SELECT e.key AS mc, ((e.value #>> '{}')::INTEGER * i.quantity)::INTEGER AS n
+    FROM public.order_items i
+    JOIN public.broquel_packages bp ON bp.pairs = i.package_pairs
+    CROSS JOIN LATERAL jsonb_each(bp.contents) e
+    WHERE i.order_id = p_order_id
+      AND i.line_kind = 'paquete'
+      AND i.package_pairs IS NOT NULL
+      AND i.quantity > 0
+  ),
+  pares AS (
+    SELECT l.mc, SUM(l.n)::INTEGER AS n
+    FROM lineas l
+    GROUP BY l.mc
   ),
   cambios AS (
     UPDATE public.broquel_catalog c

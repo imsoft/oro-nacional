@@ -9,6 +9,8 @@ export interface PackageVariant {
   /** 0 = básico; 1, 2... = opción */
   option: number;
   price: number;
+  /** false si el paquete se vende sin caja (Productos → paquetes) */
+  withBox?: boolean;
 }
 
 export interface CartModelInfo {
@@ -138,7 +140,7 @@ export interface WhatsAppOrderText {
 export function whatsAppOrderMessage(summary: CartSummary, pack: number, tx: WhatsAppOrderText): string {
   const parts: string[] = [tx.greeting];
   for (const l of summary.packageLines) {
-    parts.push(`• ${tx.packageName(l.pairs, l.option)} (${tx.withBox}) x${l.count}`);
+    parts.push(`• ${tx.packageName(l.pairs, l.option)}${l.withBox === false ? "" : ` (${tx.withBox})`} x${l.count}`);
   }
   if (summary.modelLines.length > 0) {
     parts.push(pack ? tx.customPackHeader(pack) : tx.freeOrderHeader);

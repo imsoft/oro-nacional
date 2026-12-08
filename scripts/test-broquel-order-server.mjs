@@ -18,7 +18,7 @@ const STUBS = {
   "@/lib/payment-links/server": "export const INSTALLMENT_LINK_TTL_SECONDS = 7 * 24 * 60 * 60;",
   // Regenerar páginas (next/cache) no existe fuera de Next: se anota la llamada
   "@/lib/admin/server":
-    "export const CATALOG_PATHS = ['/', '/catalog']; export const revalidateLocalized = (p) => { (globalThis.__revalidated ??= []).push(p); };",
+    "export const CATALOG_PATHS = ['/', '/catalog']; export const revalidateLocalized = (p) => { (globalThis.__revalidated ??= []).push(p); }; export const revalidateCatalogPdfs = () => { (globalThis.__revalidated ??= []).push('pdfs'); };",
 };
 
 // Clientes reales de Supabase: nunca se cargan (server.ts del catálogo se prueba con un cliente simulado)
@@ -383,10 +383,10 @@ const S064 = { free_shipping_from: 3000, standard_shipping_cost: 150, express_sh
   });
   const first = await applyBroquelOrderStock(admin, "o-1");
   assert.deepEqual(first, [{ code: "BR-1", stock: 0, hidden: true }, { code: "BR-2", stock: 7, hidden: false }]);
-  assert.deepEqual(globalThis.__revalidated, [["/", "/catalog"]]);
+  assert.deepEqual(globalThis.__revalidated, [["/", "/catalog"], "pdfs"]);
   const second = await applyBroquelOrderStock(admin, "o-1");
   assert.deepEqual(second, []);
-  assert.equal(globalThis.__revalidated.length, 1);
+  assert.equal(globalThis.__revalidated.length, 2);
   // Sin la 064 la función no existe: no truena, no descuenta
   globalThis.__revalidated = [];
   const missing = await applyBroquelOrderStock(fakeAdmin(), "o-1");
