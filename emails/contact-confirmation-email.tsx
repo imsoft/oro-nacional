@@ -46,7 +46,7 @@ export const ContactConfirmationEmail = ({
 
           <Section style={section}>
             <Text style={text}>
-              {t.greeting} {name},
+              {name ? `${t.greeting} ${name},` : `${t.greeting},`}
             </Text>
             <Text style={text}>{t.message}</Text>
           </Section>

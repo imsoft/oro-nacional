@@ -25,6 +25,7 @@ import { getWhatsAppHref } from "@/lib/whatsapp";
 import { useSiteContact } from "@/contexts/site-contact-context";
 import { supabase } from "@/lib/supabase/client";
 import { PENDING_CARD_ORDER_KEY, type PendingCardOrder } from "./pending-order";
+import { TurnstileWidget, useTurnstile } from "@/components/security/turnstile-widget";
 
 interface BankInfo {
   bankName: string | null;
@@ -76,6 +77,8 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
   // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
   const contact = useSiteContact();
   const tc = useTranslations("bcat");
+  const ts = useTranslations("security");
+  const captcha = useTurnstile();
   const locale = useLocale() === "en" ? "en" : "es";
   const router = useRouter();
 
@@ -171,6 +174,10 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
       document.getElementById(`p-${first}`)?.focus();
       return;
     }
+    if (captcha.missing) {
+      showError(ts("captchaRequired"));
+      return;
+    }
 
     setSending(true);
     try {
@@ -198,6 +205,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
           locale,
           expectedTotal: quote.total,
           previous: previous ? { orderId: previous.orderId, token: previous.token } : null,
+          turnstileToken: captcha.token,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -222,6 +230,10 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
           showError(t("errors.plan"));
         } else if (data?.code === "invalid_customer") {
           showError(t("errors.form"));
+        } else if (data?.code === "rate_limited") {
+          showError(ts("rateLimited"));
+        } else if (data?.code === "captcha") {
+          showError(ts("captchaFailed"));
         } else {
           showError(data?.error || t("errors.generic"));
         }
@@ -241,6 +253,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
     } catch {
       showError(t("errors.generic"));
     } finally {
+      captcha.reset();
       setSending(false);
     }
   };
@@ -528,6 +541,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                 </div>
               )}
 
+              <TurnstileWidget {...captcha.widgetProps} />
               <button type="submit" id="p-pagar" className="pay" disabled={sending || !pricesAvailable}>
                 {sending ? t("pay.sending") : t(`pay.${method}`)}
               </button>

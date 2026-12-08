@@ -16,6 +16,8 @@ import {
 } from '@/lib/orders/broquel';
 import { sendBroquelOrderEmails } from '@/lib/email/resend';
 import { normalizeWhatsAppNumber } from '@/lib/whatsapp';
+import { getClientIp, rateLimit, retryAfterHeaders, type RateLimitResult } from '@/lib/security/rate-limit';
+import { verifyTurnstile } from '@/lib/security/turnstile';
 
 // Pedido del catálogo de broqueles (página /checkout).
 // El navegador manda SOLO cantidades, datos de envío y método de pago; los
@@ -27,6 +29,21 @@ const METHODS: CheckoutMethod[] = ['card', 'transfer', 'link'];
 const text = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
+// Límites: cada pedido crea filas, manda correos (transferencia y link) o crea
+// un PaymentIntent (tarjeta). Compartidos entre instancias si Upstash está
+// configurado (src/lib/security/rate-limit.ts).
+const LIMIT_IP = { limit: 10, windowSec: 10 * 60 };
+const LIMIT_EMAIL = { limit: 6, windowSec: 10 * 60 };
+// Pedidos que mandan correo al recibirse (transferencia y link)
+const LIMIT_IP_MAIL = { limit: 5, windowSec: 10 * 60 };
+const LIMIT_EMAIL_MAIL = { limit: 3, windowSec: 10 * 60 };
+
+const tooMany = (result: RateLimitResult) =>
+  NextResponse.json(
+    { error: 'Hiciste demasiados intentos seguidos. Espera unos minutos e inténtalo de nuevo.', code: 'rate_limited' },
+    { status: 429, headers: retryAfterHeaders(result) }
+  );
+
 export async function POST(request: NextRequest) {
   try {
     const admin = createAdminClient();
@@ -34,6 +51,10 @@ export async function POST(request: NextRequest) {
       console.error('[Pedidos] Falta SUPABASE_SERVICE_ROLE_KEY');
       return NextResponse.json({ error: 'No se pueden recibir pedidos en este momento.' }, { status: 503 });
     }
+
+    const ip = getClientIp(request.headers);
+    const byIp = await rateLimit([{ key: `pedidos:ip:${ip}`, ...LIMIT_IP }]);
+    if (!byIp.ok) return tooMany(byIp);
 
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
@@ -88,6 +109,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Revisa tus datos de contacto y envío.', code: 'invalid_customer', fields },
         { status: 400 }
+      );
+    }
+
+    const byEmail = await rateLimit([
+      { key: `pedidos:email:${customer.email}`, ...LIMIT_EMAIL },
+      ...(method !== 'card'
+        ? [
+            { key: `pedidos:mail-ip:${ip}`, ...LIMIT_IP_MAIL },
+            { key: `pedidos:mail-email:${customer.email}`, ...LIMIT_EMAIL_MAIL },
+          ]
+        : []),
+    ]);
+    if (!byEmail.ok) return tooMany(byEmail);
+
+    if (!(await verifyTurnstile(body.turnstileToken, ip))) {
+      return NextResponse.json(
+        { error: 'No pudimos comprobar la verificación de seguridad.', code: 'captcha' },
+        { status: 403 }
       );
     }
 

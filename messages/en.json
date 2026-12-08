@@ -2635,5 +2635,10 @@
     "title": "Oro Nacional video",
     "pause": "Pause the background video",
     "play": "Play the background video"
+  },
+  "security": {
+    "rateLimited": "Too many attempts in a row. Please wait a few minutes and try again.",
+    "captchaRequired": "Please complete the security check before sending.",
+    "captchaFailed": "We could not confirm the security check. Please try again."
   }
 }

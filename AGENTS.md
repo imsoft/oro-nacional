@@ -58,7 +58,7 @@ src/
     pago/[orderId]/      resumen y cobro de enlaces a meses
     admin/payment-links/ crea enlaces de pago (requiere admin)
     admin/orders/status/ cambia el estado del pedido y envía el correo al cliente
-    email/               formulario de contacto, reenvío de verificación
+    email/               formulario de contacto (valida, limita e inserta con service role), reenvío de verificación
     settings/            tipo de cambio y cotización del oro (lectura pública)
     market/prices/       datos del ticker de mercado
   components/  por área (admin, catalog, product, checkout, shared, ui...)
@@ -76,7 +76,7 @@ src/
   types/       tipos por dominio
 messages/es.json, messages/en.json   todos los textos de la interfaz
 emails/        plantillas react-email; emails/components/email-layout.tsx es el diseño común
-supabase/migrations/       migraciones SQL numeradas (la última es 072)
+supabase/migrations/       migraciones SQL numeradas (la última es 073)
 supabase/email-templates/  plantillas HTML de Auth para pegar en el panel de Supabase
 docs/          guías antiguas de configuración (pueden estar desactualizadas)
 ```
@@ -113,6 +113,7 @@ docs/          guías antiguas de configuración (pueden estar desactualizadas)
   - Las rutas de API del admin comprueban el rol en el servidor.
   - Las páginas privadas (admin, cuenta, pago) llevan `noindex`.
   - Las cabeceras de seguridad están en `next.config.ts`.
+  - **Formularios públicos van por API con límite.** Nada público inserta en la base desde el navegador: el formulario manda los datos a una ruta de `app/api`, que valida (largos y formato), aplica `rateLimit` de `src/lib/security/rate-limit.ts` por IP y por correo o teléfono (Upstash si hay variables, memoria si no), verifica Turnstile con `verifyTurnstile` (opcional, `src/lib/security/turnstile.ts`; widget `TurnstileWidget`), usa trampa para bots (campo oculto `website` y tiempo mínimo cuando aplica) e inserta con `createAdminClient()`. Respuestas 429 con `code: "rate_limited"` y el texto en `messages/*.json` (`security.*`). Los correos al cliente no llevan texto libre del formulario en el asunto.
 - **Base de datos.** Cada cambio de esquema es una migración nueva con el siguiente número (`059_...sql`). Las migraciones **no** se aplican solas: el usuario las corre en el SQL Editor de Supabase. Avisa siempre cuando un cambio requiera migración.
 
 ## Variables de entorno
@@ -124,6 +125,7 @@ Ver `.env.example`. Las principales:
 - Resend: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_ADMIN_EMAIL`.
 - Sitio y analítica: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`.
 - Modo edición (opcional): `EDIT_MODE_SECRET` firma la cookie `oro_edit_session` de «Editar en la página»; si falta, el secreto se deriva de `SUPABASE_SERVICE_ROLE_KEY`. Ver «Seguridad» en `docs/REDISENO.md`.
+- Seguridad (opcionales): `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` (límite compartido entre instancias), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` (Turnstile), `PRICING_UNLOCK_CODE` (código inicial de Precios).
 
 En producción viven en Vercel. Nunca subas `.env` ni `.env.local`.
 

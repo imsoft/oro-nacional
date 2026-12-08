@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import { adminFetch, errorText } from "@/lib/admin/client";
 import { Pill } from "./ui";
 
-type LockInfo = { has066: boolean; custom: boolean };
+// legacy: desbloquea el código de fábrica (no hay contraseña propia ni PRICING_UNLOCK_CODE)
+type LockInfo = { has066: boolean; custom: boolean; legacy?: boolean };
 
 export function PricingPasswordCard() {
   const [info, setInfo] = useState<LockInfo | null>(null);
@@ -42,7 +43,7 @@ export function PricingPasswordCard() {
       setCurrent("");
       setNext("");
       setRepeat("");
-      setInfo((i) => (i ? { ...i, custom: true } : i));
+      setInfo((i) => (i ? { ...i, custom: true, legacy: false } : i));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -67,6 +68,13 @@ export function PricingPasswordCard() {
         Desbloquea los parámetros de Precios. Es distinta a la contraseña de entrada al panel y se comprueba en el
         servidor.
       </p>
+      {info?.legacy && (
+        <div className="pn-alert" role="status" style={{ marginBottom: 12 }}>
+          {info.has066
+            ? "Precios se desbloquea con el código de fábrica. Conviene cambiarlo por una contraseña propia aquí abajo."
+            : "Precios se desbloquea con el código de fábrica. Corre la migración 066 para poner una contraseña propia, o define PRICING_UNLOCK_CODE en Vercel."}
+        </div>
+      )}
       <form
         className="pn-grid"
         onSubmit={(e) => {

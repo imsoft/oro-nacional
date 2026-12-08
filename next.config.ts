@@ -15,8 +15,10 @@ const supabaseOrigin = (() => {
 // CSP acotada a marcos y medios (no restringe scripts, estilos ni conexiones):
 // - frame-src: reproductores de video permitidos (YouTube sin cookies y
 //   Vimeo, migración 069) y los marcos que ya usaba el sitio: Stripe
-//   (Payment Element y 3D Secure), Google Tag Manager y la barra de
-//   comentarios de las vistas previas de Vercel.
+//   (Payment Element y 3D Secure), Google Tag Manager, la barra de
+//   comentarios de las vistas previas de Vercel y Cloudflare Turnstile
+//   (verificación opcional de contacto, Avísame y pedidos; su widget es un
+//   iframe de challenges.cloudflare.com).
 // - media-src: videos del propio sitio y de Supabase Storage (blob: para la
 //   vista previa antes de subir).
 const contentSecurityPolicy = [
@@ -30,6 +32,7 @@ const contentSecurityPolicy = [
     "https://www.googletagmanager.com",
     "https://td.doubleclick.net",
     "https://vercel.live",
+    "https://challenges.cloudflare.com",
   ].join(" "),
   `media-src 'self' blob: ${supabaseOrigin}`,
 ].join("; ");

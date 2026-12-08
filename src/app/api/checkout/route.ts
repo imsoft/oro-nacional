@@ -7,11 +7,24 @@ import {
   type CheckoutCurrency,
   type CheckoutItemInput,
 } from '@/lib/orders/server';
+import { getClientIp, rateLimit, retryAfterHeaders, type RateLimitResult } from '@/lib/security/rate-limit';
+import { verifyTurnstile } from '@/lib/security/turnstile';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const text = (value: unknown, maxLength: number): string =>
   typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+
+// Cada llamada crea un pedido y un PaymentIntent: límite por IP y por correo
+// (compartido entre instancias si Upstash está configurado).
+const LIMIT_IP = { limit: 10, windowSec: 10 * 60 };
+const LIMIT_EMAIL = { limit: 6, windowSec: 10 * 60 };
+
+const tooMany = (result: RateLimitResult) =>
+  NextResponse.json(
+    { error: 'Hiciste demasiados intentos seguidos. Espera unos minutos e inténtalo de nuevo.', code: 'rate_limited' },
+    { status: 429, headers: retryAfterHeaders(result) }
+  );
 
 /**
  * Crea el pedido y su PaymentIntent.
@@ -37,6 +50,10 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
+
+    const ip = getClientIp(request.headers);
+    const byIp = await rateLimit([{ key: `checkout:ip:${ip}`, ...LIMIT_IP }]);
+    if (!byIp.ok) return tooMany(byIp);
 
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
@@ -70,6 +87,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Por favor completa todos los campos de envío' },
         { status: 400 }
+      );
+    }
+
+    const byEmail = await rateLimit([{ key: `checkout:email:${customer.customer_email}`, ...LIMIT_EMAIL }]);
+    if (!byEmail.ok) return tooMany(byEmail);
+
+    if (!(await verifyTurnstile(body.turnstileToken, ip))) {
+      return NextResponse.json(
+        { error: 'No pudimos comprobar la verificación de seguridad.', code: 'captcha' },
+        { status: 403 }
       );
     }
 

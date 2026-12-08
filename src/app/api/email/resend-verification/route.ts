@@ -1,54 +1,15 @@
-import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendEmailConfirmation } from '@/lib/email/resend';
+import { getClientIp, rateLimit, retryAfterHeaders } from '@/lib/security/rate-limit';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_EMAIL_LENGTH = 254;
 
-// Límite de envíos simple en memoria.
-// NOTA: es por instancia de servidor (en serverless cada instancia tiene su
-// propio contador y se reinicia en cada cold start). Reduce el abuso básico,
-// pero para un límite estricto se necesita un almacén compartido (Redis/KV).
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_EMAIL = 3;
-const MAX_PER_IP = 5;
-const MAX_TRACKED_KEYS = 5000;
-const rateLimitHits = new Map<string, number[]>();
-
-function isRateLimited(key: string, max: number): boolean {
-  const now = Date.now();
-  const recent = (rateLimitHits.get(key) ?? []).filter(
-    (timestamp) => now - timestamp < RATE_LIMIT_WINDOW_MS
-  );
-
-  if (recent.length >= max) {
-    rateLimitHits.set(key, recent);
-    return true;
-  }
-
-  recent.push(now);
-  rateLimitHits.set(key, recent);
-
-  // Evitar que el mapa crezca sin límite
-  if (rateLimitHits.size > MAX_TRACKED_KEYS) {
-    for (const [storedKey, timestamps] of rateLimitHits) {
-      if (timestamps.every((timestamp) => now - timestamp >= RATE_LIMIT_WINDOW_MS)) {
-        rateLimitHits.delete(storedKey);
-      }
-    }
-  }
-
-  return false;
-}
-
-function getClientIp(request: NextRequest): string {
-  const forwardedFor = request.headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    return forwardedFor.split(',')[0].trim();
-  }
-  return request.headers.get('x-real-ip') || 'unknown';
-}
+// Límite de envíos por IP y por correo (compartido entre instancias si
+// Upstash está configurado; si no, en memoria de la instancia).
+const LIMIT_IP = { limit: 5, windowSec: 10 * 60 };
+const LIMIT_EMAIL = { limit: 3, windowSec: 10 * 60 };
 
 // La respuesta es idéntica exista o no la cuenta (no revelar qué correos están registrados)
 const genericSuccess = () => NextResponse.json({ success: true });
@@ -68,13 +29,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Invalid email' }, { status: 400 });
     }
 
-    if (
-      isRateLimited(`ip:${getClientIp(request)}`, MAX_PER_IP) ||
-      isRateLimited(`email:${email}`, MAX_PER_EMAIL)
-    ) {
+    const limited = await rateLimit([
+      { key: `resend-verification:ip:${getClientIp(request.headers)}`, ...LIMIT_IP },
+      { key: `resend-verification:email:${email}`, ...LIMIT_EMAIL },
+    ]);
+    if (!limited.ok) {
       return NextResponse.json(
-        { success: false, error: 'Too many requests' },
-        { status: 429 }
+        { success: false, error: 'Too many requests', code: 'rate_limited' },
+        { status: 429, headers: retryAfterHeaders(limited) }
       );
     }
 
@@ -131,14 +93,14 @@ export async function POST(request: NextRequest) {
       return genericSuccess();
     }
 
-    // Enlace de confirmación de registro (no un magic link de inicio de sesión).
-    // La API exige `password` para type 'signup', pero para un usuario que ya
-    // existe y no está confirmado GoTrue no modifica su contraseña; se envía
-    // un valor aleatorio que nunca se usa.
+    // Enlace de acceso para la cuenta sin confirmar. Se usa `magiclink` y no
+    // `signup` porque `signup` exige mandar una contraseña: no hay que tocar la
+    // contraseña de una cuenta ajena por pedir un correo. Al abrirlo, Supabase
+    // marca el correo como confirmado e inicia la sesión, igual que el enlace
+    // de registro. El enlace solo llega al buzón de la cuenta.
     const { data, error } = await adminClient.auth.admin.generateLink({
-      type: 'signup',
+      type: 'magiclink',
       email,
-      password: `${randomBytes(24).toString('base64url')}aA1!`,
     });
 
     if (error || !data?.properties?.action_link) {

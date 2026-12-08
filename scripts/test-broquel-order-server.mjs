@@ -31,6 +31,11 @@ const ts = (await import("typescript")).default;
 
 registerHooks({
   load(url, context, next) {
+    // Textos (messages/*.json) importados sin atributo de tipo: se envuelven como módulo
+    if (url.startsWith(pathToFileURL(path.join(root, "messages")).href) && url.endsWith(".json")) {
+      const source = readFileSync(fileURLToPath(url), "utf8");
+      return { format: "module", source: `export default ${source};`, shortCircuit: true };
+    }
     // catalog-pdf.ts usa propiedades en el constructor, que Node no sabe quitar: también se transpila
     if (url.startsWith("file:") && (url.endsWith(".tsx") || url.endsWith("/catalog-pdf.ts"))) {
       const source = readFileSync(fileURLToPath(url), "utf8");
@@ -882,6 +887,19 @@ const ORDER_ID = "11111111-2222-4333-8444-555555555555";
   assert.equal(await lock.checkPricingPassword(admin, "2487"), false);
   assert.equal(await lock.checkPricingPassword(admin, 2487), false);
   assert.ok(!JSON.stringify(admin.db).includes("nueva-123"), "solo se guarda el hash");
+  assert.equal((await lock.getPricingLockState(admin)).legacy, false);
+
+  // Aviso de Configuración: código de fábrica solo sin hash NI PRICING_UNLOCK_CODE
+  admin = panelAdmin({ admin_private_settings: [{ id: true, pricing_password_hash: null }] });
+  assert.equal((await lock.getPricingLockState(admin)).legacy, true);
+  process.env.PRICING_UNLOCK_CODE = "clave-del-servidor";
+  try {
+    assert.equal((await lock.getPricingLockState(admin)).legacy, false);
+    assert.equal(await lock.checkPricingPassword(admin, "2487"), false, "con PRICING_UNLOCK_CODE el 2487 ya no sirve");
+    assert.equal(await lock.checkPricingPassword(admin, "clave-del-servidor"), true);
+  } finally {
+    delete process.env.PRICING_UNLOCK_CODE;
+  }
   ok("contraseña de Precios: código inicial sin la 066, cambio con la actual y solo el hash guardado");
 }
 
@@ -928,6 +946,115 @@ const ORDER_ID = "11111111-2222-4333-8444-555555555555";
   assert.equal(c.socialUrl("tiktok", "@oro.nacional0"), "https://www.tiktok.com/@oro.nacional0");
   assert.equal(c.socialUrl("instagram", "javascript:alert(1)"), null);
   ok("contacto: respaldo sin la 066, mismos datos sin cambios y redes, teléfono, correo y horario de Configuración");
+}
+
+// 17. Seguridad: límite por clave, formulario de contacto
+{
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  const rl = await import("../src/lib/security/rate-limit.ts");
+  rl.__resetMemoryRateLimits();
+  const rule = { key: "test:ip:1.2.3.4", limit: 3, windowSec: 600 };
+  for (let i = 1; i <= 3; i++) {
+    const r = await rl.rateLimit([rule]);
+    assert.equal(r.ok, true, `intento ${i} permitido`);
+    assert.equal(r.store, "memory");
+  }
+  const over = await rl.rateLimit([rule]);
+  assert.equal(over.ok, false, "el cuarto se rechaza");
+  assert.ok(over.retryAfterSec > 0 && over.retryAfterSec <= 600);
+  assert.equal(rl.retryAfterHeaders(over)["Retry-After"], String(over.retryAfterSec));
+  // Otra clave no se ve afectada; con varias claves manda la que se excede
+  assert.equal((await rl.rateLimit([{ ...rule, key: "test:ip:5.6.7.8" }])).ok, true);
+  assert.equal((await rl.rateLimit([{ ...rule, key: "test:ip:9.9.9.9" }, rule])).ok, false);
+  // peek no cuenta
+  const failKey = [{ key: "test:pricing:u1", limit: 2, windowSec: 900 }];
+  assert.equal((await rl.peekRateLimit(failKey)).ok, true);
+  await rl.rateLimit(failKey);
+  assert.equal((await rl.peekRateLimit(failKey)).ok, true);
+  await rl.rateLimit(failKey);
+  assert.equal((await rl.peekRateLimit(failKey)).ok, false, "tras 2 fallos queda bloqueado");
+
+  // IP del cliente
+  assert.equal(rl.getClientIp(new Headers({ "x-forwarded-for": "8.8.8.8, 10.0.0.1" })), "8.8.8.8");
+  assert.equal(rl.getClientIp(new Headers({ "x-real-ip": "1.1.1.1" })), "1.1.1.1");
+  assert.equal(rl.getClientIp(new Headers()), "unknown");
+
+  // Upstash configurado: un solo pipeline INCR + EXPIRE, claves con hash; si falla, memoria
+  process.env.UPSTASH_REDIS_REST_URL = "https://upstash.test/";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "token-de-prueba";
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  try {
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, init, body: JSON.parse(init.body) });
+      return new Response(JSON.stringify([{ result: 7 }, { result: 1 }]), { status: 200 });
+    };
+    const r = await rl.rateLimit([{ key: "contact:email:alguien@correo.com", limit: 3, windowSec: 3600 }]);
+    assert.equal(r.store, "redis");
+    assert.equal(r.ok, false, "7 > 3");
+    assert.equal(calls[0].url, "https://upstash.test/pipeline");
+    assert.equal(calls[0].init.headers.Authorization, "Bearer token-de-prueba");
+    assert.equal(calls[0].body[0][0], "INCR");
+    assert.equal(calls[0].body[1][0], "EXPIRE");
+    assert.ok(!JSON.stringify(calls[0].body).includes("alguien@correo.com"), "en Redis no queda el correo");
+
+    globalThis.fetch = async () => {
+      throw new Error("sin red");
+    };
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      const fallback = await rl.rateLimit([{ key: "test:fallback", limit: 1, windowSec: 60 }]);
+      assert.equal(fallback.ok, true);
+      assert.equal(fallback.store, "memory", "Upstash falla: se usa memoria sin tumbar la petición");
+      assert.equal((await rl.rateLimit([{ key: "test:fallback", limit: 1, windowSec: 60 }])).ok, false);
+    } finally {
+      console.warn = warn;
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  }
+
+  // Turnstile: sin variables no se exige
+  const turnstile = await import("../src/lib/security/turnstile.ts");
+  assert.equal(turnstile.isTurnstileEnabled(), false);
+  assert.equal(await turnstile.verifyTurnstile(undefined), true);
+
+  // Formulario de contacto
+  const contact = await import("../src/lib/contact/submission.ts");
+  const base = { name: "Ana López", email: "Ana@Correo.com", phone: "33 1234 5678", topic: "topicShipping", message: "Hola", locale: "es", website: "", elapsedMs: 8000 };
+  const good = contact.validateContactBody(base);
+  assert.equal(good.ok, true);
+  assert.equal(good.value.email, "ana@correo.com");
+  assert.equal(good.value.subject, "Envíos", "el asunto sale del tema, no de texto libre");
+  assert.equal(contact.validateContactBody({ ...base, topic: "Compra en evil.com" }).value.subject, "Otro tema");
+  assert.equal(contact.validateContactBody({ ...base, locale: "en", topic: "topicPairs" }).value.subject.length > 0, true);
+  assert.deepEqual(contact.validateContactBody({ ...base, website: "http://spam" }), { ok: false, bot: true });
+  assert.deepEqual(contact.validateContactBody({ ...base, elapsedMs: 500 }), { ok: false, bot: true });
+  assert.deepEqual(contact.validateContactBody({ ...base, elapsedMs: undefined }), { ok: false, bot: true });
+  const bad = contact.validateContactBody({ ...base, name: "x".repeat(121), email: "no-es-correo", phone: "1".repeat(31), message: "" });
+  assert.deepEqual(bad.fields, ["name", "email", "phone", "message"]);
+  assert.equal(contact.validateContactBody({ ...base, message: "m".repeat(5001) }).fields[0], "message");
+  assert.equal(contact.validateContactBody({ ...base, email: `${"a".repeat(250)}@b.co` }).fields[0], "email");
+  // Saludo del correo de confirmación
+  assert.equal(contact.greetingName("Ana López"), "Ana López");
+  assert.equal(contact.greetingName("Gana dinero en https://evil.example"), "");
+  assert.equal(contact.greetingName("visita www.evil.com"), "");
+  assert.equal(contact.greetingName("evil.com/promo"), "");
+  assert.equal(contact.greetingName("<b>hola</b>"), "");
+
+  // El correo de confirmación escapa el nombre (react-email / React)
+  const { render } = await import("react-email");
+  const { ContactConfirmationEmail } = await import("../emails/contact-confirmation-email.tsx");
+  const { DEFAULT_SITE_CONTACT } = await import("../src/lib/site-contact-settings.ts");
+  const html = await render(ContactConfirmationEmail({ contact: DEFAULT_SITE_CONTACT, name: '<script>alert(1)</script>', locale: "es" }));
+  assert.ok(!html.includes("<script>alert(1)</script>") && html.includes("&lt;script&gt;"), "el nombre va escapado");
+  const noName = await render(ContactConfirmationEmail({ contact: DEFAULT_SITE_CONTACT, name: "", locale: "es" }));
+  assert.ok(noName.includes("Hola,"));
+  ok("seguridad: límite en memoria y Upstash (con caída a memoria), IP, Turnstile opcional, validación y trampa del contacto y correo escapado");
 }
 
 console.log(`\n${n} pruebas correctas`);

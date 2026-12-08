@@ -4,8 +4,11 @@
 // Desbloquea los parámetros de las calculadoras. Se guarda solo el hash
 // (scrypt) en admin_private_settings (migración 066), tabla que únicamente
 // lee el service role. Sin la 066, o mientras no se cambie, vale el código
-// inicial: PRICING_UNLOCK_CODE del servidor o el que ya usaba el panel.
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+// inicial: PRICING_UNLOCK_CODE del servidor y, solo si tampoco existe, el que
+// ya usaba el panel (LEGACY_CODE). En ese último caso Configuración avisa que
+// conviene cambiarla. Los intentos fallidos tienen límite por usuario
+// (/api/admin/pricing-lock).
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 if (typeof window !== "undefined") {
@@ -17,7 +20,8 @@ const LEGACY_CODE = "2487";
 
 export const PASSWORD_LIMITS = { min: 6, max: 100 } as const;
 
-const initialCode = () => process.env.PRICING_UNLOCK_CODE?.trim() || LEGACY_CODE;
+const envCode = () => process.env.PRICING_UNLOCK_CODE?.trim() || "";
+const initialCode = () => envCode() || LEGACY_CODE;
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16);
@@ -33,11 +37,14 @@ export function verifyPassword(password: string, stored: string): boolean {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
-/** Compara textos sin filtrar el tiempo (código inicial). */
+/**
+ * Compara textos en tiempo constante (código inicial). Se comparan sus SHA-256
+ * para que ni el largo del código se filtre por el tiempo de respuesta.
+ */
 function sameText(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
+  const x = createHash("sha256").update(a).digest();
+  const y = createHash("sha256").update(b).digest();
+  return timingSafeEqual(x, y);
 }
 
 export interface PricingLockState {
@@ -46,6 +53,8 @@ export interface PricingLockState {
   /** ¿Se cambió el código inicial por una contraseña propia? */
   custom: boolean;
   hash: string | null;
+  /** ¿Desbloquea el código de fábrica (sin contraseña propia ni PRICING_UNLOCK_CODE)? */
+  legacy: boolean;
 }
 
 export async function getPricingLockState(admin: SupabaseClient): Promise<PricingLockState> {
@@ -54,9 +63,9 @@ export async function getPricingLockState(admin: SupabaseClient): Promise<Pricin
     .select("pricing_password_hash")
     .eq("id", true)
     .maybeSingle();
-  if (error) return { has066: false, custom: false, hash: null };
+  if (error) return { has066: false, custom: false, hash: null, legacy: !envCode() };
   const hash = (data as { pricing_password_hash?: string | null } | null)?.pricing_password_hash ?? null;
-  return { has066: true, custom: !!hash, hash };
+  return { has066: true, custom: !!hash, hash, legacy: !hash && !envCode() };
 }
 
 /** ¿La contraseña desbloquea Precios? */

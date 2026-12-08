@@ -2627,5 +2627,10 @@
     "title": "Video de Oro Nacional",
     "pause": "Pausar el video de fondo",
     "play": "Reproducir el video de fondo"
+  },
+  "security": {
+    "rateLimited": "Hiciste demasiados intentos seguidos. Espera unos minutos e inténtalo de nuevo.",
+    "captchaRequired": "Completa la verificación de seguridad antes de enviar.",
+    "captchaFailed": "No pudimos comprobar la verificación de seguridad. Vuelve a intentarlo."
   }
 }

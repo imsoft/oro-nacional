@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useSyncExternalStore } from "react";
 import { useRouter, Link } from "@/i18n/routing";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { ArrowLeft, CreditCard, Truck, CheckCircle2, AlertCircle } from "lucide-react";
 import { Elements } from '@stripe/react-stripe-js';
@@ -18,6 +18,7 @@ import { supabase } from "@/lib/supabase/client";
 import { getStripeClient } from "@/lib/stripe/client";
 import { StripePaymentElement } from "@/components/checkout/stripe-payment-element";
 import { useCurrency } from "@/contexts/currency-context";
+import { TurnstileWidget, useTurnstile } from "@/components/security/turnstile-widget";
 
 // Pedido pendiente guardado para no duplicarlo si se recarga la página
 const PENDING_CHECKOUT_KEY = "oro-nacional-pending-checkout";
@@ -38,6 +39,8 @@ const CheckoutPage = () => {
   const { user } = useAuthStore();
   const itemCount = useCartStore((state) => state.getItemCount());
   const { formatPrice, currency, convertPrice } = useCurrency();
+  const ts = useTranslations("security");
+  const captcha = useTurnstile();
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -171,6 +174,10 @@ const CheckoutPage = () => {
     if (!validateForm()) {
       return;
     }
+    if (captcha.missing) {
+      setError(ts("captchaRequired"));
+      return;
+    }
 
     setIsLoading(true);
 
@@ -218,6 +225,7 @@ const CheckoutPage = () => {
             size: item.size ?? null,
             quantity: item.quantity,
           })),
+          turnstileToken: captcha.token,
         }),
         signal: controller.signal,
       });
@@ -227,7 +235,13 @@ const CheckoutPage = () => {
       const data = await response.json().catch(() => null);
 
       if (!response.ok || !data?.clientSecret) {
-        setError(data?.error || "No se pudo crear el pedido. Por favor intenta de nuevo.");
+        setError(
+          data?.code === "rate_limited"
+            ? ts("rateLimited")
+            : data?.code === "captcha"
+              ? ts("captchaFailed")
+              : data?.error || "No se pudo crear el pedido. Por favor intenta de nuevo."
+        );
         return;
       }
 
@@ -249,6 +263,7 @@ const CheckoutPage = () => {
         setError('Error al crear el pago. Por favor intenta de nuevo.');
       }
     } finally {
+      captcha.reset();
       setIsLoading(false);
     }
   };
@@ -545,6 +560,8 @@ const CheckoutPage = () => {
                         </Elements>
                       </>
                     ) : stripeEnabled && !clientSecret ? (
+                      <>
+                      <TurnstileWidget {...captcha.widgetProps} />
                       <Button
                         type="button"
                         onClick={startPayment}
@@ -554,6 +571,7 @@ const CheckoutPage = () => {
                       >
                         {isLoading ? "Preparando pago..." : "Continuar al pago con tarjeta"}
                       </Button>
+                      </>
                     ) : !stripeEnabled ? (
                       <div className="p-4 rounded-lg bg-muted">
                         <p className="text-sm text-muted-foreground">

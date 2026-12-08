@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { TurnstileWidget, useTurnstile } from "@/components/security/turnstile-widget";
 
 /**
  * Bloque «Avísame» (div.avisame del diseño): pestaña Próximos del catálogo y
@@ -10,6 +11,8 @@ import { useLocale, useTranslations } from "next-intl";
  */
 export function AvisameForm({ idPrefix = "av", variant = "catalog" }: { idPrefix?: string; variant?: "catalog" | "home" }) {
   const t = useTranslations("bcat.avisame");
+  const ts = useTranslations("security");
+  const captcha = useTurnstile();
   const locale = useLocale();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -23,6 +26,7 @@ export function AvisameForm({ idPrefix = "av", variant = "catalog" }: { idPrefix
     const p = phone.trim();
     if (!n) return setError(t("errName"));
     if (p.replace(/\D/g, "").length < 10) return setError(t("errPhone"));
+    if (captcha.missing) return setError(ts("captchaRequired"));
     setError("");
     setSending(true);
     try {
@@ -30,11 +34,21 @@ export function AvisameForm({ idPrefix = "av", variant = "catalog" }: { idPrefix
       const res = await fetch("/api/catalog/avisame", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: n, phone: p, locale, website }),
+        body: JSON.stringify({ name: n, phone: p, locale, website, turnstileToken: captcha.token }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        setError(data.error === "phone" ? t("errPhone") : data.error === "name" ? t("errName") : t("errSend"));
+        setError(
+          data.error === "phone"
+            ? t("errPhone")
+            : data.error === "name"
+              ? t("errName")
+              : data.error === "rate"
+                ? ts("rateLimited")
+                : data.error === "captcha"
+                  ? ts("captchaFailed")
+                  : t("errSend")
+        );
         return;
       }
       setName(n);
@@ -43,6 +57,7 @@ export function AvisameForm({ idPrefix = "av", variant = "catalog" }: { idPrefix
     } catch {
       setError(t("errSend"));
     } finally {
+      captcha.reset();
       setSending(false);
     }
   };
@@ -87,6 +102,7 @@ export function AvisameForm({ idPrefix = "av", variant = "catalog" }: { idPrefix
             <label htmlFor={`${idPrefix}-web`}>Web</label>
             <input id={`${idPrefix}-web`} name="website" type="text" tabIndex={-1} autoComplete="off" />
           </div>
+          <TurnstileWidget {...captcha.widgetProps} />
           {error && (
             <span className="aver" role="alert">
               {error}

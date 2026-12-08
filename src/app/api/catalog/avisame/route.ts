@@ -1,26 +1,16 @@
 // «Avísame» de la pestaña Próximos modelos: guarda nombre y WhatsApp del prospecto.
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getClientIp, rateLimit, retryAfterHeaders } from "@/lib/security/rate-limit";
+import { verifyTurnstile } from "@/lib/security/turnstile";
 
 const MAX_BODY = 2_000;
 
-// Límite básico por IP: 5 envíos cada 10 minutos por instancia del servidor.
-// No es infalible en serverless (cada instancia lleva su cuenta), pero frena
-// el envío masivo desde un mismo origen.
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-const hits = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5_000) {
-    for (const [key, list] of hits) if (list.every((t) => now - t >= WINDOW_MS)) hits.delete(key);
-  }
-  return recent.length > MAX_PER_WINDOW;
-}
+// Límite por IP: 5 envíos cada 10 minutos (compartido entre instancias si
+// Upstash está configurado; ver src/lib/security/rate-limit.ts).
+const LIMIT_IP = { limit: 5, windowSec: 10 * 60 };
+// Mismo número de WhatsApp: 3 por día
+const LIMIT_PHONE = { limit: 3, windowSec: 24 * 60 * 60 };
 
 /** Teléfono en dígitos; los números de México se guardan con sus 10 dígitos (sin 52 ni 521). */
 function normalizePhone(raw: string): string {
@@ -31,9 +21,10 @@ function normalizePhone(raw: string): string {
 }
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (rateLimited(ip)) {
-    return NextResponse.json({ ok: false, error: "rate" }, { status: 429 });
+  const ip = getClientIp(request.headers);
+  const byIp = await rateLimit([{ key: `avisame:ip:${ip}`, ...LIMIT_IP }]);
+  if (!byIp.ok) {
+    return NextResponse.json({ ok: false, error: "rate" }, { status: 429, headers: retryAfterHeaders(byIp) });
   }
 
   let body: Record<string, unknown>;
@@ -61,6 +52,14 @@ export async function POST(request: NextRequest) {
   }
   if (phone.length < 10 || phone.length > 15) {
     return NextResponse.json({ ok: false, error: "phone" }, { status: 400 });
+  }
+
+  const byPhone = await rateLimit([{ key: `avisame:phone:${phone}`, ...LIMIT_PHONE }]);
+  if (!byPhone.ok) {
+    return NextResponse.json({ ok: false, error: "rate" }, { status: 429, headers: retryAfterHeaders(byPhone) });
+  }
+  if (!(await verifyTurnstile(body.turnstileToken, ip))) {
+    return NextResponse.json({ ok: false, error: "captcha" }, { status: 403 });
   }
 
   const admin = createAdminClient();
