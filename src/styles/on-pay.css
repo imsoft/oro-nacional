@@ -1,0 +1,130 @@
+/*
+ * Pago (Pago.dc.html) y página del pedido del rediseño 2026.
+ *
+ * Copia del <style> del diseño, bajo .on-pay (junto a .on-site en la raíz).
+ * Las clases del diseño que chocan con on-site.css cambian de nombre:
+ * .card → .pcard, .eyebrow → .peb. Como on-site pone box-sizing: content-box,
+ * los campos y botones de ancho completo declaran border-box.
+ * El dorado de las etiquetas (.peb) se oscurece a #877247, como en on-catalog, para 4.5:1.
+ */
+
+@layer components {
+  .on-pay .pmain { padding-top: 44px; padding-bottom: 80px; }
+  .on-pay .peb { font-family: var(--on-font-alt); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; color: #877247; }
+  .on-pay .ph1 { margin: 6px 0 0; font-family: var(--on-font-serif); font-weight: 400; font-size: 44px; line-height: 1.1; color: #2B2522; }
+  .on-pay .h3 { margin: 0 0 14px; font-family: var(--on-font-serif); font-weight: 400; font-size: 26px; line-height: 1.2; color: #2B2522; }
+  .on-pay .phead { margin-bottom: 30px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+  .on-pay .psecure { display: flex; align-items: center; gap: 8px; }
+  .on-pay .pcard { border: 1px solid #E7E2D8; background: #fff; padding: 26px 28px; }
+  .on-pay .cols { display: flex; gap: 40px; align-items: flex-start; }
+  .on-pay .pleft { flex: 1 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .on-pay .pstack { display: flex; flex-direction: column; gap: 14px; }
+
+  /* ---------- Campos ---------- */
+  .on-pay .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .on-pay .fld label { font-size: 13px; font-weight: 600; color: #3a3532; }
+  .on-pay .fld label .opt { font-weight: 400; color: #6F675E; }
+  .on-pay .fld input,
+  .on-pay .fld textarea { min-height: 46px; padding: 0 14px; border: 1px solid #D8D1C2; background: #fff; font-size: 15px; box-sizing: border-box; width: 100%; color: #1B1515; font-family: inherit; border-radius: 0; }
+  .on-pay .fld textarea { padding: 12px 14px; min-height: 80px; resize: vertical; line-height: 1.5; }
+  .on-pay .fld input:focus-visible,
+  .on-pay .fld textarea:focus-visible { outline: 2px solid #C5AB78; outline-offset: 3px; }
+  .on-pay .fld input[aria-invalid="true"] { border-color: #B42318; }
+  .on-pay .ferr { margin: 0; font-size: 13px; color: #B42318; }
+  .on-pay .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .on-pay .row3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
+  .on-pay .pnote { margin: 0; font-size: 13px; color: #6F675E; }
+
+  /* ---------- Métodos de pago ---------- */
+  .on-pay .pms { display: flex; flex-direction: column; }
+  .on-pay .pmi { margin-bottom: 12px; }
+  .on-pay .pm { display: flex; gap: 16px; align-items: flex-start; width: 100%; box-sizing: border-box; text-align: left; padding: 18px 20px; border: 1px solid #E3DCCB; background: #fff; color: #1B1515; font-family: inherit; font-size: 16px; line-height: 1.55; }
+  .on-pay .pm:hover { border-color: #D9C58E; }
+  .on-pay .pm.on { border-color: #D9BC67; background: #FFFDF5; box-shadow: 0 0 0 1px #D9BC67; }
+  .on-pay .pm .dot { flex: 0 0 18px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #B9AE92; margin-top: 3px; background: #fff; position: relative; }
+  .on-pay .pm.on .dot { border-color: #B8923F; }
+  .on-pay .pm.on .dot::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #C9A94E; }
+  .on-pay .pm b { display: block; font-size: 16px; font-weight: 600; }
+  .on-pay .pm .d { display: block; font-size: 13px; color: #6F675E; margin-top: 2px; }
+  .on-pay .pm .ic { flex: 0 0 44px; width: 44px; height: 32px; box-sizing: border-box; border: 1px solid #E7E2D8; background: #fff; display: flex; align-items: center; justify-content: center; color: #7E6637; }
+  .on-pay .pinfo { padding: 18px 22px; border: 1px solid #E3D6B2; border-top: 0; background: #FBF8EE; font-size: 14px; color: #3a3532; }
+  .on-pay .pinfo p { margin: 0 0 8px; }
+  .on-pay .pinfo p:last-child { margin-bottom: 0; }
+  .on-pay .pinfo .sm { font-size: 13px; color: #6F675E; }
+  .on-pay .kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 14px; font-size: 14px; margin: 10px 0; }
+  .on-pay .kv dt { color: #6F675E; }
+  .on-pay .kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .on-pay .ph { display: inline-block; min-width: 200px; max-width: 100%; min-height: 1.2em; border-bottom: 1px solid #D8D1C2; }
+
+  /* Plazos del link de pago */
+  .on-pay .plans { border: 0; margin: 12px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .on-pay .plans legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #3a3532; }
+  .on-pay .plan { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid #E3DCCB; background: #fff; cursor: pointer; font-size: 13px; line-height: 1.4; }
+  .on-pay .plan.on { border-color: #D9BC67; box-shadow: 0 0 0 1px #D9BC67; background: #FFFDF5; }
+  .on-pay .plan.off { opacity: .55; cursor: not-allowed; }
+  .on-pay .plan input { margin: 2px 0 0; accent-color: #B8923F; flex: 0 0 auto; }
+  .on-pay .plan b { display: block; font-size: 14px; font-weight: 600; }
+  .on-pay .plan span span { color: #6F675E; }
+
+  /* ---------- Botón de pago ---------- */
+  .on-pay .pay { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; width: 100%; box-sizing: border-box; border: 0; background: #DDBF6B; color: #1B1515; font-weight: 700; font-size: 16px; font-family: inherit; padding: 0 20px; text-align: center; }
+  .on-pay .pay:hover { background: #D4B35A; }
+  .on-pay .pay[disabled] { opacity: .65; cursor: progress; }
+  .on-pay .plegal { margin: 0; font-size: 12.5px; color: #6F675E; }
+  .on-pay .plegal a { color: #7E6637; border-bottom: 1px solid #C5AB78; }
+  .on-pay .palert { border: 1px solid #E8B4AE; background: #FDF3F2; color: #8A1C12; padding: 14px 18px; font-size: 14.5px; }
+  .on-pay .pdone { border: 1px solid #D9BC67; background: #FFFBEA; padding: 18px 22px; font-size: 14.5px; }
+  .on-pay .pwa { font-size: 13px; color: #6F675E; margin: 0; }
+  .on-pay .pwa a { color: #7E6637; border-bottom: 1px solid #C5AB78; font-weight: 600; }
+
+  /* ---------- Resumen ---------- */
+  .on-pay .paside { flex: 0 1 400px; min-width: 300px; width: 100%; position: sticky; top: 96px; }
+  .on-pay .paside .pcard { background: #FFFDF7; }
+  .on-pay .shead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 12px; }
+  .on-pay .shead a { font-size: 13px; font-weight: 600; color: #7E6637; text-decoration: underline; }
+  .on-pay .sl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid #F0E8D2; font-size: 14px; }
+  .on-pay .sl small { color: #7E6637; font-size: 12px; }
+  .on-pay .sl .cd { font-family: var(--on-font-alt); font-size: 12px; }
+  .on-pay .sl .neg { color: #7E6637; }
+  .on-pay .srows { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 14px; }
+  .on-pay .srows > div { display: flex; justify-content: space-between; gap: 12px; }
+  .on-pay .srows .mu { color: #6F675E; }
+  .on-pay .tot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid #EADCB8; padding-top: 12px; margin-top: 8px; }
+  .on-pay .tot strong { font-family: var(--on-font-serif); font-size: 32px; font-weight: 400; color: #7E6637; }
+  .on-pay .scur { margin: 8px 0 0; font-size: 12px; color: #7A7266; }
+  .on-pay .smore { margin: 4px 0 0; font-size: 12px; color: #7A7266; }
+  .on-pay .sthumb { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .on-pay .sthumb img { width: 54px; height: 18px; object-fit: contain; flex: 0 0 auto; }
+  .on-pay .sthumb img.box { width: 36px; height: 36px; object-fit: cover; }
+
+  /* ---------- Página del pedido ---------- */
+  .on-pay .oact { display: flex; flex-wrap: wrap; gap: 12px; }
+  .on-pay .obtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; box-sizing: border-box; border: 1px solid #1B1515; background: #fff; color: #1B1515; font-weight: 600; font-size: 15px; }
+  .on-pay .obtn:hover { background: #1B1515; color: #fff; }
+  .on-pay .obtn.gold { border-color: #DDBF6B; background: #DDBF6B; }
+  .on-pay .obtn.gold:hover { background: #D4B35A; color: #1B1515; }
+  .on-pay .ostate { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px; border: 1px solid #E3D6B2; background: #FBF8EE; color: #7E6637; }
+  .on-pay .ostate.ok { border-color: #A6D3B4; background: #EEF8F1; color: #1F6B3A; }
+  .on-pay .ostate.bad { border-color: #E8B4AE; background: #FDF3F2; color: #8A1C12; }
+  .on-pay .olead { margin: 14px 0 0; font-size: 16px; color: #4A433A; max-width: 640px; }
+  .on-pay .stripe-box { padding: 16px; border: 1px solid #E3DCCB; background: #fff; }
+  .on-pay .pload { padding: 80px 0; text-align: center; color: #6F675E; }
+
+  /* ---------- Responsivo (media queries del diseño) ---------- */
+  @media (max-width: 1000px) {
+    .on-pay .cols { flex-direction: column; }
+    .on-pay .row3,
+    .on-pay .row2 { grid-template-columns: minmax(0, 1fr); }
+    .on-pay .paside { position: static; flex-basis: auto; min-width: 0; }
+  }
+  @media (max-width: 680px) {
+    .on-pay .ph1 { font-size: 34px; }
+    .on-pay .pcard { padding: 22px 18px; }
+    .on-pay .kv { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .on-pay .kv dd { margin-bottom: 8px; }
+    .on-pay .plans { grid-template-columns: minmax(0, 1fr); }
+    .on-pay .pm { padding: 16px; gap: 12px; }
+    .on-pay .pm .ic { display: none; }
+    .on-pay .tot strong { font-size: 28px; }
+  }
+}

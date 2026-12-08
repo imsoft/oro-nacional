@@ -8,11 +8,10 @@ import { useLegacyCartCount } from "@/hooks/use-cart-count";
 import { formatMxn, type CartSummary } from "@/lib/broquel-catalog/cart";
 
 /**
- * El pago del catálogo nuevo (tarjeta, transferencia y link) llega en la etapa 2.
- * Mientras tanto el pedido se envía por WhatsApp: el checkout anterior no lee
- * este carrito y dejaría al cliente en un carrito vacío.
+ * Pago del catálogo (etapa 2): «Finalizar compra» lleva a /checkout (tarjeta,
+ * transferencia y link de pago). WhatsApp queda como opción secundaria.
  */
-const CHECKOUT_READY = false;
+const CHECKOUT_READY = true;
 
 interface CartDrawerProps {
   summary: CartSummary;

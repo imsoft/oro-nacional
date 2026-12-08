@@ -12,6 +12,7 @@
 @import "../styles/on-panel.css";
 @import "../styles/on-info.css";
 @import "../styles/on-account.css";
+@import "../styles/on-pay.css";
 
 @custom-variant dark (&:is(.dark *));
 

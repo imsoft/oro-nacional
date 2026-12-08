@@ -36,6 +36,20 @@ export async function POST(request: NextRequest) {
     if (status === 'Enviado') updates.shipped_at = new Date().toISOString();
     if (status === 'Entregado') updates.delivered_at = new Date().toISOString();
 
+    // Pedido por transferencia (checkout de broqueles): no hay webhook que lo
+    // marque como pagado. Cuando el admin lo avanza (Procesando, Enviado o
+    // Entregado) es porque ya confirmó el depósito: queda como pagado.
+    if (status === 'Procesando' || status === 'Enviado' || status === 'Entregado') {
+      const { data: current } = await admin
+        .from('orders')
+        .select('payment_method, payment_status')
+        .eq('id', orderId)
+        .maybeSingle();
+      if (current?.payment_method === 'Transferencia' && current.payment_status === 'Pendiente') {
+        updates.payment_status = 'Pagado';
+      }
+    }
+
     const { data, error } = await admin
       .from('orders')
       .update(updates)

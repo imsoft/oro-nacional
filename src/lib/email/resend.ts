@@ -6,8 +6,18 @@ import { OrderConfirmationEmail } from '../../../emails/order-confirmation-email
 import { OrderNotificationEmail } from '../../../emails/order-notification-email';
 import { EmailConfirmation } from '../../../emails/email-confirmation';
 import { OrderStatusEmail } from '../../../emails/order-status-email';
+import {
+  BroquelOrderEmail,
+  type BroquelEmailBank,
+  type BroquelEmailLine,
+  type BroquelEmailVariant,
+} from '../../../emails/broquel-order-email';
+import { BroquelOrderAdminEmail } from '../../../emails/broquel-order-admin-email';
 import type { ContactMessage } from '@/types/contact';
 import type { Order, OrderItem, OrderStatus } from '@/types/order';
+import { orderPageUrl, orderPdfUrl } from '@/lib/orders/links';
+import { getWhatsAppHref } from '@/lib/whatsapp';
+import { SITE_CONTACT } from '@/lib/site-contact';
 
 // Email de la empresa (debe configurarse en Resend)
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'noreply@oronacional.com';
@@ -438,4 +448,147 @@ export async function sendOrderStatusEmail(
       error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
+}
+
+// =============================================
+// Pedidos del catálogo de broqueles (etapa 2)
+// =============================================
+
+/** Líneas del pedido para los correos, en el idioma del cliente. */
+function broquelEmailLines(order: Order, locale: 'es' | 'en'): BroquelEmailLine[] {
+  const en = locale === 'en';
+  return (order.items ?? []).map((item) => {
+    const qty = item.quantity;
+    let detail = '';
+    if (item.line_kind === 'modelo') {
+      detail = en ? `${qty} ${qty === 1 ? 'pair' : 'pairs'}` : `${qty} ${qty === 1 ? 'par' : 'pares'}`;
+    } else if (item.line_kind === 'paquete') {
+      detail = en ? `${qty} ${qty === 1 ? 'package' : 'packages'}` : `${qty} ${qty === 1 ? 'paquete' : 'paquetes'}`;
+    }
+    let name = item.product_name;
+    if (en && item.line_kind === 'paquete' && item.package_pairs) name = `Package of ${item.package_pairs} pairs with box`;
+    if (en && item.line_kind === 'descuento') name = `Quantity discount (${Number(order.discount_percent ?? 0)}%)`;
+    if (en && item.line_kind === 'financiamiento') name = `Financing cost (${order.installments_plan ?? ''} months)`;
+    return { name, detail, subtotal: Number(item.subtotal) };
+  });
+}
+
+/**
+ * Correo al cliente y aviso al admin de un pedido de broqueles.
+ * - paid: tarjeta cobrada (desde finalizePaidOrder)
+ * - transfer: pedido apartado, pendiente de transferencia
+ * - link: solicitud de link de pago
+ * Los asuntos van en español y sin emojis.
+ */
+export async function sendBroquelOrderEmails(
+  order: Order,
+  variant: BroquelEmailVariant,
+  bank: BroquelEmailBank | null
+): Promise<{ customer: boolean; admin: boolean }> {
+  const locale: 'es' | 'en' = order.locale === 'en' ? 'en' : 'es';
+  const lines = broquelEmailLines(order, locale);
+  const total = Number(order.total_charged ?? order.total);
+  const months = order.installments_plan ?? null;
+  const pageUrl = orderPageUrl(order);
+  const pdfUrl = orderPdfUrl(order);
+  const payUrl = variant === 'link' ? order.payment_link_url ?? null : null;
+  const address = `${order.shipping_address}, ${order.shipping_city}, ${order.shipping_state}, C. P. ${order.shipping_zip_code}`;
+
+  const customerSubject = {
+    paid: `Pedido ${order.order_number} confirmado - Oro Nacional`,
+    transfer: `Pedido ${order.order_number}: datos para tu transferencia - Oro Nacional`,
+    link: `Pedido ${order.order_number}: tu link de pago - Oro Nacional`,
+  }[variant];
+  const adminSubject = {
+    paid: `Pedido ${order.order_number} pagado con tarjeta`,
+    transfer: `Nuevo pedido ${order.order_number} por transferencia`,
+    link: `Solicitud de link de pago: pedido ${order.order_number}`,
+  }[variant];
+
+  if (!process.env.RESEND_API_KEY) {
+    console.log('[DEV] Broquel order emails would be sent:', {
+      to: order.customer_email,
+      customerSubject,
+      admin: ADMIN_EMAIL,
+      adminSubject,
+    });
+    return { customer: true, admin: true };
+  }
+  const resend = getResend();
+  if (!resend) return { customer: false, admin: false };
+
+  const result = { customer: false, admin: false };
+  try {
+    const html = await render(
+      BroquelOrderEmail({
+        variant,
+        locale,
+        orderNumber: order.order_number,
+        customerName: order.customer_name,
+        lines,
+        shipping: Number(order.shipping_cost ?? 0),
+        shippingPending: !!order.shipping_pending,
+        total,
+        months,
+        monthly: months ? Math.round((total / months) * 100) / 100 : null,
+        bank,
+        payUrl,
+        pageUrl,
+        pdfUrl,
+        address,
+        whatsappDisplay: SITE_CONTACT.phoneIntlDisplay,
+      })
+    );
+    const { error } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: order.customer_email,
+      subject: customerSubject,
+      html,
+    });
+    if (error) console.error('[Broquel email] Cliente:', error);
+    else result.customer = true;
+  } catch (error) {
+    console.error('[Broquel email] Cliente:', error);
+  }
+
+  try {
+    const whatsapp = order.customer_whatsapp || order.customer_phone;
+    const html = await render(
+      BroquelOrderAdminEmail({
+        variant,
+        orderNumber: order.order_number,
+        method: order.payment_method,
+        customerName: order.customer_name,
+        customerEmail: order.customer_email,
+        customerPhone: order.customer_phone,
+        customerWhatsAppHref: getWhatsAppHref(
+          whatsapp,
+          `Hola ${order.customer_name}, te escribimos de Oro Nacional por tu pedido ${order.order_number}.`
+        ),
+        address,
+        notes: order.customer_notes,
+        lines: broquelEmailLines(order, 'es'),
+        totalPairs: order.total_pairs ?? null,
+        discountPercent: Number(order.discount_percent ?? 0),
+        shipping: Number(order.shipping_cost ?? 0),
+        shippingPending: !!order.shipping_pending,
+        total,
+        months,
+        payUrl,
+        bankMissing: variant === 'transfer' && !bank,
+        pdfUrl,
+      })
+    );
+    const { error } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: ADMIN_EMAIL,
+      subject: adminSubject,
+      html,
+    });
+    if (error) console.error('[Broquel email] Admin:', error);
+    else result.admin = true;
+  } catch (error) {
+    console.error('[Broquel email] Admin:', error);
+  }
+  return result;
 }

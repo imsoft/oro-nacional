@@ -8,6 +8,7 @@ import type Stripe from 'stripe';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Order } from '@/types/order';
 import {
+  sendBroquelOrderEmails,
   sendOrderConfirmationEmail,
   sendOrderNotificationEmail,
 } from '@/lib/email/resend';
@@ -406,7 +407,12 @@ export async function finalizePaidOrder(
     .is('confirmation_sent_at', null)
     .select('id');
 
-  if (claimed && claimed.length > 0 && order.items && order.items.length > 0) {
+  if (claimed && claimed.length > 0 && order.items && order.items.length > 0 && order.order_kind === 'broquel') {
+    // Pedido del catálogo de broqueles (tarjeta o link de pago): correos propios
+    const sent = await sendBroquelOrderEmails(order, 'paid', null);
+    if (!sent.customer) console.error('[Orders] Error sending broquel customer email');
+    if (!sent.admin) console.error('[Orders] Error sending broquel admin email');
+  } else if (claimed && claimed.length > 0 && order.items && order.items.length > 0) {
     const locale = paymentIntent.metadata?.locale === 'en' ? 'en' : 'es';
 
     const customerResult = await sendOrderConfirmationEmail(order, locale);

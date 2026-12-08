@@ -132,7 +132,7 @@ const ConfirmationPage = () => {
               <div className="mt-6 flex flex-col sm:flex-row gap-4 justify-center">
                 {paymentState === "failed" && (
                   <Button asChild size="lg" className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]">
-                    <Link href="/checkout">Intentar de nuevo</Link>
+                    <Link href="/checkout/productos">Intentar de nuevo</Link>
                   </Button>
                 )}
                 <Button asChild size="lg" variant="outline">

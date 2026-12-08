@@ -3,7 +3,8 @@
 // =============================================
 
 export type OrderStatus = 'Pendiente' | 'Procesando' | 'Enviado' | 'Entregado' | 'Cancelado';
-export type PaymentMethod = 'Tarjeta';
+// 'Transferencia' y 'Link de pago': checkout de broqueles (migración 062)
+export type PaymentMethod = 'Tarjeta' | 'Transferencia' | 'Link de pago';
 export type PaymentStatus = 'Pendiente' | 'Pagado' | 'Fallido' | 'Reembolsado';
 
 // Tipo para un item del pedido
@@ -23,6 +24,10 @@ export interface OrderItem {
   material: string | null;
   subtotal: number;
   created_at: string;
+  // Checkout de broqueles (migración 062)
+  line_kind?: 'producto' | 'modelo' | 'paquete' | 'descuento' | 'financiamiento';
+  model_code?: string | null;
+  package_pairs?: number | null;
 }
 
 // Tipo para un pedido completo
@@ -75,6 +80,18 @@ export interface Order {
   payment_link_url?: string | null;
   payment_link_description?: string | null;
   payment_link_expires_at?: string | null;
+  installments_plan?: number | null;
+  base_amount?: number | null;
+
+  // Checkout de broqueles (migración 062)
+  order_kind?: 'productos' | 'broquel';
+  discount_percent?: number | null;
+  discount_amount?: number | null;
+  custom_pack?: number | null;
+  total_pairs?: number | null;
+  access_token?: string | null;
+  shipping_pending?: boolean | null;
+  locale?: 'es' | 'en' | null;
 
   // Timestamps
   created_at: string;

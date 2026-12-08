@@ -14,6 +14,15 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // El PDF del pedido lee del disco las fotos de los modelos (~7 MB con las de zoom),
+  // las de los paquetes y el logo: incluirlas en la función de Vercel.
+  outputFileTracingIncludes: {
+    "/api/pedidos/\\[orderId\\]/pdf": [
+      "./public/rediseno/modelos/*.jpg",
+      "./public/rediseno/paquetes/*.jpg",
+      "./public/rediseno/logo-oro-nacional-10k.png",
+    ],
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
