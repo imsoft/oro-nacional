@@ -7,7 +7,8 @@
 // /api/admin/packages; el precio lo vuelve a calcular el servidor.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { adminFetch, errorText, toPdfFriendlyImage } from "@/lib/admin/client";
+import { adminFetch, errorText } from "@/lib/admin/client";
+import { uploadMedia } from "@/lib/media/upload-client";
 import type { PackageEditorResponse, PackageWriteResponse } from "@/lib/admin/types";
 import { pairDiscountPercent } from "@/lib/broquel-catalog/discounts";
 import {
@@ -361,10 +362,19 @@ export function PackageEditor({ onChanged }: { onChanged?: () => void }) {
     if (!file) return;
     setUploading(true);
     try {
-      const body = new FormData();
-      body.append("pairs", String(size));
-      body.append("file", await toPdfFriendlyImage(file));
-      const res = await adminFetch<PackageWriteResponse>("/api/admin/packages/photo", { method: "POST", body });
+      // Sube directo a Storage (URL firmada) y luego asigna la ruta al paquete
+      const uploaded = await uploadMedia(file, {
+        folder: "broqueles",
+        allow: ["image"],
+        prefix: `paquete-${size}`,
+        altEs: `Paquete de ${size} pares`,
+        altEn: `${size}-pair package`,
+      });
+      const res = await adminFetch<PackageWriteResponse>("/api/admin/packages/photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pairs: size, path: uploaded.path }),
+      });
       // Conserva el borrador sin guardar del contenido
       setData((prev) => (prev ? { ...prev, packages: res.packages } : prev));
       const updated = res.packages.find((p) => p.pairs === size);

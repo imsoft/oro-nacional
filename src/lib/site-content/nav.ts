@@ -123,7 +123,11 @@ export function normalizeNavHref(value: unknown): string | null {
   if (/^\/(?!\/)[A-Za-z0-9_\-./?=&%#:+~]*$/.test(href)) return href;
   if (/^mailto:[^@\s/]+@[^@\s/]+\.[^@\s/]+$/i.test(href)) return href;
   if (/^tel:\+?[0-9 ()-]{6,20}$/i.test(href)) return href;
-  if (/^pdf:[a-z0-9-]+$/.test(href)) return CATALOG_PDF_DOCS.includes(href.slice(4)) ? href : null;
+  if (/^pdf:[a-z0-9-]+$/.test(href)) {
+    const doc = href.slice(4);
+    // Paquetes: cualquier tamaño (067); si ya no está a la venta, la ruta del PDF responde 404
+    return CATALOG_PDF_DOCS.includes(doc) || /^paquete-\d{1,3}$/.test(doc) ? href : null;
+  }
   if (/^https:\/\//i.test(href)) {
     try {
       const url = new URL(href);
