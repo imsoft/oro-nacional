@@ -3,7 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { useSiteContact } from "@/contexts/site-contact-context";
 import { DocViewer, type ViewerDoc } from "@/components/about/doc-viewer";
 import { OrderedSections } from "@/components/site-editor/ordered-sections";
 import { EditableImage, EditableLink, useSiteEditing } from "@/components/site-editor/site-media";
@@ -64,6 +64,8 @@ export function AboutView({
   references?: PublicReference[] | null;
 }) {
   const t = useTranslations("aboutPage");
+  // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
+  const contact = useSiteContact();
   const tSite = useTranslations("site");
   const [doc, setDoc] = useState<ViewerDoc | null>(null);
   const closeDoc = useCallback(() => setDoc(null), []);
@@ -276,9 +278,9 @@ export function AboutView({
           <div className="ab-visit-txt">
             <div className="eyebrow">{t("visit.eyebrow")}</div>
             <h2 id="visitanos-t" className="h2">{t("visit.title")}</h2>
-            <p>{SITE_CONTACT.fullAddress}</p>
+            <p>{contact.fullAddress}</p>
             <p>{tSite("footer.hours")}</p>
-            <EditableLink slot="about.visit.cta" className="btn btn-gold" href={SITE_CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer">
+            <EditableLink slot="about.visit.cta" className="btn btn-gold" href={contact.mapsUrl} target="_blank" rel="noopener noreferrer">
               {t("visit.cta")}
             </EditableLink>
           </div>

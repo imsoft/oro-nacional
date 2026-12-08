@@ -9,6 +9,7 @@ import { Link } from "@/i18n/routing";
 import { supabase } from "@/lib/supabase/client";
 import { getAllOrders } from "@/lib/supabase/orders";
 import { STORE_SETTINGS_062_COLUMNS, getStoreSettings, type StoreSettings } from "@/lib/supabase/settings";
+import { STORE_SETTINGS_066_MARKER } from "@/lib/site-contact-settings";
 import { adminFetch } from "@/lib/admin/client";
 import type { AdminCatalogResponse, CatalogLead } from "@/lib/admin/types";
 import type { OrderListItem } from "@/types/order";
@@ -93,9 +94,10 @@ export default function AdminDashboard() {
 
   // Pendientes para abrir la tienda, según lo capturado
   const has062 = !!settings && STORE_SETTINGS_062_COLUMNS.every((c) => c in settings);
+  const has066 = !!settings && STORE_SETTINGS_066_MARKER in settings;
   const filled = (v: unknown) => typeof v === "string" && v.trim().length > 0;
   const proxNoPhoto = models.filter((m) => m.status === "proximo" && !m.photo_path).length;
-  const checks: { t: string; state: "ok" | "pend" | "later" | "mig"; note?: string }[] = [
+  const checks: { t: string; state: "ok" | "pend" | "later" | "mig" | "mig066"; note?: string }[] = [
     {
       t: "Datos bancarios para transferencia",
       state: !has062 ? "mig" : filled(settings?.bank_clabe) && filled(settings?.bank_name) ? "ok" : "pend",
@@ -118,6 +120,10 @@ export default function AdminDashboard() {
       note: proxNoPhoto > 0 ? `${proxNoPhoto} sin foto` : undefined,
     },
     { t: "Existencias y mínimos del inventario", state: models.some((m) => m.stock_min > 0) ? "ok" : "pend" },
+    {
+      t: "Descuento por efectivo en mostrador",
+      state: !has066 ? "mig066" : settings?.cash_discount_percent != null && settings.cash_discount_percent !== "" ? "ok" : "pend",
+    },
     { t: "Conectar DHL (cotización en vivo)", state: "later" },
     { t: "Factura (CFDI)", state: "later" },
   ];
@@ -126,6 +132,7 @@ export default function AdminDashboard() {
     pend: ["warn", "Pendiente"],
     later: ["mute", "Después"],
     mig: ["bad", "Falta migración 062"],
+    mig066: ["bad", "Falta migración 066"],
   };
 
   return (

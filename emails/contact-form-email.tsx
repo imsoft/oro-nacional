@@ -6,8 +6,11 @@ import {
 } from 'react-email';
 import * as React from 'react';
 import { EmailLayout, emailColors } from './components/email-layout';
+import type { SiteContactInfo } from '../src/lib/site-contact-settings';
 
 interface ContactFormEmailProps {
+  /** Datos de contacto vigentes para el pie (Configuración) */
+  contact?: SiteContactInfo;
   name: string;
   email: string;
   phone?: string;
@@ -40,6 +43,7 @@ const translations = {
 };
 
 export const ContactFormEmail = ({
+  contact,
   name,
   email,
   phone,
@@ -50,7 +54,7 @@ export const ContactFormEmail = ({
   const t = translations[locale];
 
   return (
-    <EmailLayout preview={`${t.preview} ${name}`} locale={locale} notice={t.footer}>
+    <EmailLayout contact={contact} preview={`${t.preview} ${name}`} locale={locale} notice={t.footer}>
           <Heading style={h1}>{t.title}</Heading>
 
           <Section style={section}>

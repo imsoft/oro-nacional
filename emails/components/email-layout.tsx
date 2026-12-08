@@ -11,7 +11,11 @@ import {
   Text,
 } from 'react-email';
 import * as React from 'react';
-import { SITE_CONTACT } from '../../src/lib/site-contact';
+import {
+  DEFAULT_SITE_CONTACT,
+  footerAddress,
+  type SiteContactInfo,
+} from '../../src/lib/site-contact-settings';
 
 // Diseño compartido por todos los correos: mismo logo, colores y pie que el sitio.
 
@@ -64,6 +68,8 @@ interface EmailLayoutProps {
   locale?: 'es' | 'en';
   // Aviso al pie (p. ej. "Este es un correo automático...")
   notice?: string;
+  // Datos de contacto de Configuración (getSiteContact); si faltan, los de site-contact.ts
+  contact?: SiteContactInfo;
   children: React.ReactNode;
 }
 
@@ -71,6 +77,7 @@ export const EmailLayout = ({
   preview,
   locale = 'es',
   notice,
+  contact = DEFAULT_SITE_CONTACT,
   children,
 }: EmailLayoutProps) => {
   const t = footerText[locale];
@@ -101,34 +108,31 @@ export const EmailLayout = ({
           {/* Pie con los datos de contacto del sitio */}
           <Section style={footer}>
             <Text style={tagline}>{t.tagline}</Text>
-            <Text style={footerLine}>{SITE_CONTACT.streetAddress}</Text>
+            <Text style={footerLine}>{footerAddress(contact)}</Text>
             <Text style={footerLine}>
-              {SITE_CONTACT.city}, {SITE_CONTACT.state}
-            </Text>
-            <Text style={footerLine}>
-              <Link href={SITE_CONTACT.phoneHref} style={footerLink}>
-                {SITE_CONTACT.phoneDisplay}
+              <Link href={contact.phoneHref} style={footerLink}>
+                {contact.phoneDisplay}
               </Link>
               {'  ·  '}
-              <Link href={SITE_CONTACT.emailHref} style={footerLink}>
-                {SITE_CONTACT.email}
+              <Link href={contact.emailHref} style={footerLink}>
+                {contact.email}
               </Link>
             </Text>
             <Text style={footerLine}>
-              <Link href={SITE_CONTACT.facebookUrl} style={footerLink}>
+              <Link href={contact.facebookUrl} style={footerLink}>
                 Facebook
               </Link>
               {'  ·  '}
-              <Link href={SITE_CONTACT.instagramUrl} style={footerLink}>
+              <Link href={contact.instagramUrl} style={footerLink}>
                 Instagram
               </Link>
               {'  ·  '}
-              <Link href={SITE_CONTACT.tiktokUrl} style={footerLink}>
+              <Link href={contact.tiktokUrl} style={footerLink}>
                 TikTok
               </Link>
               {'  ·  '}
               <Link href={siteUrl} style={footerLink}>
-                {SITE_CONTACT.website}
+                {contact.website}
               </Link>
             </Text>
             {notice && <Text style={noticeText}>{notice}</Text>}

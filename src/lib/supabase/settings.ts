@@ -212,6 +212,13 @@ export interface StoreSettings {
   pair_discount_tiers?: Array<{ minPairs: number; percent: number }> | null;
   auto_hide_sold_out?: boolean;
   pending_order_days?: number;
+  // Migración 066 (redes, horario y descuento en efectivo). Ausentes si no se ha corrido.
+  instagram_url?: string | null;
+  facebook_url?: string | null;
+  tiktok_url?: string | null;
+  opening_hours?: string | null;
+  opening_hours_en?: string | null;
+  cash_discount_percent?: number | string | null;
 }
 
 /** Columna de store_settings que indica que la migración 064 ya se corrió. */
@@ -249,6 +256,12 @@ export interface UpdateStoreSettingsData {
   legal_address?: string | null;
   pair_discount_tiers?: Array<{ minPairs: number; percent: number }> | null;
   pending_order_days?: number;
+  instagram_url?: string | null;
+  facebook_url?: string | null;
+  tiktok_url?: string | null;
+  opening_hours?: string | null;
+  opening_hours_en?: string | null;
+  cash_discount_percent?: number | null;
 }
 
 /**

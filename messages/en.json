@@ -1652,7 +1652,24 @@
       "breakdownFinancingFee": "Financing fee ({rate}% + VAT)",
       "breakdownEmpty": "Add products or an amount to see the breakdown.",
       "generateNoteInstallments": "The link will be generated for {total}, in {months} months with interest. You only absorb Stripe's ordinary fee.",
-      "generateNoteCash": "The link will be generated for {total}, paid in full."
+      "generateNoteCash": "The link will be generated for {total}, paid in full.",
+      "sendEmail": "Email",
+      "emailTitle": "Send the link by email",
+      "emailDescription": "The customer receives link {order} with the total and the expiry date.",
+      "emailLabel": "Customer email",
+      "emailSend": "Send email",
+      "emailSending": "Sending…",
+      "emailSent": "Link sent to {email}",
+      "emailError": "The email could not be sent",
+      "cancelLink": "Cancel",
+      "cancelTitle": "Cancel the link",
+      "cancelDescription": "Link {order} stops accepting payments and the order is marked as cancelled (it is not deleted). This cannot be undone.",
+      "cancelConfirm": "Cancel link",
+      "cancelKeep": "Keep link",
+      "cancelDone": "Link cancelled",
+      "cancelError": "The link could not be cancelled",
+      "emailClose": "Close",
+      "emailInvalid": "Enter a valid email, for example name@email.com."
     }
   },
   "paymentLink": {

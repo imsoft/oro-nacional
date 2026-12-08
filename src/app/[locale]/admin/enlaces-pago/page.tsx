@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import Image from "next/image";
-import { Check, Copy, ExternalLink, Link2, MessageCircle, Plus, Search, Trash2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Link2, Mail, MessageCircle, Plus, Search, Trash2, XCircle } from "lucide-react";
 import { Pill, type PillTone } from "@/components/admin/panel/ui";
-import { EmptyState, Field, PanelHead, PanelTabs, PanelTabPanel, Spinner } from "@/components/admin/panel/kit";
+import { EmptyState, Field, PanelDialog, PanelHead, PanelTabs, PanelTabPanel, Spinner } from "@/components/admin/panel/kit";
+import { adminFetch, errorText } from "@/lib/admin/client";
 import { supabase } from "@/lib/supabase/client";
 import { getAllProducts } from "@/lib/supabase/products";
 import { getStoreSettings } from "@/lib/supabase/settings";
@@ -46,6 +47,7 @@ interface LinkRow {
   id: string;
   orderNumber: string;
   customerName: string;
+  customerEmail: string;
   customerPhone: string;
   description: string | null;
   total: number;
@@ -206,6 +208,13 @@ export default function PaymentLinksAdmin() {
   const [isLoadingLinks, setIsLoadingLinks] = useState(true);
   // Momento de la última carga, para marcar enlaces vencidos sin leer el reloj en el render
   const [now, setNow] = useState(0);
+  // «Correo» (Panel.dc.html): mandar el link al cliente con Resend
+  const [emailFor, setEmailFor] = useState<{ orderId: string; orderNumber: string; email: string } | null>(null);
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  // «Cancelar» un link sin pagar
+  const [cancelFor, setCancelFor] = useState<LinkRow | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const getAccessToken = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -328,6 +337,53 @@ export default function PaymentLinksAdmin() {
     };
     const message = name.trim() ? t("whatsappMessage", values) : t("whatsappMessageNoName", values);
     return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  };
+
+  const openEmail = (orderId: string, orderNumber: string, email: string) => {
+    setEmailError(null);
+    setEmailFor({ orderId, orderNumber, email });
+  };
+
+  const sendEmail = async () => {
+    if (!emailFor) return;
+    // Misma revisión que el servidor, para avisar antes de mandar
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailFor.email.trim())) {
+      setEmailError(t("emailInvalid"));
+      return;
+    }
+    setEmailSending(true);
+    setEmailError(null);
+    try {
+      const res = await adminFetch<{ to: string }>("/api/admin/payment-links/email", {
+        method: "POST",
+        body: JSON.stringify({ orderId: emailFor.orderId, email: emailFor.email.trim() }),
+      });
+      toast.success(t("emailSent", { email: res.to }));
+      setEmailFor(null);
+    } catch (e) {
+      setEmailError(errorText(e));
+    } finally {
+      setEmailSending(false);
+    }
+  };
+
+  const cancelLink = async () => {
+    if (!cancelFor) return;
+    setCancelling(true);
+    try {
+      await adminFetch("/api/admin/payment-links/cancel", {
+        method: "POST",
+        body: JSON.stringify({ orderId: cancelFor.id }),
+      });
+      toast.success(t("cancelDone"), { description: cancelFor.orderNumber });
+      if (result?.orderId === cancelFor.id) setResult(null);
+      setCancelFor(null);
+      loadLinks();
+    } catch (e) {
+      toast.error(t("cancelError"), { description: errorText(e) });
+    } finally {
+      setCancelling(false);
+    }
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -794,6 +850,14 @@ export default function PaymentLinksAdmin() {
                     <MessageCircle size={14} aria-hidden="true" />
                     {t("sendWhatsapp")}
                   </a>
+                  <button
+                    type="button"
+                    className="btn btn-line btn-sm"
+                    onClick={() => openEmail(result.orderId, result.orderNumber, customerEmail)}
+                  >
+                    <Mail size={14} aria-hidden="true" />
+                    {t("sendEmail")}
+                  </button>
                 </div>
               </div>
             </section>
@@ -935,7 +999,34 @@ export default function PaymentLinksAdmin() {
                               >
                                 <MessageCircle size={16} aria-hidden="true" />
                               </a>
+                              <button
+                                type="button"
+                                className="btn btn-line btn-icon"
+                                onClick={() =>
+                                  openEmail(
+                                    link.id,
+                                    link.orderNumber,
+                                    // Sin datos del cliente el pedido lleva un correo provisional
+                                    link.customerName === "Por confirmar" ? "" : link.customerEmail || ""
+                                  )
+                                }
+                                aria-label={`${t("sendEmail")} · ${link.orderNumber}`}
+                                title={t("sendEmail")}
+                              >
+                                <Mail size={16} aria-hidden="true" />
+                              </button>
                             </>
+                          )}
+                          {link.paymentStatus !== "Pagado" && link.status !== "Cancelado" && (
+                            <button
+                              type="button"
+                              className="btn btn-red btn-icon"
+                              onClick={() => setCancelFor(link)}
+                              aria-label={`${t("cancelLink")} · ${link.orderNumber}`}
+                              title={t("cancelLink")}
+                            >
+                              <XCircle size={16} aria-hidden="true" />
+                            </button>
                           )}
                           <Link
                             href="/admin/pedidos"
@@ -955,6 +1046,64 @@ export default function PaymentLinksAdmin() {
           </div>
         )}
       </section>
+
+      <PanelDialog
+        open={!!emailFor}
+        onOpenChange={(open) => !open && !emailSending && setEmailFor(null)}
+        size="sm"
+        title={t("emailTitle")}
+        description={t("emailDescription", { order: emailFor?.orderNumber ?? "" })}
+        footer={
+          <>
+            <button type="button" className="btn btn-line" onClick={() => setEmailFor(null)} disabled={emailSending}>
+              {t("emailClose")}
+            </button>
+            <button type="button" className="btn btn-pri" onClick={sendEmail} disabled={emailSending}>
+              {emailSending ? <Spinner /> : <Mail size={16} aria-hidden="true" />}
+              {emailSending ? t("emailSending") : t("emailSend")}
+            </button>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            sendEmail();
+          }}
+        >
+          <Field label={t("emailLabel")} htmlFor="pl-email-to" error={emailError ?? undefined}>
+            <input
+              id="pl-email-to"
+              className="in"
+              type="email"
+              autoComplete="off"
+              value={emailFor?.email ?? ""}
+              onChange={(e) => setEmailFor((f) => (f ? { ...f, email: e.target.value } : f))}
+              aria-invalid={!!emailError}
+              autoFocus
+            />
+          </Field>
+        </form>
+      </PanelDialog>
+
+      <PanelDialog
+        open={!!cancelFor}
+        onOpenChange={(open) => !open && !cancelling && setCancelFor(null)}
+        size="sm"
+        title={t("cancelTitle")}
+        description={t("cancelDescription", { order: cancelFor?.orderNumber ?? "" })}
+        footer={
+          <>
+            <button type="button" className="btn btn-line" onClick={() => setCancelFor(null)} disabled={cancelling}>
+              {t("cancelKeep")}
+            </button>
+            <button type="button" className="btn btn-red" onClick={cancelLink} disabled={cancelling}>
+              {cancelling ? <Spinner /> : <XCircle size={16} aria-hidden="true" />}
+              {t("cancelConfirm")}
+            </button>
+          </>
+        }
+      />
     </div>
   );
 }

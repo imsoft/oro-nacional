@@ -65,10 +65,14 @@ export const PANEL_SECTIONS: PanelSection[] = [
   },
   {
     key: "clientes",
-    label: "Prospectos",
-    href: "/admin/prospectos",
-    match: ["/admin/prospectos"],
+    label: "Clientes",
+    href: "/admin/clientes",
+    match: ["/admin/clientes", "/admin/prospectos"],
     icon: "M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.3.7 3.5 2.7 3.5 5.5M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z",
+    tabs: [
+      { label: "Clientes", href: "/admin/clientes" },
+      { label: "Avísame (seguimiento)", href: "/admin/prospectos" },
+    ],
   },
   {
     key: "contenido",

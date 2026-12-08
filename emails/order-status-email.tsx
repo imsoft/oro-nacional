@@ -1,9 +1,12 @@
 import { Button, Heading, Hr, Link, Section, Text } from 'react-email';
 import * as React from 'react';
 import { EmailLayout, emailColors, emailButton, EMAIL_SITE_URL } from './components/email-layout';
+import type { SiteContactInfo } from '../src/lib/site-contact-settings';
 import type { OrderStatus } from '../src/types/order';
 
 interface OrderStatusEmailProps {
+  /** Datos de contacto vigentes para el pie (Configuración) */
+  contact?: SiteContactInfo;
   orderNumber: string;
   customerName: string;
   status: OrderStatus;
@@ -96,6 +99,7 @@ const copy: Record<'es' | 'en', Record<OrderStatus, StatusCopy> & {
 };
 
 export const OrderStatusEmail = ({
+  contact,
   orderNumber,
   customerName,
   status,
@@ -108,7 +112,7 @@ export const OrderStatusEmail = ({
   const ordersUrl = `${EMAIL_SITE_URL}${locale === 'en' ? '/en' : ''}/my-orders`;
 
   return (
-    <EmailLayout preview={`${s.preview} · ${orderNumber}`} locale={locale} notice={t.footer}>
+    <EmailLayout contact={contact} preview={`${s.preview} · ${orderNumber}`} locale={locale} notice={t.footer}>
       <Section style={section}>
         <Heading style={h1}>{s.title}</Heading>
         <Text style={text}>

@@ -5,6 +5,7 @@
 // servidor y regenera /catalog y el inicio cuando cambia algo visible.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Link } from "@/i18n/routing";
 import { adminFetch, errorText } from "@/lib/admin/client";
 import type { AdminCatalogModel, AdminCatalogResponse, CatalogModelPatch } from "@/lib/admin/types";
 import type { BroquelStatus } from "@/lib/broquel-catalog/types";
@@ -212,14 +213,21 @@ export default function CatalogoAdmin() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="btn btn-pri"
-              onClick={() => setAdding((v) => !v)}
-              aria-expanded={adding}
-            >
-              + Agregar modelo
-            </button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {/* Como «⬆ Importar Excel» del diseño: el Excel de costos de Precios da de alta
+                  modelos nuevos y actualiza los existentes (con revisión antes de guardar) */}
+              <Link href="/admin/calculadora-precios/broquel#costos-excel" className="btn btn-line">
+                ⬆ Importar Excel
+              </Link>
+              <button
+                type="button"
+                className="btn btn-pri"
+                onClick={() => setAdding((v) => !v)}
+                aria-expanded={adding}
+              >
+                + Agregar modelo
+              </button>
+            </div>
           </div>
 
           {adding && (

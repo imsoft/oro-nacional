@@ -1644,7 +1644,24 @@
       "breakdownFinancingFee": "Comisión de financiamiento ({rate}% + IVA)",
       "breakdownEmpty": "Agrega productos o un monto para ver el desglose.",
       "generateNoteInstallments": "El enlace se generará por {total}, a {months} meses con intereses. Tú solo absorbes la comisión ordinaria de Stripe.",
-      "generateNoteCash": "El enlace se generará por {total}, de contado."
+      "generateNoteCash": "El enlace se generará por {total}, de contado.",
+      "sendEmail": "Correo",
+      "emailTitle": "Enviar el link por correo",
+      "emailDescription": "El cliente recibe el link {order} con el total y la fecha de vencimiento.",
+      "emailLabel": "Correo del cliente",
+      "emailSend": "Enviar correo",
+      "emailSending": "Enviando…",
+      "emailSent": "Link enviado a {email}",
+      "emailError": "No se pudo enviar el correo",
+      "cancelLink": "Cancelar",
+      "cancelTitle": "Cancelar el link",
+      "cancelDescription": "El link {order} deja de cobrar y el pedido queda como cancelado (no se borra). Esta acción no se puede deshacer.",
+      "cancelConfirm": "Cancelar link",
+      "cancelKeep": "No cancelar",
+      "cancelDone": "Link cancelado",
+      "cancelError": "No se pudo cancelar el link",
+      "emailClose": "Cerrar",
+      "emailInvalid": "Escribe un correo válido, por ejemplo nombre@correo.com."
     }
   },
   "paymentLink": {

@@ -8,6 +8,7 @@ import {
 } from 'react-email';
 import * as React from 'react';
 import { EmailLayout, emailColors } from './components/email-layout';
+import type { SiteContactInfo } from '../src/lib/site-contact-settings';
 
 interface OrderItem {
   product_name: string;
@@ -18,6 +19,8 @@ interface OrderItem {
 }
 
 interface OrderConfirmationEmailProps {
+  /** Datos de contacto vigentes para el pie (Configuración) */
+  contact?: SiteContactInfo;
   orderNumber: string;
   customerName: string;
   items: OrderItem[];
@@ -99,6 +102,7 @@ const translations = {
 };
 
 export const OrderConfirmationEmail = ({
+  contact,
   orderNumber,
   customerName,
   items,
@@ -124,7 +128,7 @@ export const OrderConfirmationEmail = ({
   };
 
   return (
-    <EmailLayout preview={t.preview} locale={locale} notice={t.footer}>
+    <EmailLayout contact={contact} preview={t.preview} locale={locale} notice={t.footer}>
           <Heading style={h1}>{t.title}</Heading>
 
           <Section style={section}>

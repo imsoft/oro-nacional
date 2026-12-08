@@ -22,7 +22,7 @@ import {
 } from "@/lib/broquel-catalog/order";
 import { getFinancedTotal } from "@/lib/payment-links/installments";
 import { getWhatsAppHref } from "@/lib/whatsapp";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { useSiteContact } from "@/contexts/site-contact-context";
 import { supabase } from "@/lib/supabase/client";
 import { PENDING_CARD_ORDER_KEY, type PendingCardOrder } from "./pending-order";
 
@@ -73,6 +73,8 @@ function useCartHydrated(): boolean {
 
 export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled }: PayViewProps) {
   const t = useTranslations("payPage");
+  // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
+  const contact = useSiteContact();
   const tc = useTranslations("bcat");
   const locale = useLocale() === "en" ? "en" : "es";
   const router = useRouter();
@@ -150,7 +152,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
     freeOrderHeader: tc("wa.freeOrder"),
     customPairsLabel: tc("wa.customPairs"),
   });
-  const waHref = getWhatsAppHref(SITE_CONTACT.phone, summary.empty ? undefined : waText);
+  const waHref = getWhatsAppHref(contact.phone, summary.empty ? undefined : waText);
 
   const showError = (msg: string) => {
     setFormError(msg);
@@ -469,7 +471,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                                 ) : (
                                   <p>{t("trMissing")}</p>
                                 )}
-                                <p className="sm">{t("trSend", { phone: SITE_CONTACT.phoneIntlDisplay })}</p>
+                                <p className="sm">{t("trSend", { phone: contact.phoneIntlDisplay })}</p>
                               </>
                             )}
                             {m === "link" && (

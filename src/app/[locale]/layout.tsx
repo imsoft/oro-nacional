@@ -16,6 +16,8 @@ import { isEditMode } from "@/lib/site-content/server";
 import { SiteEditorLoader } from "@/components/site-editor/site-editor-loader";
 import { getSiteMedia } from "@/lib/site-content/media-server";
 import { SiteMediaProvider } from "@/components/site-editor/site-media";
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
+import { SiteContactProvider } from "@/contexts/site-contact-context";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -143,6 +145,8 @@ export default async function LocaleLayout({
   const editing = await isEditMode();
   // Fotos y enlaces cambiados desde la página (migración 065; sin ella, los del código)
   const media = await getSiteMedia();
+  // Teléfono, correo, dirección, redes y horario de Configuración (migración 066)
+  const siteContact = await getCachedSiteContact();
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -176,12 +180,14 @@ export default async function LocaleLayout({
           disableTransitionOnChange
         >
           <NextIntlClientProvider messages={messages}>
-            <SiteMediaProvider media={media} editing={editing}>
-              <CurrencyProvider>
-                {children}
-              </CurrencyProvider>
-              {editing && <SiteEditorLoader />}
-            </SiteMediaProvider>
+            <SiteContactProvider value={siteContact}>
+              <SiteMediaProvider media={media} editing={editing}>
+                <CurrencyProvider>
+                  {children}
+                </CurrencyProvider>
+                {editing && <SiteEditorLoader />}
+              </SiteMediaProvider>
+            </SiteContactProvider>
           </NextIntlClientProvider>
           <Toaster />
         </ThemeProvider>

@@ -3,6 +3,10 @@
 // Pedidos (Panel.dc.html): filtros por situación, forma de pago y estado.
 // El cambio de estado va por /api/admin/orders/status, que además manda el
 // correo al cliente (al pasar a Enviado, con la guía de DHL si se captura).
+// Como en el diseño, cada fila lleva su acción: «Confirmar pago» en las
+// transferencias por confirmar (misma ruta, con confirmPayment: marca el
+// cobro como Pagado, descuenta existencias y avisa al cliente) y «Marcar
+// enviado» en los pagados por enviar.
 // Al abrir se cancelan los pedidos con tarjeta sin pagar más viejos que los
 // días configurados (/api/admin/orders/cleanup; nunca se borran).
 // Los estados o formas de pago desconocidos se muestran tal cual.
@@ -50,7 +54,7 @@ const FILTERS: [Filter, string, (o: OrderListItem) => boolean][] = [
   ["cancelados", "Cancelados", (o) => o.status === "Cancelado"],
 ];
 
-const COLS = "96px 84px minmax(160px,1fr) 64px 110px 150px 110px 150px 120px";
+const COLS = "96px 84px minmax(160px,1fr) 64px 110px 150px 110px 150px 236px";
 
 /** Opciones de «Cancelar pendientes tras» (0 = nunca). */
 const PENDING_DAYS: [number, string][] = [
@@ -72,6 +76,15 @@ const isStale = (o: OrderListItem, days: number, now: number) =>
 
 type CleanupResult = { days: number; has064: boolean; cancelled: string[]; skipped: string[] };
 
+/** Transferencia sin confirmar: lleva el botón «Confirmar pago». */
+const canConfirmPayment = (o: OrderListItem) =>
+  (o.payment_method ?? "").toLowerCase().startsWith("transfer") &&
+  o.payment_status === "Pendiente" &&
+  o.status !== "Cancelado";
+
+/** Pagado y por enviar: lleva el botón «Marcar enviado». */
+const canMarkShipped = (o: OrderListItem) => o.payment_status === "Pagado" && o.status === "Procesando";
+
 export default function OrdersAdmin() {
   const t = useTranslations("admin.orders");
   const [orders, setOrders] = useState<OrderListItem[] | null>(null);
@@ -88,6 +101,8 @@ export default function OrdersAdmin() {
   const [now, setNow] = useState(0);
   // Pasar a Enviado: guía de envío (opcional)
   const [shipping, setShipping] = useState<{ order: OrderListItem; tracking: string; carrier: string } | null>(null);
+  // «Confirmar pago» de una transferencia (con confirmación)
+  const [confirming, setConfirming] = useState<OrderListItem | null>(null);
 
   const load = useCallback(() => {
     getAllOrders().then((list) => {
@@ -209,6 +224,31 @@ export default function OrdersAdmin() {
     }
   };
 
+  // «Confirmar pago»: misma ruta que el cambio de estado, con confirmPayment
+  const confirmPayment = async (order: OrderListItem) => {
+    setConfirming(null);
+    setChanging(order.id);
+    try {
+      const result = await adminFetch<{ emailSent?: boolean; emailError?: string; customerEmail?: string }>(
+        "/api/admin/orders/status",
+        { method: "POST", body: JSON.stringify({ orderId: order.id, status: "Procesando", confirmPayment: true }) }
+      );
+      toast.success(`${order.order_number}: pago confirmado`, {
+        description: result.emailSent
+          ? t("statusEmailSent", { email: result.customerEmail ?? "" })
+          : result.emailError
+            ? t("statusEmailFailed")
+            : undefined,
+      });
+      refreshPanelBadges();
+    } catch (e) {
+      toast.error("No se pudo confirmar el pago", { description: errorText(e) });
+    } finally {
+      setChanging(null);
+      load();
+    }
+  };
+
   const openDetail = async (id: string) => {
     setDetail({ id, order: null, loading: true });
     const order = await getOrderById(id);
@@ -289,7 +329,7 @@ export default function OrdersAdmin() {
       </div>
 
       <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla de pedidos">
-        <div style={{ minWidth: 1060 }}>
+        <div style={{ minWidth: 1180 }}>
           <div className="row h" style={{ gridTemplateColumns: COLS }}>
             <span>Pedido</span>
             <span>Fecha</span>
@@ -357,6 +397,28 @@ export default function OrdersAdmin() {
                     ))}
                   </select>
                   <span style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                    {canConfirmPayment(o) && (
+                      <button
+                        type="button"
+                        className="btn btn-pri btn-sm"
+                        disabled={changing === o.id}
+                        onClick={() => setConfirming(o)}
+                        aria-label={`Confirmar pago del pedido ${o.order_number}`}
+                      >
+                        Confirmar pago
+                      </button>
+                    )}
+                    {canMarkShipped(o) && (
+                      <button
+                        type="button"
+                        className="btn btn-line btn-sm"
+                        disabled={changing === o.id}
+                        onClick={() => setShipping({ order: o, tracking: "", carrier: DEFAULT_CARRIER })}
+                        aria-label={`Marcar enviado el pedido ${o.order_number}`}
+                      >
+                        Marcar enviado
+                      </button>
+                    )}
                     <button type="button" className="btn btn-line btn-sm" onClick={() => openDetail(o.id)}>
                       Ver
                     </button>
@@ -379,11 +441,37 @@ export default function OrdersAdmin() {
         </div>
       </div>
       <p className="pn-note">
-        Un pedido pendiente de pago es uno que se empezó y no se pagó (o una transferencia por confirmar). Al cambiar
+        Un pedido pendiente de pago es uno que se empezó y no se pagó (o una transferencia por confirmar: usa
+        «Confirmar pago» cuando veas el depósito). Al cambiar
         el estado se avisa al cliente por correo; al marcarlo enviado puedes capturar la guía de DHL. Los pagados con
         tarjeta se marcan solos cuando Stripe confirma el cobro. Los pedidos con tarjeta sin pagar se cancelan (no se
         borran) después de los días elegidos; los pagados y enviados quedan como registro.
       </p>
+
+      <AlertDialog open={!!confirming} onOpenChange={(open) => !open && setConfirming(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar pago</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirming?.order_number} · {confirming?.customer_name} · {money(confirming?.total)}. Confírmalo solo si
+              ya viste el depósito en la cuenta: el pedido pasa a Procesando, el cobro queda como Pagado, se descuentan
+              las existencias y se avisa al cliente por correo.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                if (confirming) confirmPayment(confirming);
+              }}
+              className="bg-[#1B1515] text-white hover:bg-[#3A2F2A]"
+            >
+              Confirmar pago
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={!!shipping} onOpenChange={(open) => !open && setShipping(null)}>
         <DialogContent className="max-w-md">

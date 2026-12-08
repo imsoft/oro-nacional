@@ -5,8 +5,11 @@ import {
 } from 'react-email';
 import * as React from 'react';
 import { EmailLayout, emailColors } from './components/email-layout';
+import type { SiteContactInfo } from '../src/lib/site-contact-settings';
 
 interface ContactConfirmationEmailProps {
+  /** Datos de contacto vigentes para el pie (Configuración) */
+  contact?: SiteContactInfo;
   name: string;
   locale: 'es' | 'en';
 }
@@ -31,13 +34,14 @@ const translations = {
 };
 
 export const ContactConfirmationEmail = ({
+  contact,
   name,
   locale = 'es',
 }: ContactConfirmationEmailProps) => {
   const t = translations[locale];
 
   return (
-    <EmailLayout preview={t.preview} locale={locale} notice={t.footer}>
+    <EmailLayout contact={contact} preview={t.preview} locale={locale} notice={t.footer}>
           <Heading style={h1}>{t.title}</Heading>
 
           <Section style={section}>

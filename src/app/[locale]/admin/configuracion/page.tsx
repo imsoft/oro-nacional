@@ -6,6 +6,10 @@
 // del admin (RLS is_store_admin) y después regenera las páginas legales, el
 // catálogo y el inicio por /api/admin/revalidate. El cobro lee la escala de
 // la base en el servidor.
+// Migración 066: redes (Instagram, Facebook, TikTok), horario y descuento en
+// efectivo. Con ella, teléfono, correo, dirección, redes y horario salen en el
+// pie, Contacto, los datos estructurados y los correos (site-contact-settings).
+// También aquí se cambia la contraseña de Precios (/api/admin/pricing-lock).
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -24,7 +28,9 @@ import {
   validateDiscountTiers,
 } from "@/lib/broquel-catalog/discounts";
 import { SITE_LEGAL } from "@/lib/site-contact";
+import { DEFAULT_SITE_CONTACT, STORE_SETTINGS_066_MARKER, socialUrl } from "@/lib/site-contact-settings";
 import { PanelError, PanelLoading, Pill } from "@/components/admin/panel/ui";
+import { PricingPasswordCard } from "@/components/admin/panel/pricing-password-card";
 
 type Form = {
   store_name: string;
@@ -48,6 +54,13 @@ type Form = {
   /** Escala por pares, de menor a mayor (texto de los campos) */
   tiers: { minPairs: string; percent: string }[];
   pending_order_days: string;
+  // Migración 066
+  instagram_url: string;
+  facebook_url: string;
+  tiktok_url: string;
+  opening_hours: string;
+  opening_hours_en: string;
+  cash_discount_percent: string;
 };
 
 /** Opciones del panel para cancelar pedidos sin pagar (0 = nunca). */
@@ -82,6 +95,12 @@ const toForm = (s: StoreSettings): Form => ({
   legal_address: str(s.legal_address),
   tiers: resolveDiscountTiers(s.pair_discount_tiers).map((t) => ({ minPairs: String(t.minPairs), percent: String(t.percent) })),
   pending_order_days: str(s.pending_order_days ?? 0),
+  instagram_url: str(s.instagram_url),
+  facebook_url: str(s.facebook_url),
+  tiktok_url: str(s.tiktok_url),
+  opening_hours: str(s.opening_hours),
+  opening_hours_en: str(s.opening_hours_en),
+  cash_discount_percent: str(s.cash_discount_percent),
 });
 
 /** Número de un campo de texto ("15", "15.5", "15,5", "15 %"); NaN si no es número. */
@@ -102,6 +121,7 @@ export default function AdminSettings() {
   const [form, setForm] = useState<Form | null>(null);
   const [has062, setHas062] = useState(false);
   const [has064, setHas064] = useState(false);
+  const [has066, setHas066] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -115,6 +135,7 @@ export default function AdminSettings() {
       // Si la migración 062 no se ha corrido, la fila no trae esas columnas
       setHas062(STORE_SETTINGS_062_COLUMNS.every((c) => c in s));
       setHas064(STORE_SETTINGS_064_MARKER in s);
+      setHas066(STORE_SETTINGS_066_MARKER in s);
       setForm(toForm(s));
     });
   }, []);
@@ -179,6 +200,29 @@ export default function AdminSettings() {
       tiers = parsed.tiers;
       pendingDays = Number(form.pending_order_days) || 0;
     }
+    let cash: number | null = null;
+    if (has066) {
+      for (const [key, network, label] of [
+        ["instagram_url", "instagram", "Instagram"],
+        ["facebook_url", "facebook", "Facebook"],
+        ["tiktok_url", "tiktok", "TikTok"],
+      ] as const) {
+        if (form[key].trim() && !socialUrl(network, form[key])) {
+          toast.error(`Revisa el enlace de ${label}`, {
+            description: `Escribe el usuario (@usuario) o el enlace completo de ${label}.`,
+          });
+          return;
+        }
+      }
+      if (form.cash_discount_percent.trim()) {
+        const pct = toNum(form.cash_discount_percent);
+        if (!Number.isFinite(pct) || pct < 0 || pct > 50) {
+          toast.error("Revisa el descuento en efectivo", { description: "Un porcentaje de 0 a 50, o vacío si aún no se define." });
+          return;
+        }
+        cash = Math.round(pct * 100) / 100;
+      }
+    }
     if (has062) {
       if (clabe && clabe.length !== 18) {
         toast.error("La CLABE debe tener 18 dígitos");
@@ -218,6 +262,17 @@ export default function AdminSettings() {
     if (has064 && tiers) {
       Object.assign(data, { pair_discount_tiers: tiers, pending_order_days: pendingDays });
     }
+    if (has066) {
+      const opt = (v: string) => v.trim() || null;
+      Object.assign(data, {
+        instagram_url: opt(form.instagram_url),
+        facebook_url: opt(form.facebook_url),
+        tiktok_url: opt(form.tiktok_url),
+        opening_hours: opt(form.opening_hours),
+        opening_hours_en: opt(form.opening_hours_en),
+        cash_discount_percent: cash,
+      });
+    }
 
     setSaving(true);
     const result = await updateStoreSettings(data);
@@ -232,6 +287,10 @@ export default function AdminSettings() {
     if (has064) {
       adminFetch("/api/admin/revalidate", { method: "POST", body: JSON.stringify({ target: "catalog" }) }).catch(() => {});
     }
+    // Pie, Contacto y correos leen teléfono, correo, dirección, redes y horario
+    if (has066) {
+      adminFetch("/api/admin/revalidate", { method: "POST", body: JSON.stringify({ target: "contact" }) }).catch(() => {});
+    }
     const prices = result.pricesUpdated;
     toast.success("Configuración guardada", {
       description:
@@ -244,6 +303,16 @@ export default function AdminSettings() {
 
   return (
     <div className="c-config pn-stack">
+      {!has066 && (
+        <div className="pn-alert" role="status">
+          <strong>Falta correr la migración 066.</strong>
+          <span>
+            Instagram, Facebook, TikTok, el horario, el descuento por pago en efectivo y la contraseña propia de Precios
+            se activan cuando se corra en el SQL Editor de Supabase. Mientras tanto el sitio usa los datos de contacto
+            de siempre.
+          </span>
+        </div>
+      )}
       {!has064 && (
         <div className="pn-alert" role="status">
           <strong>Falta correr la migración 064.</strong>
@@ -267,7 +336,10 @@ export default function AdminSettings() {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
         <div className="card" style={{ flex: "2 1 460px" }}>
           <h2>Datos de la empresa</h2>
-          <p className="sub">Salen en el pie del sitio, en los avisos y en la página Legal.</p>
+          <p className="sub">
+            Salen en el pie del sitio, en Contacto, en los correos y en la página Legal.
+            {!has066 && " Teléfono, correo y tienda se usan en el sitio cuando se corra la migración 066."}
+          </p>
           <div className="pn-grid">
             <div className="fld">
               <label className="lbl" htmlFor="cf-rs">
@@ -333,7 +405,83 @@ export default function AdminSettings() {
               <label className="lbl" htmlFor="cf-tie">
                 Tienda (dirección)
               </label>
-              <input id="cf-tie" className="in" value={form.address} onChange={set("address")} />
+              <input
+                id="cf-tie"
+                className="in"
+                value={form.address}
+                onChange={set("address")}
+                placeholder={DEFAULT_SITE_CONTACT.fullAddress}
+              />
+            </div>
+            <div className="fld" style={{ gridColumn: "1 / -1" }}>
+              <label className="lbl" htmlFor="cf-hor">
+                Horario
+              </label>
+              <input
+                id="cf-hor"
+                className="in"
+                value={form.opening_hours}
+                onChange={set("opening_hours")}
+                disabled={!has066}
+                placeholder="Lunes a viernes, 10:00 a 19:00 · Sábado, 10:00 a 15:00"
+                maxLength={300}
+              />
+            </div>
+            <div className="fld" style={{ gridColumn: "1 / -1" }}>
+              <label className="lbl" htmlFor="cf-hor-en">
+                Horario en inglés
+              </label>
+              <input
+                id="cf-hor-en"
+                className="in"
+                value={form.opening_hours_en}
+                onChange={set("opening_hours_en")}
+                disabled={!has066}
+                placeholder="Monday to Friday, 10 a.m. to 7 p.m. · Saturday, 10 a.m. to 3 p.m."
+                maxLength={300}
+              />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-ig">
+                Instagram
+              </label>
+              <input
+                id="cf-ig"
+                className="in"
+                value={form.instagram_url}
+                onChange={set("instagram_url")}
+                disabled={!has066}
+                placeholder={DEFAULT_SITE_CONTACT.instagramHandle}
+                autoComplete="off"
+              />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-fb">
+                Facebook
+              </label>
+              <input
+                id="cf-fb"
+                className="in"
+                value={form.facebook_url}
+                onChange={set("facebook_url")}
+                disabled={!has066}
+                placeholder="Enlace de la página"
+                autoComplete="off"
+              />
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor="cf-tt">
+                TikTok
+              </label>
+              <input
+                id="cf-tt"
+                className="in"
+                value={form.tiktok_url}
+                onChange={set("tiktok_url")}
+                disabled={!has066}
+                placeholder={DEFAULT_SITE_CONTACT.tiktokHandle}
+                autoComplete="off"
+              />
             </div>
             <div className="fld">
               <label className="lbl" htmlFor="cf-web">
@@ -350,7 +498,9 @@ export default function AdminSettings() {
           </div>
           <p className="pn-note" style={{ marginTop: 8 }}>
             Si la razón social o el domicilio fiscal quedan vacíos, la página Legal usa «{SITE_LEGAL.companyName}» y la
-            dirección de la tienda.
+            dirección de la tienda. Redes: escribe el usuario (@usuario) o el enlace completo; vacío = el de siempre.
+            Horario: « · » separa los renglones en Contacto; vacío = el texto de la página (editable con «Editar en la
+            página»).
           </p>
         </div>
 
@@ -430,6 +580,34 @@ export default function AdminSettings() {
             )}
           </div>
           <div className="card">
+            <h2>Pago en efectivo en mostrador</h2>
+            <p className="sub">Aviso en el sitio. El descuento se aplica en la tienda, no en la página.</p>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <input
+                id="cf-cash"
+                className="in"
+                type="text"
+                inputMode="decimal"
+                value={form.cash_discount_percent}
+                onChange={set("cash_discount_percent")}
+                placeholder="Por definir"
+                aria-label="Descuento por pago en efectivo, en por ciento"
+                disabled={!has066}
+                style={{ width: 90, textAlign: "right" }}
+              />
+              <span>%</span>
+              {has066 ? (
+                form.cash_discount_percent.trim() ? (
+                  <Pill tone="ok">Listo</Pill>
+                ) : (
+                  <Pill tone="warn">Pendiente</Pill>
+                )
+              ) : (
+                <Pill tone="warn">Falta correr la migración 066</Pill>
+              )}
+            </div>
+          </div>
+          <div className="card">
             <h2>Idioma y moneda</h2>
             <p className="sub">Para la versión en inglés con precios en USD.</p>
             <div className="fld">
@@ -456,6 +634,10 @@ export default function AdminSettings() {
         <div className="card" style={{ flex: "1 1 300px" }}>
           <h2>Envío</h2>
           <p className="sub">Deja vacío lo que aún no se define: el sitio lo mostrará «por confirmar».</p>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            <strong>Paquetería DHL</strong>
+            <Pill tone="warn">Falta conectar</Pill>
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <div className="fld" style={{ gridColumn: "span 2" }}>
               <label className="lbl" htmlFor="cf-gra">
@@ -612,6 +794,8 @@ export default function AdminSettings() {
           </p>
         </div>
       </div>
+
+      <PricingPasswordCard />
 
       <div>
         <button type="button" className="btn btn-pri" onClick={save} disabled={saving}>

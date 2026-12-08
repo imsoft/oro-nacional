@@ -8,7 +8,7 @@ import type { Stripe } from "@stripe/stripe-js";
 import { Link } from "@/i18n/routing";
 import { getStripeClient } from "@/lib/stripe/client";
 import { getWhatsAppHref } from "@/lib/whatsapp";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { useSiteContact } from "@/contexts/site-contact-context";
 import { useBroquelCartStore } from "@/stores/broquel-cart-store";
 import type { PublicOrder } from "@/lib/orders/broquel";
 import { PENDING_CARD_ORDER_KEY } from "./pending-order";
@@ -127,6 +127,8 @@ function CardPayment({ order, token, onDone }: { order: PublicOrder; token: stri
 
 export function OrderView({ orderId }: { orderId: string }) {
   const t = useTranslations("payPage");
+  // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
+  const contact = useSiteContact();
   const td = useTranslations("payPage.done");
   const search = useSearchParams();
   const token = search.get("t") ?? "";
@@ -196,7 +198,7 @@ export function OrderView({ orderId }: { orderId: string }) {
     load();
   }, [load]);
 
-  const waHref = (text?: string) => getWhatsAppHref(SITE_CONTACT.phone, text) ?? "/contact";
+  const waHref = (text?: string) => getWhatsAppHref(contact.phone, text) ?? "/contact";
 
   let body: React.ReactNode;
   if (notFound) {
@@ -322,7 +324,7 @@ export function OrderView({ orderId }: { orderId: string }) {
                 </p>
               )}
               <p className="pnote" style={{ marginBottom: 16 }}>
-                {t("trSend", { phone: SITE_CONTACT.phoneIntlDisplay })}
+                {t("trSend", { phone: contact.phoneIntlDisplay })}
               </p>
               <a
                 className="obtn gold"

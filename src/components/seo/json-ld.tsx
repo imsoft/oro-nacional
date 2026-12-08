@@ -1,4 +1,5 @@
-import { SITE_CONTACT, SITE_OPENING_HOURS } from "@/lib/site-contact";
+import { SITE_OPENING_HOURS } from "@/lib/site-contact";
+import { DEFAULT_SITE_CONTACT, type SiteContactInfo } from "@/lib/site-contact-settings";
 
 type SchemaLocale = "es" | "en";
 
@@ -13,11 +14,10 @@ const SCHEMA_DESCRIPTIONS: Record<SchemaLocale, { business: string; website: str
   },
 };
 
-// Teléfono en formato +52-33-2636-3714 a partir de la fuente única de contacto
-const SCHEMA_TELEPHONE = SITE_CONTACT.phoneE164.replace(
-  /^\+52(\d{2})(\d{4})(\d{4})$/,
-  '+52-$1-$2-$3'
-);
+// Teléfono en formato +52-33-2636-3714 a partir de los datos de contacto
+// vigentes (Configuración, con site-contact.ts de respaldo)
+const schemaTelephone = (contact: SiteContactInfo) =>
+  contact.phoneE164.replace(/^\+52(\d{2})(\d{4})(\d{4})$/, '+52-$1-$2-$3');
 
 interface JsonLdProps {
   data: Record<string, unknown>;
@@ -34,7 +34,7 @@ export function JsonLd({ data }: JsonLdProps) {
 }
 
 // Organization Schema
-export function getOrganizationSchema(locale: SchemaLocale = 'es') {
+export function getOrganizationSchema(locale: SchemaLocale = 'es', contact: SiteContactInfo = DEFAULT_SITE_CONTACT) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -46,19 +46,19 @@ export function getOrganizationSchema(locale: SchemaLocale = 'es') {
     foundingDate: '1990',
     address: {
       '@type': 'PostalAddress',
-      streetAddress: SITE_CONTACT.streetAddress,
-      addressLocality: SITE_CONTACT.city,
-      addressRegion: SITE_CONTACT.state,
-      addressCountry: SITE_CONTACT.countryCode,
+      streetAddress: contact.streetAddress,
+      addressLocality: contact.city,
+      addressRegion: contact.state,
+      addressCountry: contact.countryCode,
     },
     contactPoint: {
       '@type': 'ContactPoint',
-      telephone: SCHEMA_TELEPHONE,
+      telephone: schemaTelephone(contact),
       contactType: 'customer service',
-      email: SITE_CONTACT.email,
+      email: contact.email,
       availableLanguage: ['Spanish', 'English'],
     },
-    sameAs: [SITE_CONTACT.facebookUrl, SITE_CONTACT.instagramUrl, SITE_CONTACT.tiktokUrl],
+    sameAs: [contact.facebookUrl, contact.instagramUrl, contact.tiktokUrl],
   };
 }
 
@@ -140,7 +140,7 @@ export function getBreadcrumbSchema(items: Array<{ name: string; url: string }>)
 }
 
 // Local Business Schema
-export function getLocalBusinessSchema(locale: SchemaLocale = 'es') {
+export function getLocalBusinessSchema(locale: SchemaLocale = 'es', contact: SiteContactInfo = DEFAULT_SITE_CONTACT) {
   return {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
@@ -149,15 +149,15 @@ export function getLocalBusinessSchema(locale: SchemaLocale = 'es') {
     image: 'https://www.oronacional.com/logos/logo-oro-nacional.png',
     description: SCHEMA_DESCRIPTIONS[locale].business,
     url: 'https://www.oronacional.com',
-    telephone: SCHEMA_TELEPHONE,
-    email: SITE_CONTACT.email,
+    telephone: schemaTelephone(contact),
+    email: contact.email,
     priceRange: '$$',
     address: {
       '@type': 'PostalAddress',
-      streetAddress: SITE_CONTACT.streetAddress,
-      addressLocality: SITE_CONTACT.city,
-      addressRegion: SITE_CONTACT.state,
-      addressCountry: SITE_CONTACT.countryCode,
+      streetAddress: contact.streetAddress,
+      addressLocality: contact.city,
+      addressRegion: contact.state,
+      addressCountry: contact.countryCode,
     },
     geo: {
       '@type': 'GeoCoordinates',
@@ -171,7 +171,7 @@ export function getLocalBusinessSchema(locale: SchemaLocale = 'es') {
       opens: hours.opens,
       closes: hours.closes,
     })),
-    sameAs: [SITE_CONTACT.facebookUrl, SITE_CONTACT.instagramUrl, SITE_CONTACT.tiktokUrl],
+    sameAs: [contact.facebookUrl, contact.instagramUrl, contact.tiktokUrl],
   };
 }
 

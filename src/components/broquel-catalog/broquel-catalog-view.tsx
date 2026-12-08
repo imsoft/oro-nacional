@@ -15,7 +15,7 @@ import {
 } from "@/lib/broquel-catalog/cart";
 import type { BroquelCatalog, BroquelFamily, BroquelModel, BroquelPackage } from "@/lib/broquel-catalog/types";
 import { getWhatsAppHref } from "@/lib/whatsapp";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { useSiteContact } from "@/contexts/site-contact-context";
 import { EarGradients, EarViewer } from "./ear-viewer";
 import { ZoomViewer, type ZoomPhoto } from "./zoom-viewer";
 import { CartDrawer, CartTab } from "./cart-drawer";
@@ -106,6 +106,8 @@ function PairsInput({ code, value, label }: { code: string; value: number; label
 export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   const t = useTranslations("bcat");
   const locale = useLocale();
+  // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
+  const contact = useSiteContact();
   const en = locale === "en";
 
   // ---------- Carrito ----------
@@ -311,7 +313,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
     freeOrderHeader: t("wa.freeOrder"),
     customPairsLabel: t("wa.customPairs"),
   });
-  const whatsAppHref = getWhatsAppHref(SITE_CONTACT.phone, waText);
+  const whatsAppHref = getWhatsAppHref(contact.phone, waText);
 
   // ---------- Paquetes listos ----------
   const packageCard = (p: BroquelPackage) => {

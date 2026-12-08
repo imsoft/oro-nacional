@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCartStore } from "@/stores/cart-store";
 import { INSTALLMENT_PLANS, getFinancedTotal } from "@/lib/payment-links/installments";
 import { getWhatsAppHref } from "@/lib/whatsapp";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { useSiteContact } from "@/contexts/site-contact-context";
 import { useCurrency } from "@/contexts/currency-context";
 import { PRODUCT_PLACEHOLDER_IMAGE } from "@/components/catalog/product-display";
 
@@ -48,6 +48,8 @@ interface ProductInfoProps {
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
   const t = useTranslations("product");
+  // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
+  const contact = useSiteContact();
   const tCommon = useTranslations("common");
   const { currency, convertPrice, formatPrice } = useCurrency();
 
@@ -98,7 +100,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
   const financed = showInstallments && selectedMSI > 0 ? getFinancedTotal(priceMXN, selectedMSI) : null;
   const installmentsHref = financed
     ? getWhatsAppHref(
-        SITE_CONTACT.phone,
+        contact.phone,
         t("installmentsWhatsapp", {
           product: product.name,
           months: financed.plan.months,

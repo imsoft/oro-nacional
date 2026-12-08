@@ -1,6 +1,7 @@
 import { Button, Column, Heading, Hr, Row, Section, Text } from 'react-email';
 import * as React from 'react';
 import { EmailLayout, emailButton, emailColors } from './components/email-layout';
+import type { SiteContactInfo } from '../src/lib/site-contact-settings';
 
 // Correo al cliente de un pedido del catálogo de broqueles (etapa 2).
 // variant: 'paid' (tarjeta cobrada), 'transfer' (pendiente de transferencia),
@@ -23,6 +24,8 @@ export interface BroquelEmailBank {
 }
 
 export interface BroquelOrderEmailProps {
+  /** Datos de contacto vigentes para el pie (Configuración) */
+  contact?: SiteContactInfo;
   variant: BroquelEmailVariant;
   locale: 'es' | 'en';
   orderNumber: string;
@@ -139,7 +142,7 @@ export const BroquelOrderEmail = (p: BroquelOrderEmailProps) => {
     (p.locale === 'en' ? ' MXN' : '');
 
   return (
-    <EmailLayout preview={t.preview[p.variant]} locale={p.locale} notice={t.notice}>
+    <EmailLayout contact={p.contact} preview={t.preview[p.variant]} locale={p.locale} notice={t.notice}>
       <Heading style={h1}>{t.title[p.variant]}</Heading>
       <Section style={section}>
         <Text style={text}>

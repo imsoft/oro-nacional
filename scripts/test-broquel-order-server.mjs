@@ -4,7 +4,7 @@
 // Uso: node --no-warnings scripts/test-broquel-order-server.mjs
 
 import { registerHooks } from "node:module";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -25,7 +25,22 @@ const STUBS = {
 STUBS["@/lib/supabase/admin"] = "export const createAdminClient = () => null;";
 STUBS["@/lib/supabase/client"] = "export const supabase = null;";
 
+// Las plantillas de correo (.tsx) se transpilan con TypeScript para poder
+// renderizarlas (Node solo quita tipos, no convierte JSX)
+const ts = (await import("typescript")).default;
+
 registerHooks({
+  load(url, context, next) {
+    if (url.startsWith("file:") && url.endsWith(".tsx")) {
+      const source = readFileSync(fileURLToPath(url), "utf8");
+      const out = ts.transpileModule(source, {
+        compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        fileName: fileURLToPath(url),
+      });
+      return { format: "module", source: out.outputText, shortCircuit: true };
+    }
+    return next(url, context);
+  },
   resolve(specifier, context, next) {
     if (specifier === "./client" && context.parentURL?.endsWith("/src/lib/supabase/pricing.ts")) {
       return { url: `data:text/javascript,${encodeURIComponent(STUBS["@/lib/supabase/client"])}`, shortCircuit: true };
@@ -42,7 +57,13 @@ registerHooks({
     try {
       return next(specifier, context);
     } catch (error) {
-      if (specifier.startsWith(".") && !/\.[cm]?[jt]s$/.test(specifier)) return next(`${specifier}.ts`, context);
+      if (specifier.startsWith(".") && !/\.[cm]?[jt]sx?$/.test(specifier)) {
+        try {
+          return next(`${specifier}.ts`, context);
+        } catch {
+          return next(`${specifier}.tsx`, context);
+        }
+      }
       throw error;
     }
   },
@@ -504,6 +525,317 @@ const S064 = { free_shipping_from: 3000, standard_shipping_cost: 150, express_sh
   assert.deepEqual(p20.contents, BROQUEL_PACKAGES[1].contents, "contenido que no suma 20: el del diseño");
   assert.deepEqual(con064.packages.map((p) => p.pairs), [15, 20, 30, 60, 90]);
   ok("getPairDiscountTiers y getBroquelPackages: respaldo sin la 064 y datos guardados con ella");
+}
+
+// ---------- Panel (migración 066): confirmar pago, link por correo, contraseña de Precios, contacto ----------
+
+/** Supabase mínimo para las acciones del panel: filtros eq/neq/is y una fila por maybeSingle. */
+function panelAdmin(tables) {
+  const db = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, v.map((r) => ({ ...r }))]));
+  const log = [];
+  return {
+    db,
+    log,
+    from(table) {
+      const q = { table, op: "select", filters: [], payload: null, cols: "*" };
+      const match = (r) =>
+        q.filters.every(([k, v, kind]) => (kind === "neq" ? r[k] !== v : kind === "is" ? (r[k] ?? null) === v : r[k] === v));
+      const exec = async (single) => {
+        log.push({ table, op: q.op, payload: q.payload, filters: q.filters });
+        if (!db[table]) return { data: null, error: { code: "PGRST205", message: `Could not find the table 'public.${table}'` } };
+        if (q.op === "upsert") {
+          const row = db[table].find((r) => r.id === q.payload.id);
+          if (row) Object.assign(row, q.payload);
+          else db[table].push({ ...q.payload });
+          return { data: null, error: null };
+        }
+        let rows = db[table].filter(match);
+        if (q.op === "update") rows.forEach((r) => Object.assign(r, q.payload));
+        rows = rows.map((r) => (table === "orders" && q.cols.includes("items:order_items") ? { ...r, items: (db.order_items ?? []).filter((i) => i.order_id === r.id) } : { ...r }));
+        return { data: single ? rows[0] ?? null : rows, error: null };
+      };
+      const chain = {
+        select: (cols = "*") => ((q.cols = cols), chain),
+        update: (p) => ((q.op = "update"), (q.payload = p), chain),
+        upsert: (p) => ((q.op = "upsert"), (q.payload = p), exec(true)),
+        eq: (k, v) => (q.filters.push([k, v, "eq"]), chain),
+        neq: (k, v) => (q.filters.push([k, v, "neq"]), chain),
+        is: (k, v) => (q.filters.push([k, v, "is"]), chain),
+        order: () => chain,
+        limit: () => chain,
+        maybeSingle: () => exec(true),
+        single: () => exec(true),
+        then: (res, rej) => exec(false).then(res, rej),
+      };
+      return chain;
+    },
+  };
+}
+
+const ORDER_ID = "11111111-2222-4333-8444-555555555555";
+
+// 13. «Confirmar pago» de una transferencia (Pedidos): misma lógica que el cambio de estado
+{
+  const { changeOrderStatus } = await import("../src/lib/orders/admin-status.ts");
+  const transfer = {
+    id: ORDER_ID,
+    order_number: "ON-T-1",
+    status: "Pendiente",
+    payment_method: "Transferencia",
+    payment_status: "Pendiente",
+    order_kind: "broquel",
+    customer_email: "ana@example.com",
+    customer_name: "Ana",
+    locale: "es",
+    currency: "MXN",
+    deleted_at: null,
+  };
+  const deps = () => {
+    const calls = { emails: [], stock: [] };
+    return {
+      calls,
+      deps: {
+        sendStatusEmail: async (order, status, locale, note, tracking) => {
+          calls.emails.push({ to: order.customer_email, status, locale, note, tracking });
+          return { success: true };
+        },
+        applyStock: async (_admin, id) => calls.stock.push(id),
+        placeholderEmail: "hola@oronacional.com",
+      },
+    };
+  };
+
+  // Transferencia pendiente: Procesando + Pagado, existencias y correo
+  let admin = panelAdmin({ orders: [transfer] });
+  let d = deps();
+  let res = await changeOrderStatus(admin, { orderId: ORDER_ID, status: "Procesando", confirmPayment: true }, d.deps);
+  assert.equal(res.ok, true);
+  assert.equal(res.paymentConfirmed, true);
+  assert.equal(admin.db.orders[0].status, "Procesando");
+  assert.equal(admin.db.orders[0].payment_status, "Pagado");
+  assert.deepEqual(d.calls.stock, [ORDER_ID]);
+  assert.equal(d.calls.emails.length, 1);
+  assert.equal(d.calls.emails[0].status, "Procesando");
+
+  // Otra vez: ya está pagado → 409 y nada cambia
+  d = deps();
+  res = await changeOrderStatus(admin, { orderId: ORDER_ID, confirmPayment: true }, d.deps);
+  assert.equal(res.ok, false);
+  assert.equal(res.httpStatus, 409);
+  assert.equal(d.calls.emails.length + d.calls.stock.length, 0);
+
+  // Tarjeta pendiente: no se confirma a mano
+  admin = panelAdmin({ orders: [{ ...transfer, payment_method: "Tarjeta" }] });
+  res = await changeOrderStatus(admin, { orderId: ORDER_ID, confirmPayment: true }, deps().deps);
+  assert.equal(res.httpStatus, 409);
+  assert.equal(admin.db.orders[0].payment_status, "Pendiente");
+
+  // Cancelado: hay que reabrirlo antes
+  admin = panelAdmin({ orders: [{ ...transfer, status: "Cancelado" }] });
+  res = await changeOrderStatus(admin, { orderId: ORDER_ID, confirmPayment: true }, deps().deps);
+  assert.equal(res.httpStatus, 409);
+
+  // Ya enviado sin cobro marcado: se marca el cobro y el estado se queda
+  admin = panelAdmin({ orders: [{ ...transfer, status: "Enviado" }] });
+  res = await changeOrderStatus(admin, { orderId: ORDER_ID, confirmPayment: true }, deps().deps);
+  assert.equal(res.ok, true);
+  assert.equal(admin.db.orders[0].status, "Enviado");
+  assert.equal(admin.db.orders[0].payment_status, "Pagado");
+
+  // Selector de estado (sin confirmPayment) sigue igual: Procesando marca pagada la transferencia
+  admin = panelAdmin({ orders: [transfer] });
+  d = deps();
+  res = await changeOrderStatus(admin, { orderId: ORDER_ID, status: "Procesando" }, d.deps);
+  assert.equal(res.paymentConfirmed, true);
+  assert.equal(admin.db.orders[0].payment_status, "Pagado");
+
+  // Correo provisional de un link: no se avisa
+  admin = panelAdmin({ orders: [{ ...transfer, customer_email: "HOLA@oronacional.com" }] });
+  d = deps();
+  await changeOrderStatus(admin, { orderId: ORDER_ID, confirmPayment: true }, d.deps);
+  assert.equal(d.calls.emails.length, 0);
+
+  // Datos no válidos y pedido inexistente
+  assert.equal((await changeOrderStatus(panelAdmin({ orders: [] }), { orderId: ORDER_ID, status: "Otro" }, deps().deps)).httpStatus, 400);
+  assert.equal((await changeOrderStatus(panelAdmin({ orders: [] }), { orderId: ORDER_ID, confirmPayment: true }, deps().deps)).httpStatus, 404);
+  ok("Confirmar pago: transferencia pendiente → Pagado/Procesando con existencias y correo; tarjeta, pagado y cancelado → 409");
+}
+
+// 14. Link de pago por correo y cancelación
+{
+  const { emailPaymentLink, cancelPaymentLink } = await import("../src/lib/payment-links/share.ts");
+  const { getFinancedTotal } = await import("../src/lib/payment-links/installments.ts");
+  const financed = getFinancedTotal(6000, 6);
+  const now = Date.parse("2026-12-08T12:00:00Z");
+  const link = {
+    id: ORDER_ID,
+    order_number: "ON-L-1",
+    source: "payment_link",
+    deleted_at: null,
+    customer_name: "Por confirmar",
+    customer_email: "hola@oronacional.com",
+    payment_link_url: `https://www.oronacional.com/pago/${ORDER_ID}`,
+    payment_link_expires_at: "2026-12-15T12:00:00Z",
+    payment_link_description: "",
+    stripe_checkout_session_id: null,
+    total: financed.total,
+    total_charged: financed.total,
+    base_amount: 6000,
+    currency: "MXN",
+    installments_plan: 6,
+    payment_status: "Pendiente",
+    status: "Pendiente",
+  };
+  const items = [
+    { order_id: ORDER_ID, product_name: "Paquete de 30 pares", quantity: 1 },
+    { order_id: ORDER_ID, product_name: "Costo de financiamiento a 6 meses", quantity: 1 },
+  ];
+  const sent = [];
+  const deps = { send: async (to, data) => (sent.push({ to, data }), { success: true }), placeholderEmail: "hola@oronacional.com", now };
+
+  // Sin correo del cliente (provisional) y sin escribir uno: 400
+  let admin = panelAdmin({ orders: [link], order_items: items });
+  let res = await emailPaymentLink(admin, { orderId: ORDER_ID }, deps);
+  assert.equal(res.status, 400);
+  assert.equal(sent.length, 0);
+  // Correo mal escrito
+  assert.equal((await emailPaymentLink(admin, { orderId: ORDER_ID, email: "ana@" }, deps)).status, 400);
+
+  // Con correo escrito: se manda con el concepto (sin el financiamiento) y el plazo
+  res = await emailPaymentLink(admin, { orderId: ORDER_ID, email: " Ana@Example.com " }, deps);
+  assert.deepEqual(res, { ok: true, to: "ana@example.com" });
+  const mail = sent[0].data;
+  assert.equal(mail.orderNumber, "ON-L-1");
+  assert.equal(mail.customerName, null);
+  assert.equal(mail.concept, "Paquete de 30 pares");
+  assert.equal(mail.months, 6);
+  assert.match(mail.totalText, /MXN$/);
+  assert.equal(mail.url, link.payment_link_url);
+  assert.ok(mail.monthlyText && mail.expiresText);
+
+  // La plantilla: «meses con intereses», nunca «sin intereses»
+  const { render } = await import("react-email");
+  const { PaymentLinkEmail } = await import("../emails/payment-link-email.tsx");
+  const html = await render(PaymentLinkEmail(mail));
+  assert.match(html, /meses con intereses/);
+  assert.doesNotMatch(html, /sin intereses/i);
+  assert.ok(html.includes(link.payment_link_url));
+  assert.ok(html.includes("33 1608 3664"), "pie con el teléfono de respaldo");
+
+  // Correo del pedido (cliente real) sin escribir otro
+  admin = panelAdmin({ orders: [{ ...link, customer_name: "Ana", customer_email: "ana@example.com" }], order_items: items });
+  res = await emailPaymentLink(admin, { orderId: ORDER_ID }, deps);
+  assert.equal(res.to, "ana@example.com");
+  assert.equal(sent.at(-1).data.customerName, "Ana");
+
+  // Pagado, cancelado o vencido: 409; otro id: 404; si Resend falla: 502
+  for (const over of [{ payment_status: "Pagado" }, { status: "Cancelado" }, { payment_link_expires_at: "2026-12-01T00:00:00Z" }]) {
+    const r = await emailPaymentLink(panelAdmin({ orders: [{ ...link, ...over }], order_items: items }), { orderId: ORDER_ID, email: "ana@example.com" }, deps);
+    assert.equal(r.status, 409, JSON.stringify(over));
+  }
+  assert.equal((await emailPaymentLink(panelAdmin({ orders: [{ ...link, source: "web" }] }), { orderId: ORDER_ID, email: "a@b.mx" }, deps)).status, 404);
+  assert.equal((await emailPaymentLink(admin, { orderId: "no-es-uuid", email: "a@b.mx" }, deps)).status, 404);
+  const failing = { ...deps, send: async () => ({ success: false, error: "x" }) };
+  assert.equal((await emailPaymentLink(admin, { orderId: ORDER_ID }, failing)).status, 502);
+
+  // Cancelar: link de contado vence la sesión de Stripe y el pedido queda Cancelado
+  const expired = [];
+  const stripeDeps = (answer) => ({ expireCheckoutSession: async (id) => (expired.push(id), answer) });
+  admin = panelAdmin({ orders: [{ ...link, stripe_checkout_session_id: "cs_test_1", installments_plan: null }] });
+  res = await cancelPaymentLink(admin, { orderId: ORDER_ID }, stripeDeps("expired"));
+  assert.deepEqual(res, { ok: true });
+  assert.deepEqual(expired, ["cs_test_1"]);
+  assert.equal(admin.db.orders[0].status, "Cancelado");
+  // Ya cancelado → 409
+  assert.equal((await cancelPaymentLink(admin, { orderId: ORDER_ID }, stripeDeps("expired"))).status, 409);
+  // El cliente ya pagó en Stripe: no se cancela
+  admin = panelAdmin({ orders: [{ ...link, stripe_checkout_session_id: "cs_test_2" }] });
+  res = await cancelPaymentLink(admin, { orderId: ORDER_ID }, stripeDeps("paid"));
+  assert.equal(res.status, 409);
+  assert.equal(admin.db.orders[0].status, "Pendiente");
+  // Link a meses (sin sesión de Checkout): solo el pedido
+  admin = panelAdmin({ orders: [link] });
+  expired.length = 0;
+  assert.deepEqual(await cancelPaymentLink(admin, { orderId: ORDER_ID }, stripeDeps("expired")), { ok: true });
+  assert.equal(expired.length, 0);
+  assert.equal(admin.db.orders[0].status, "Cancelado");
+  // Pagado → 409
+  assert.equal((await cancelPaymentLink(panelAdmin({ orders: [{ ...link, payment_status: "Pagado" }] }), { orderId: ORDER_ID }, stripeDeps("expired"))).status, 409);
+  ok("Link de pago: correo con Resend simulado (meses con intereses, destinatario, estados) y cancelación con Stripe simulado");
+}
+
+// 15. Contraseña de Precios
+{
+  const lock = await import("../src/lib/admin/pricing-lock.ts");
+  const stored = lock.hashPassword("oro-2026");
+  assert.ok(stored.startsWith("scrypt$"));
+  assert.equal(lock.verifyPassword("oro-2026", stored), true);
+  assert.equal(lock.verifyPassword("oro-2027", stored), false);
+  assert.notEqual(lock.hashPassword("oro-2026"), stored, "sal distinta cada vez");
+
+  // Sin la 066: vale el código inicial y no se puede cambiar
+  let admin = panelAdmin({});
+  assert.equal(await lock.checkPricingPassword(admin, "2487"), true);
+  assert.equal(await lock.checkPricingPassword(admin, "0000"), false);
+  assert.equal((await lock.setPricingPassword(admin, { current: "2487", next: "nueva-123", userId: "u1" })).status, 409);
+
+  // Con la 066: se cambia pidiendo la actual; después el código inicial ya no sirve
+  admin = panelAdmin({ admin_private_settings: [{ id: true, pricing_password_hash: null }] });
+  assert.equal((await lock.getPricingLockState(admin)).custom, false);
+  assert.equal((await lock.setPricingPassword(admin, { current: "mal", next: "nueva-123", userId: "u1" })).status, 403);
+  assert.equal((await lock.setPricingPassword(admin, { current: "2487", next: "corta", userId: "u1" })).status, 400);
+  assert.deepEqual(await lock.setPricingPassword(admin, { current: "2487", next: "nueva-123", userId: "u1" }), { ok: true });
+  assert.equal((await lock.getPricingLockState(admin)).custom, true);
+  assert.equal(await lock.checkPricingPassword(admin, "nueva-123"), true);
+  assert.equal(await lock.checkPricingPassword(admin, "2487"), false);
+  assert.equal(await lock.checkPricingPassword(admin, 2487), false);
+  assert.ok(!JSON.stringify(admin.db).includes("nueva-123"), "solo se guarda el hash");
+  ok("contraseña de Precios: código inicial sin la 066, cambio con la actual y solo el hash guardado");
+}
+
+// 16. Datos de contacto: Configuración encima de site-contact.ts
+{
+  const c = await import("../src/lib/site-contact-settings.ts");
+  const { SITE_CONTACT } = await import("../src/lib/site-contact.ts");
+  // Sin la 066 (fila sin instagram_url): siempre los de respaldo, aunque la fila traiga otro teléfono
+  assert.equal(c.resolveSiteContact({ phone: "33 9999 0000", contact_email: "x@y.mx" }), c.DEFAULT_SITE_CONTACT);
+  assert.equal(c.resolveSiteContact(null), c.DEFAULT_SITE_CONTACT);
+  // Con la 066 y los mismos datos de producción: nada cambia
+  const same = c.resolveSiteContact({
+    instagram_url: null,
+    phone: "+52 33 1608 3664",
+    contact_email: "hola@oronacional.com",
+    address: SITE_CONTACT.fullAddress,
+  });
+  assert.deepEqual(same, c.DEFAULT_SITE_CONTACT);
+  assert.equal(c.footerAddress(same), `${SITE_CONTACT.streetAddress}, ${SITE_CONTACT.city}, ${SITE_CONTACT.state}`);
+  // Con datos nuevos
+  const v = c.resolveSiteContact({
+    instagram_url: "@oro.nuevo",
+    facebook_url: "https://facebook.com/oronacionalgdl",
+    tiktok_url: "https://evil.example.com/@x",
+    phone: "33 1234 5678",
+    contact_email: "ventas@oronacional.com",
+    address: "Calle Nueva 1, Guadalajara",
+    opening_hours: "Lunes a sábado, 10:00 a 18:00",
+    opening_hours_en: "",
+  });
+  assert.equal(v.phone, "3312345678");
+  assert.equal(v.phoneIntlDisplay, "+52 33 1234 5678");
+  assert.equal(v.phoneHref, "tel:+523312345678");
+  assert.equal(v.email, "ventas@oronacional.com");
+  assert.equal(v.fullAddress, "Calle Nueva 1, Guadalajara");
+  assert.equal(c.footerAddress(v), "Calle Nueva 1, Guadalajara");
+  assert.equal(v.instagramUrl, "https://www.instagram.com/oro.nuevo/");
+  assert.equal(v.instagramHandle, "@oro.nuevo");
+  assert.equal(v.facebookUrl, "https://facebook.com/oronacionalgdl");
+  assert.equal(v.tiktokUrl, SITE_CONTACT.tiktokUrl, "enlace de otro dominio: se queda el de respaldo");
+  assert.deepEqual(v.hours, { es: "Lunes a sábado, 10:00 a 18:00", en: null });
+  // Teléfono que no es de 10 dígitos: el de respaldo
+  assert.equal(c.resolveSiteContact({ instagram_url: null, phone: "123" }).phone, SITE_CONTACT.phone);
+  assert.equal(c.socialUrl("tiktok", "@oro.nacional0"), "https://www.tiktok.com/@oro.nacional0");
+  assert.equal(c.socialUrl("instagram", "javascript:alert(1)"), null);
+  ok("contacto: respaldo sin la 066, mismos datos sin cambios y redes, teléfono, correo y horario de Configuración");
 }
 
 console.log(`\n${n} pruebas correctas`);

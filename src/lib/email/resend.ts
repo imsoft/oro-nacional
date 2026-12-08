@@ -13,11 +13,12 @@ import {
   type BroquelEmailVariant,
 } from '../../../emails/broquel-order-email';
 import { BroquelOrderAdminEmail } from '../../../emails/broquel-order-admin-email';
+import { PaymentLinkEmail, type PaymentLinkEmailProps } from '../../../emails/payment-link-email';
 import type { ContactMessage } from '@/types/contact';
 import type { Order, OrderItem, OrderStatus } from '@/types/order';
 import { orderPageUrl, orderPdfUrl } from '@/lib/orders/links';
 import { getWhatsAppHref } from '@/lib/whatsapp';
-import { SITE_CONTACT } from '@/lib/site-contact';
+import { getSiteContact } from '@/lib/site-contact-server';
 
 // Email de la empresa (debe configurarse en Resend)
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'noreply@oronacional.com';
@@ -60,6 +61,7 @@ export async function sendContactFormNotificationEmail(
 
     const emailHtml = await render(
       ContactFormEmail({
+        contact: await getSiteContact(),
         name: message.name,
         email: message.email,
         phone: message.phone || undefined,
@@ -123,6 +125,7 @@ export async function sendContactConfirmationEmail(
 
     const emailHtml = await render(
       ContactConfirmationEmail({
+        contact: await getSiteContact(),
         name,
         locale,
       })
@@ -200,6 +203,7 @@ export async function sendOrderConfirmationEmail(
 
     const emailHtml = await render(
       OrderConfirmationEmail({
+        contact: await getSiteContact(),
         orderNumber: order.order_number,
         customerName: order.customer_name,
         items: order.items.map((item) => ({
@@ -269,7 +273,7 @@ export async function sendEmailConfirmation(
     }
 
     const emailHtml = await render(
-      EmailConfirmation({ customerName: name, confirmationUrl, locale })
+      EmailConfirmation({ customerName: name, confirmationUrl, locale, contact: await getSiteContact() })
     );
 
     const subject = locale === 'es'
@@ -327,6 +331,7 @@ export async function sendOrderNotificationEmail(
 
     const emailHtml = await render(
       OrderNotificationEmail({
+        contact: await getSiteContact(),
         orderNumber: order.order_number,
         customerName: order.customer_name,
         customerEmail: order.customer_email,
@@ -422,6 +427,7 @@ export async function sendOrderStatusEmail(
 
     const emailHtml = await render(
       OrderStatusEmail({
+        contact: await getSiteContact(),
         orderNumber: order.order_number,
         customerName: order.customer_name,
         status,
@@ -524,6 +530,7 @@ export async function sendBroquelOrderEmails(
   try {
     const html = await render(
       BroquelOrderEmail({
+        contact: await getSiteContact(),
         variant,
         locale,
         orderNumber: order.order_number,
@@ -540,7 +547,7 @@ export async function sendBroquelOrderEmails(
         pageUrl,
         pdfUrl,
         address,
-        whatsappDisplay: SITE_CONTACT.phoneIntlDisplay,
+        whatsappDisplay: (await getSiteContact()).phoneIntlDisplay,
       })
     );
     const { error } = await resend.emails.send({
@@ -559,6 +566,7 @@ export async function sendBroquelOrderEmails(
     const whatsapp = order.customer_whatsapp || order.customer_phone;
     const html = await render(
       BroquelOrderAdminEmail({
+        contact: await getSiteContact(),
         variant,
         orderNumber: order.order_number,
         method: order.payment_method,
@@ -596,4 +604,38 @@ export async function sendBroquelOrderEmails(
     console.error('[Broquel email] Admin:', error);
   }
   return result;
+}
+
+// =============================================
+// Link de pago enviado desde el panel
+// =============================================
+
+/**
+ * Manda al cliente el link de pago generado en el panel (Link de pago ›
+ * «Correo»). Asunto en español y sin emojis.
+ */
+export async function sendPaymentLinkEmail(
+  to: string,
+  data: Omit<PaymentLinkEmailProps, 'contact'>
+): Promise<{ success: boolean; error?: string }> {
+  const subject = `Tu link de pago de Oro Nacional · ${data.orderNumber}`;
+  try {
+    if (!process.env.RESEND_API_KEY) {
+      console.log('📧 [DEV] Payment link email would be sent:', { to, subject });
+      return { success: true };
+    }
+    const resend = getResend();
+    if (!resend) return { success: false, error: 'Resend API key not configured' };
+
+    const html = await render(PaymentLinkEmail({ ...data, contact: await getSiteContact() }));
+    const { error } = await resend.emails.send({ from: FROM_EMAIL, to, subject, html });
+    if (error) {
+      console.error('[Payment link email]', error);
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  } catch (error) {
+    console.error('[Payment link email]', error);
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+  }
 }

@@ -17,6 +17,7 @@ import {
   PanelHead,
   Spinner,
 } from "@/components/admin/panel/kit";
+import { PricingUnlockDialog } from "@/components/admin/panel/pricing-lock";
 import { getInternalSubcategoriesByCategoryName, getProductsByInternalSubcategory, type InternalSubcategory } from "@/lib/supabase/internal-categories";
 import { updateMultipleProductPrices, getProductsWithDetailsBySubcategory } from "@/lib/supabase/products";
 import type { ProductListItem } from "@/types/product";
@@ -48,7 +49,6 @@ export default function PriceCalculatorPage() {
   const [isSavingSubcategoryData, setIsSavingSubcategoryData] = useState(false);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [unlockDialogOpen, setUnlockDialogOpen] = useState(false);
-  const [unlockCode, setUnlockCode] = useState("");
 
   // Products by subcategory for accordion display
   const [subcategoryProducts, setSubcategoryProducts] = useState<Map<string, ProductListItem[]>>(new Map());
@@ -487,17 +487,6 @@ export default function PriceCalculatorPage() {
     }
   };
 
-  const handleUnlockSubmit = () => {
-    if (unlockCode === "2487") {
-      setIsUnlocked(true);
-      setUnlockDialogOpen(false);
-      setUnlockCode("");
-    } else {
-      alert("Código incorrecto");
-      setUnlockCode("");
-    }
-  };
-
   // Load products for a subcategory when accordion is opened
   const loadProductsForSubcategory = async (subcategoryId: string) => {
     // Skip if already loaded or loading
@@ -557,7 +546,12 @@ export default function PriceCalculatorPage() {
         sub="Precio final de cada subcategoría con la fórmula de costos por gramo de oro."
         actions={
           <>
-            {!isUnlocked && (
+            {isUnlocked ? (
+              <button type="button" className="btn btn-line" onClick={() => setIsUnlocked(false)}>
+                <Lock className="h-4 w-4" aria-hidden="true" />
+                Bloquear
+              </button>
+            ) : (
               <button type="button" className="btn btn-line" onClick={() => setUnlockDialogOpen(true)}>
                 <Lock className="h-4 w-4" aria-hidden="true" />
                 Desbloquear campos
@@ -589,38 +583,12 @@ export default function PriceCalculatorPage() {
         }
       />
 
-      {/* Desbloqueo de campos */}
-      {!isUnlocked && (
-        <PanelDialog
-          open={unlockDialogOpen}
-          onOpenChange={setUnlockDialogOpen}
-          size="sm"
-          title="Desbloquear campos de edición"
-          description="Ingresa el código para habilitar la edición de todos los campos."
-          footer={
-            <button type="button" className="btn btn-pri" onClick={handleUnlockSubmit}>
-              Desbloquear
-            </button>
-          }
-        >
-          <Field label="Código de desbloqueo" htmlFor="unlockCode">
-            <input
-              id="unlockCode"
-              className="in"
-              type="password"
-              autoComplete="off"
-              value={unlockCode}
-              onChange={(e) => setUnlockCode(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleUnlockSubmit();
-                }
-              }}
-              placeholder="Ingresa el código"
-            />
-          </Field>
-        </PanelDialog>
-      )}
+      {/* Desbloqueo de campos: contraseña de precios comprobada en el servidor */}
+      <PricingUnlockDialog
+        open={unlockDialogOpen}
+        onOpenChange={setUnlockDialogOpen}
+        onUnlocked={() => setIsUnlocked(true)}
+      />
 
       {/* Parámetros globales */}
       <PanelDialog

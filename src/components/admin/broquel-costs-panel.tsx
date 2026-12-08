@@ -223,6 +223,7 @@ export function BroquelCostsPanel({ models, parameters, onImported }: BroquelCos
 
   return (
     <PanelCard
+      id="costos-excel"
       title="Costos por modelo"
       sub="Costo broquel = (costo oro con merma + mano de obra + piedra) × PZ. Costo final = con utilidad, comisión, IVA y Stripe. El envío no se incluye."
       actions={

@@ -6,6 +6,7 @@ import { getSectionSlots } from "@/lib/site-content/server";
 import { JsonLd, getOrganizationSchema, getWebsiteSchema, getLocalBusinessSchema } from "@/components/seo/json-ld";
 import type { Metadata } from "next";
 import { buildAlternates } from "@/lib/seo";
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
 
 // Precios de paquetes, escala y galería: se recalculan cada minuto como máximo (igual que el catálogo)
 export const revalidate = 60;
@@ -25,14 +26,14 @@ export async function generateMetadata({
 const Home = async ({ params }: { params: Promise<{ locale: string }> }) => {
   const { locale } = await params;
   const schemaLocale = locale === "en" ? "en" : "es";
-  const [catalog, sections] = await Promise.all([getBroquelCatalog(), getSectionSlots("home")]);
+  const [catalog, sections, contact] = await Promise.all([getBroquelCatalog(), getSectionSlots("home"), getCachedSiteContact()]);
 
   return (
     <>
       {/* SEO - Structured Data */}
-      <JsonLd data={getOrganizationSchema(schemaLocale)} />
+      <JsonLd data={getOrganizationSchema(schemaLocale, contact)} />
       <JsonLd data={getWebsiteSchema(schemaLocale)} />
-      <JsonLd data={getLocalBusinessSchema(schemaLocale)} />
+      <JsonLd data={getLocalBusinessSchema(schemaLocale, contact)} />
 
       <Navbar />
       <HomeView catalog={catalog} sections={sections} />

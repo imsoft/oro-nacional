@@ -1,11 +1,14 @@
 import { Column, Heading, Hr, Link, Row, Section, Text } from 'react-email';
 import * as React from 'react';
 import { EmailLayout, emailColors } from './components/email-layout';
+import type { SiteContactInfo } from '../src/lib/site-contact-settings';
 import type { BroquelEmailLine, BroquelEmailVariant } from './broquel-order-email';
 
 // Aviso interno (siempre en español) de un pedido del catálogo de broqueles.
 
 export interface BroquelOrderAdminEmailProps {
+  /** Datos de contacto vigentes para el pie (Configuración) */
+  contact?: SiteContactInfo;
   variant: BroquelEmailVariant;
   orderNumber: string;
   method: string;
@@ -47,7 +50,7 @@ export const BroquelOrderAdminEmail = (p: BroquelOrderAdminEmailProps) => {
   const money = (n: number) =>
     new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
   return (
-    <EmailLayout preview={`${heading[p.variant]} ${p.orderNumber}`} locale="es">
+    <EmailLayout contact={p.contact} preview={`${heading[p.variant]} ${p.orderNumber}`} locale="es">
       <Heading style={h1}>
         {heading[p.variant]} · {p.orderNumber}
       </Heading>
