@@ -42,20 +42,20 @@ export default function NewPostPage() {
 
   // Cargar categorías
   useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const data = await getBlogCategories();
+        setCategories(data);
+      } catch (error) {
+        console.error("Error loading categories:", error);
+        toast.error("Error al cargar categorías", {
+          description: "No se pudieron cargar las categorías del blog. Por favor recarga la página."
+        });
+      }
+    };
+
     loadCategories();
   }, []);
-
-  const loadCategories = async () => {
-    try {
-      const data = await getBlogCategories();
-      setCategories(data);
-    } catch (error) {
-      console.error("Error loading categories:", error);
-      toast.error("Error al cargar categorías", {
-        description: "No se pudieron cargar las categorías del blog. Por favor recarga la página."
-      });
-    }
-  };
 
   // Manejar cambio de imagen
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {

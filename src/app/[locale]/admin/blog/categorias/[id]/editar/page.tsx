@@ -44,35 +44,35 @@ export default function EditBlogCategoryPage({ params }: EditCategoryPageProps) 
   } = useMultilingualForm<CategoryFormData>(defaultData);
 
   useEffect(() => {
+    const loadCategory = async () => {
+      setIsLoadingData(true);
+      try {
+        const category = await getBlogCategoryById(id);
+        if (category) {
+          setFormData({
+            name: category.name,
+            description: category.description || { es: "", en: "" },
+          });
+        } else {
+          toast.error("Categoría no encontrada", {
+            description: "La categoría que intentas editar no existe o ha sido eliminada.",
+          });
+          router.push("/admin/blog/categorias");
+        }
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar la categoría";
+        toast.error("Error al cargar categoría", {
+          description: errorMessage,
+        });
+        router.push("/admin/blog/categorias");
+      } finally {
+        setIsLoadingData(false);
+      }
+    };
+
     loadCategory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-
-  const loadCategory = async () => {
-    setIsLoadingData(true);
-    try {
-      const category = await getBlogCategoryById(id);
-      if (category) {
-        setFormData({
-          name: category.name,
-          description: category.description || { es: "", en: "" },
-        });
-      } else {
-        toast.error("Categoría no encontrada", {
-          description: "La categoría que intentas editar no existe o ha sido eliminada.",
-        });
-        router.push("/admin/blog/categorias");
-      }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar la categoría";
-      toast.error("Error al cargar categoría", {
-        description: errorMessage,
-      });
-      router.push("/admin/blog/categorias");
-    } finally {
-      setIsLoadingData(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

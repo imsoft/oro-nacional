@@ -63,60 +63,6 @@ export default function EditInternalCategoryPage({ params }: EditInternalCategor
     return uuidRegex.test(id);
   };
 
-  useEffect(() => {
-    // Solo cargar si el ID es válido
-    if (categoryId && isValidUUID(categoryId)) {
-      loadCategory();
-      loadSubcategories();
-    } else if (categoryId) {
-      // Si hay un ID pero no es válido, redirigir
-      toast.error("Categoría interna no encontrada", {
-        description: "El ID de categoría proporcionado no es válido",
-      });
-      router.push("/admin/categorias-internas");
-    }
-  }, [categoryId]);
-
-  const loadCategory = async () => {
-    if (!categoryId || !isValidUUID(categoryId)) {
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const category = await getInternalCategoryById(categoryId);
-      if (!category) {
-        toast.error("Categoría interna no encontrada", {
-          description: "No se pudo encontrar la categoría solicitada",
-        });
-        router.push("/admin/categorias-internas");
-        return;
-      }
-
-      setFormData({
-        name: category.name,
-        description: category.description || "",
-        color: category.color || "",
-        is_active: category.is_active,
-      });
-    } catch (error: any) {
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar la categoría";
-      // Solo mostrar error si no es el error de "no encontrado"
-      if (error?.code !== "PGRST116") {
-        toast.error("Error al cargar categoría interna", {
-          description: errorMessage,
-        });
-      } else {
-        toast.error("Categoría interna no encontrada", {
-          description: "La categoría solicitada no existe en la base de datos",
-        });
-      }
-      router.push("/admin/categorias-internas");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const loadSubcategories = async () => {
     if (!categoryId || !isValidUUID(categoryId)) {
       return;
@@ -135,6 +81,63 @@ export default function EditInternalCategoryPage({ params }: EditInternalCategor
       setIsLoadingSubcategories(false);
     }
   };
+
+  useEffect(() => {
+    const loadCategory = async () => {
+      if (!categoryId || !isValidUUID(categoryId)) {
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const category = await getInternalCategoryById(categoryId);
+        if (!category) {
+          toast.error("Categoría interna no encontrada", {
+            description: "No se pudo encontrar la categoría solicitada",
+          });
+          router.push("/admin/categorias-internas");
+          return;
+        }
+
+        setFormData({
+          name: category.name,
+          description: category.description || "",
+          color: category.color || "",
+          is_active: category.is_active,
+        });
+      } catch (error: unknown) {
+        const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar la categoría";
+        // Solo mostrar error si no es el error de "no encontrado"
+        if ((error as { code?: string } | null)?.code !== "PGRST116") {
+          toast.error("Error al cargar categoría interna", {
+            description: errorMessage,
+          });
+        } else {
+          toast.error("Categoría interna no encontrada", {
+            description: "La categoría solicitada no existe en la base de datos",
+          });
+        }
+        router.push("/admin/categorias-internas");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Solo cargar si el ID es válido
+    if (categoryId && isValidUUID(categoryId)) {
+      loadCategory();
+      // loadSubcategories también la usan los botones de la página; activa su indicador de
+      // carga antes de pedir los datos, igual que en el montaje
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      loadSubcategories();
+    } else if (categoryId) {
+      // Si hay un ID pero no es válido, redirigir
+      toast.error("Categoría interna no encontrada", {
+        description: "El ID de categoría proporcionado no es válido",
+      });
+      router.push("/admin/categorias-internas");
+    }
+  }, [categoryId]);
 
   const handleAddSubcategory = async () => {
     if (!newSubcategoryData.name.trim()) {

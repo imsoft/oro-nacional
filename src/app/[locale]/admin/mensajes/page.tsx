@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores/auth-store";
@@ -56,7 +56,6 @@ const MessagesPage = () => {
   const { isAuthenticated, isAdmin, hasCheckedSession } = useAuthStore();
   const [isLoading, setIsLoading] = useState(true);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
-  const [filteredMessages, setFilteredMessages] = useState<ContactMessage[]>([]);
   const [stats, setStats] = useState<ContactMessageStats>({
     total: 0,
     pending: 0,
@@ -70,6 +69,23 @@ const MessagesPage = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [adminNotes, setAdminNotes] = useState("");
 
+  // Los setState van en el callback de la promesa, no de forma síncrona, para que el
+  // efecto de sesión pueda llamarla (isLoading ya inicia en true)
+  const fetchData = () =>
+    Promise.all([getAllContactMessages(), getContactMessageStats()]).then(
+      ([messagesData, statsData]) => {
+        setMessages(messagesData);
+        setStats(statsData);
+        setIsLoading(false);
+      }
+    );
+
+  // Recarga con indicador de carga (después de cambiar estado, notas o eliminar)
+  const loadData = async () => {
+    setIsLoading(true);
+    await fetchData();
+  };
+
   useEffect(() => {
     // Esperar a que termine la verificación de sesión antes de decidir
     if (!hasCheckedSession) return;
@@ -77,11 +93,12 @@ const MessagesPage = () => {
     if (!isAuthenticated || !isAdmin) {
       router.replace("/login");
     } else {
-      loadData();
+      fetchData();
     }
   }, [hasCheckedSession, isAuthenticated, isAdmin, router]);
 
-  const filterMessages = useCallback(() => {
+  // Mensajes filtrados: se derivan en el render, sin estado extra
+  const filteredMessages = useMemo(() => {
     let filtered = messages;
 
     if (statusFilter !== "all") {
@@ -98,23 +115,8 @@ const MessagesPage = () => {
       );
     }
 
-    setFilteredMessages(filtered);
+    return filtered;
   }, [messages, searchTerm, statusFilter]);
-
-  useEffect(() => {
-    filterMessages();
-  }, [filterMessages]);
-
-  const loadData = async () => {
-    setIsLoading(true);
-    const [messagesData, statsData] = await Promise.all([
-      getAllContactMessages(),
-      getContactMessageStats(),
-    ]);
-    setMessages(messagesData);
-    setStats(statsData);
-    setIsLoading(false);
-  };
 
   const handleViewMessage = (message: ContactMessage) => {
     setSelectedMessage(message);

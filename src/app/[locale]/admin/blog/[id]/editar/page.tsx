@@ -57,46 +57,46 @@ export default function EditPostPage({
 
   // Cargar post y categorías
   useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      try {
+        const [postData, categoriesData] = await Promise.all([
+          getBlogPostById(id),
+          getBlogCategories(),
+        ]);
+
+        if (!postData) {
+          toast.error("Post no encontrado", {
+            description: "El post que intentas editar no existe o ha sido eliminado.",
+          });
+          router.push("/admin/blog");
+          return;
+        }
+
+        // Llenar el formulario con los datos del post
+        setPost(postData);
+        setTitle(postData.title);
+        setExcerpt(postData.excerpt || "");
+        setContent(postData.content);
+        setCategoryId(postData.category_id || "");
+        setStatus(postData.status);
+        setAvailableLanguages(postData.available_languages || ["es"]);
+        setCurrentFeaturedImage(postData.featured_image || null);
+        setTags(postData.tags?.map((tag) => tag.name).join(", ") || "");
+        setCategories(categoriesData);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar el post";
+        toast.error("Error al cargar el post", {
+          description: errorMessage,
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-
-  const loadData = async () => {
-    setIsLoading(true);
-    try {
-      const [postData, categoriesData] = await Promise.all([
-        getBlogPostById(id),
-        getBlogCategories(),
-      ]);
-
-      if (!postData) {
-        toast.error("Post no encontrado", {
-          description: "El post que intentas editar no existe o ha sido eliminado.",
-        });
-        router.push("/admin/blog");
-        return;
-      }
-
-      // Llenar el formulario con los datos del post
-      setPost(postData);
-      setTitle(postData.title);
-      setExcerpt(postData.excerpt || "");
-      setContent(postData.content);
-      setCategoryId(postData.category_id || "");
-      setStatus(postData.status);
-      setAvailableLanguages(postData.available_languages || ["es"]);
-      setCurrentFeaturedImage(postData.featured_image || null);
-      setTags(postData.tags?.map((tag) => tag.name).join(", ") || "");
-      setCategories(categoriesData);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar el post";
-      toast.error("Error al cargar el post", {
-        description: errorMessage,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Manejar cambio de imagen
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {

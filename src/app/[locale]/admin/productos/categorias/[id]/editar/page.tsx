@@ -51,43 +51,43 @@ export default function EditProductCategoryPage({ params }: EditCategoryPageProp
   }, [params]);
 
   useEffect(() => {
+    const loadCategory = async () => {
+      setIsLoadingData(true);
+      try {
+        const category = await getProductCategoryById(categoryId);
+        if (category) {
+          setFormData({
+            name: category.name,
+            description: category.description || { es: "", en: "" },
+          });
+        } else {
+          toast.error("Categoría no encontrada", {
+            description: "No se pudo encontrar la categoría solicitada. Verifica el ID e intenta de nuevo."
+          });
+          router.push("/admin/productos/categorias");
+        }
+      } catch (error) {
+        console.error("Error loading category:", error);
+        if (error instanceof Error) {
+          toast.error("Error al cargar la categoría", {
+            description: error.message || "No se pudo cargar la información de la categoría."
+          });
+        } else {
+          toast.error("Error al cargar la categoría", {
+            description: "Ocurrió un error inesperado al cargar la categoría."
+          });
+        }
+        router.push("/admin/productos/categorias");
+      } finally {
+        setIsLoadingData(false);
+      }
+    };
+
     if (categoryId) {
       loadCategory();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryId]);
-
-  const loadCategory = async () => {
-    setIsLoadingData(true);
-    try {
-      const category = await getProductCategoryById(categoryId);
-      if (category) {
-        setFormData({
-          name: category.name,
-          description: category.description || { es: "", en: "" },
-        });
-      } else {
-        toast.error("Categoría no encontrada", {
-          description: "No se pudo encontrar la categoría solicitada. Verifica el ID e intenta de nuevo."
-        });
-        router.push("/admin/productos/categorias");
-      }
-    } catch (error) {
-      console.error("Error loading category:", error);
-      if (error instanceof Error) {
-        toast.error("Error al cargar la categoría", {
-          description: error.message || "No se pudo cargar la información de la categoría."
-        });
-      } else {
-        toast.error("Error al cargar la categoría", {
-          description: "Ocurrió un error inesperado al cargar la categoría."
-        });
-      }
-      router.push("/admin/productos/categorias");
-    } finally {
-      setIsLoadingData(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

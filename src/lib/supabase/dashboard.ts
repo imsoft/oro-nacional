@@ -150,7 +150,7 @@ export async function getRecentOrders(limit: number = 5): Promise<RecentOrder[]>
     }
 
     // Transformar los datos para incluir items_count
-    const orders = (data || []).map((order: any) => ({
+    const orders = ((data || []) as RecentOrder[]).map((order) => ({
       ...order,
       items_count: order.items?.length || 0,
     }));

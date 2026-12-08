@@ -13,51 +13,51 @@ export function MarketTicker() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMarketData = async () => {
-    try {
-      // isLoading solo aplica a la carga inicial; las actualizaciones no ocultan la cintilla
-      setError(null);
-
-      // Obtener cotización del oro y tasa de cambio desde configuración
-      // Agregar timestamp para evitar caché
-      const timestamp = Date.now();
-      const [goldResponse, exchangeResponse] = await Promise.all([
-        fetch(`/api/settings/gold-quotation?t=${timestamp}`, {
-          cache: 'no-store',
-          headers: {
-            'Cache-Control': 'no-cache',
-          },
-        }),
-        fetch(`/api/settings/exchange-rate?t=${timestamp}`, {
-          cache: 'no-store',
-          headers: {
-            'Cache-Control': 'no-cache',
-          },
-        }),
-      ]);
-
-      if (goldResponse.ok) {
-        const goldResult = await goldResponse.json();
-        setGoldQuotation(goldResult.gold_quotation);
-      } else {
-        console.error('[MarketTicker] Gold quotation API error:', goldResponse.status);
-      }
-
-      if (exchangeResponse.ok) {
-        const exchangeResult = await exchangeResponse.json();
-        setExchangeRate(exchangeResult.exchange_rate);
-      } else {
-        console.error('[MarketTicker] Exchange rate API error:', exchangeResponse.status);
-      }
-    } catch (err) {
-      console.error('[MarketTicker] Error fetching market data:', err);
-      setError('Error loading market data');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchMarketData = async () => {
+      try {
+        // isLoading solo aplica a la carga inicial; las actualizaciones no ocultan la cintilla
+        setError(null);
+
+        // Obtener cotización del oro y tasa de cambio desde configuración
+        // Agregar timestamp para evitar caché
+        const timestamp = Date.now();
+        const [goldResponse, exchangeResponse] = await Promise.all([
+          fetch(`/api/settings/gold-quotation?t=${timestamp}`, {
+            cache: 'no-store',
+            headers: {
+              'Cache-Control': 'no-cache',
+            },
+          }),
+          fetch(`/api/settings/exchange-rate?t=${timestamp}`, {
+            cache: 'no-store',
+            headers: {
+              'Cache-Control': 'no-cache',
+            },
+          }),
+        ]);
+
+        if (goldResponse.ok) {
+          const goldResult = await goldResponse.json();
+          setGoldQuotation(goldResult.gold_quotation);
+        } else {
+          console.error('[MarketTicker] Gold quotation API error:', goldResponse.status);
+        }
+
+        if (exchangeResponse.ok) {
+          const exchangeResult = await exchangeResponse.json();
+          setExchangeRate(exchangeResult.exchange_rate);
+        } else {
+          console.error('[MarketTicker] Exchange rate API error:', exchangeResponse.status);
+        }
+      } catch (err) {
+        console.error('[MarketTicker] Error fetching market data:', err);
+        setError('Error loading market data');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     // Fetch immediately
     fetchMarketData();
 

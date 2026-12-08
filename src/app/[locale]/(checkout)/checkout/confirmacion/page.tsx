@@ -25,8 +25,12 @@ const ConfirmationPage = () => {
     const paymentIntentId = params.get("payment_intent");
     const clientSecret = params.get("payment_intent_client_secret");
 
+    // Estos setState van en el efecto a propósito: la URL y localStorage solo existen en
+    // el navegador y leerlos durante el render rompería la hidratación. Flujo de pago: se
+    // deja igual que antes.
     const savedOrderNumber = localStorage.getItem("lastOrderNumber");
     if (savedOrderNumber) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setOrderNumber(savedOrderNumber);
     }
 

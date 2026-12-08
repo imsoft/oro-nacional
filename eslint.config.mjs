@@ -9,6 +9,11 @@ const eslintConfig = [
     settings: { react: { version: "19" } },
   },
   {
+    // Scripts de Node en CommonJS (se corren con `node scripts/...js`): usan require()
+    files: ["scripts/**/*.js"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  {
     ignores: [
       "node_modules/**",
       ".next/**",

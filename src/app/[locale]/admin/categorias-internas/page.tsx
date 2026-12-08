@@ -34,24 +34,26 @@ export default function InternalCategoriesAdmin() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadCategories();
-  }, []);
+    const loadCategories = async () => {
+      setIsLoading(true);
+      try {
+        const data = await getAllInternalCategories();
+        setCategories(data);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar las categorías internas";
+        toast.error("Error al cargar categorías internas", {
+          description: errorMessage,
+        });
+        setError(t("loadError") || "Error al cargar las categorías");
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  const loadCategories = async () => {
-    setIsLoading(true);
-    try {
-      const data = await getAllInternalCategories();
-      setCategories(data);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar las categorías internas";
-      toast.error("Error al cargar categorías internas", {
-        description: errorMessage,
-      });
-      setError(t("loadError") || "Error al cargar las categorías");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    loadCategories();
+    // Solo al montar: `t` se usa únicamente en el mensaje de error
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleDeleteClick = (category: InternalCategory) => {
     setCategoryToDelete(category);

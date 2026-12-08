@@ -114,42 +114,42 @@ export default function PriceCalculatorPage() {
   >(new Map());
 
   useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      try {
+        // Load pricing parameters from database
+        const params = await getPricingParameters();
+        if (params) {
+          setParameters(params);
+        }
+
+        // Obtener subcategorías de la categoría interna "Gramo"
+        const subcategoriesData = await getInternalSubcategoriesByCategoryName("Gramo");
+        setSubcategories(subcategoriesData);
+
+        // Load saved pricing data from database
+        const savedPricingData = await getAllSubcategoryPricing();
+      
+        // Initialize pricing data for all subcategories with default values or saved data
+        const defaults = { ...DEFAULT_SUBCATEGORY_GRAMO_PRICING };
+      
+        const pricingMap = new Map<string, Partial<ProductPricingData>>();
+        subcategoriesData.forEach((subcategory) => {
+          // Use saved data if available, otherwise use defaults
+          const saved = savedPricingData.get(subcategory.id);
+          pricingMap.set(subcategory.id, saved || defaults);
+        });
+        setSubcategoryPricingData(pricingMap);
+      } catch (error) {
+        console.error("Error loading data:", error);
+        alert("Error al cargar los datos. Por favor recarga la página.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     loadData();
   }, []);
-
-  const loadData = async () => {
-    setIsLoading(true);
-    try {
-      // Load pricing parameters from database
-      const params = await getPricingParameters();
-      if (params) {
-        setParameters(params);
-      }
-
-      // Obtener subcategorías de la categoría interna "Gramo"
-      const subcategoriesData = await getInternalSubcategoriesByCategoryName("Gramo");
-      setSubcategories(subcategoriesData);
-
-      // Load saved pricing data from database
-      const savedPricingData = await getAllSubcategoryPricing();
-      
-      // Initialize pricing data for all subcategories with default values or saved data
-      const defaults = { ...DEFAULT_SUBCATEGORY_GRAMO_PRICING };
-      
-      const pricingMap = new Map<string, Partial<ProductPricingData>>();
-      subcategoriesData.forEach((subcategory) => {
-        // Use saved data if available, otherwise use defaults
-        const saved = savedPricingData.get(subcategory.id);
-        pricingMap.set(subcategory.id, saved || defaults);
-      });
-      setSubcategoryPricingData(pricingMap);
-    } catch (error) {
-      console.error("Error loading data:", error);
-      alert("Error al cargar los datos. Por favor recarga la página.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Function to calculate final price of a subcategory
   const calculateSubcategoryPrice = (

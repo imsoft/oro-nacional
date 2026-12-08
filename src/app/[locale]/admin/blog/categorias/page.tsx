@@ -51,23 +51,23 @@ export default function BlogCategoriesAdmin() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const loadCategories = async () => {
+      setIsLoading(true);
+      try {
+        const data = await getAllBlogCategories();
+        setCategories(data);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar las categorías";
+        toast.error("Error al cargar categorías", {
+          description: errorMessage,
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     loadCategories();
   }, []);
-
-  const loadCategories = async () => {
-    setIsLoading(true);
-    try {
-      const data = await getAllBlogCategories();
-      setCategories(data);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido al cargar las categorías";
-      toast.error("Error al cargar categorías", {
-        description: errorMessage,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleDeleteClick = (category: BlogCategoryListItem) => {
     setCategoryToDelete(category);

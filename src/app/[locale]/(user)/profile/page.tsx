@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from "@/stores/auth-store";
@@ -59,55 +59,55 @@ const ProfilePage = () => {
     confirmPassword: "",
   });
 
-  // Load user data from database
-  const loadUserData = useCallback(async () => {
-    setIsLoadingData(true);
-    const [profile, defaultAddress] = await Promise.all([
-      getUserProfile(),
-      getDefaultAddress(),
-    ]);
-
-    setUserProfile(profile);
-    setUserAddress(defaultAddress);
-
-    // Populate forms with data
-    if (profile) {
-      setPersonalInfo({
-        name: profile.full_name || "",
-        email: user?.email || "",
-        phone: profile.phone || "",
-      });
-    } else if (user) {
-      setPersonalInfo({
-        name: user.name || "",
-        email: user.email,
-        phone: "",
-      });
-    }
-
-    if (defaultAddress) {
-      setAddress({
-        street: defaultAddress.street,
-        city: defaultAddress.city,
-        state: defaultAddress.state,
-        zipCode: defaultAddress.zip_code,
-        country: defaultAddress.country,
-      });
-    }
-
-    setIsLoadingData(false);
-  }, [user]);
-
   useEffect(() => {
     // Esperar a que termine la verificación de sesión antes de decidir
     if (!hasCheckedSession) return;
+
+    // Load user data from database
+    const loadUserData = async () => {
+      setIsLoadingData(true);
+      const [profile, defaultAddress] = await Promise.all([
+        getUserProfile(),
+        getDefaultAddress(),
+      ]);
+
+      setUserProfile(profile);
+      setUserAddress(defaultAddress);
+
+      // Populate forms with data
+      if (profile) {
+        setPersonalInfo({
+          name: profile.full_name || "",
+          email: user?.email || "",
+          phone: profile.phone || "",
+        });
+      } else if (user) {
+        setPersonalInfo({
+          name: user.name || "",
+          email: user.email,
+          phone: "",
+        });
+      }
+
+      if (defaultAddress) {
+        setAddress({
+          street: defaultAddress.street,
+          city: defaultAddress.city,
+          state: defaultAddress.state,
+          zipCode: defaultAddress.zip_code,
+          country: defaultAddress.country,
+        });
+      }
+
+      setIsLoadingData(false);
+    };
 
     if (!isAuthenticated) {
       router.replace("/login");
     } else {
       loadUserData();
     }
-  }, [hasCheckedSession, isAuthenticated, router, loadUserData]);
+  }, [hasCheckedSession, isAuthenticated, router, user]);
 
   const showMessage = (type: "success" | "error", text: string) => {
     setMessage({ type, text });

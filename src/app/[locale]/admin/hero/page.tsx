@@ -33,16 +33,23 @@ export default function HeroImagesAdmin() {
   const [imageToDelete, setImageToDelete] = useState<HeroImage | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    loadHeroImages();
-  }, []);
+  // Los setState van en el callback de la promesa, no de forma síncrona, para que el
+  // efecto de montaje pueda llamarla (isLoading ya inicia en true)
+  const fetchHeroImages = () =>
+    getAllHeroImages().then((images) => {
+      setHeroImages(images);
+      setIsLoading(false);
+    });
 
+  // Recarga con indicador de carga (después de subir, reemplazar o eliminar)
   const loadHeroImages = async () => {
     setIsLoading(true);
-    const images = await getAllHeroImages();
-    setHeroImages(images);
-    setIsLoading(false);
+    await fetchHeroImages();
   };
+
+  useEffect(() => {
+    fetchHeroImages();
+  }, []);
 
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>,

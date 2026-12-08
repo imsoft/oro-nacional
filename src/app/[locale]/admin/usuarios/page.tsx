@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Search, Mail, Calendar, Shield, User as UserIcon, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,20 +27,20 @@ export default function UsersAdmin() {
   });
   const [isLoading, setIsLoading] = useState(true);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    const [usersData, countsData] = await Promise.all([
-      getUsersWithStats(),
-      getUserCountByRole(),
-    ]);
-    setUsers(usersData);
-    setUserCounts(countsData);
-    setIsLoading(false);
-  }, []);
-
   useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      const [usersData, countsData] = await Promise.all([
+        getUsersWithStats(),
+        getUserCountByRole(),
+      ]);
+      setUsers(usersData);
+      setUserCounts(countsData);
+      setIsLoading(false);
+    };
+
     loadData();
-  }, [loadData]);
+  }, []);
 
   const filteredUsers = users.filter((user) => {
     const userName = user.full_name || t('noName');

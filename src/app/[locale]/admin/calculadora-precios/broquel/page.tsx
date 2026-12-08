@@ -138,41 +138,49 @@ export default function BroquelCalculatorPage() {
     Map<string, Partial<ProductBroquelData>>
   >(new Map());
 
-  useEffect(() => {
-    loadProducts();
-  }, []);
+  // Pide parámetros, subcategorías y precios guardados. Los setState van en callbacks
+  // de la promesa, no de forma síncrona, para que el efecto de montaje pueda llamarla
+  // (isLoading ya inicia en true). El orden de las consultas es el mismo de antes.
+  const fetchProducts = () =>
+    getBroquelPricingParameters()
+      .then(async (params) => {
+        setParameters(params);
 
+        // Obtener subcategorías de la categoría interna "Broquel"
+        const subcategoriesData = await getInternalSubcategoriesByCategoryName("Broquel");
+        setSubcategories(subcategoriesData);
+
+        // Load saved pricing data from database
+        const savedPricingData = await getAllSubcategoryBroquelPricing();
+
+        // Initialize broquel data with default values or saved data
+        const defaults = { ...DEFAULT_SUBCATEGORY_BROQUEL_PRICING };
+
+        const broquelMap = new Map<string, Partial<ProductBroquelData>>();
+        subcategoriesData.forEach((subcategory: InternalSubcategory) => {
+          // Use saved data if available, otherwise use defaults
+          const saved = savedPricingData.get(subcategory.id);
+          broquelMap.set(subcategory.id, saved || defaults);
+        });
+        setProductBroquelData(broquelMap);
+      })
+      .catch((error) => {
+        console.error("Error loading broquel data:", error);
+        alert("Error al cargar los datos. Por favor recarga la página.");
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+
+  // Recarga con indicador de carga (después de importar desde Excel)
   const loadProducts = async () => {
     setIsLoading(true);
-    try {
-      // Load broquel pricing parameters from database
-      const params = await getBroquelPricingParameters();
-      setParameters(params);
-
-      // Obtener subcategorías de la categoría interna "Broquel"
-      const subcategoriesData = await getInternalSubcategoriesByCategoryName("Broquel");
-      setSubcategories(subcategoriesData);
-
-      // Load saved pricing data from database
-      const savedPricingData = await getAllSubcategoryBroquelPricing();
-
-      // Initialize broquel data with default values or saved data
-      const defaults = { ...DEFAULT_SUBCATEGORY_BROQUEL_PRICING };
-
-      const broquelMap = new Map<string, Partial<ProductBroquelData>>();
-      subcategoriesData.forEach((subcategory: InternalSubcategory) => {
-        // Use saved data if available, otherwise use defaults
-        const saved = savedPricingData.get(subcategory.id);
-        broquelMap.set(subcategory.id, saved || defaults);
-    });
-    setProductBroquelData(broquelMap);
-    } catch (error) {
-      console.error("Error loading broquel data:", error);
-      alert("Error al cargar los datos. Por favor recarga la página.");
-    } finally {
-    setIsLoading(false);
-    }
+    await fetchProducts();
   };
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
 
   // Costos y precio final de un modelo, con la misma fórmula que el Excel del cliente
   // (ver calculateBroquelBreakdown). El envío no se incluye: se cobra aparte.

@@ -13,9 +13,19 @@ import { ProductNotFound } from "@/components/product/product-not-found";
 import { getPrimaryImageUrl, useProductPriceLabel } from "@/components/catalog/product-display";
 import { Loader2 } from "lucide-react";
 import { getProductBySlug, getProductsByCategory } from "@/lib/supabase/products";
-import { getProductInternalCategoriesAndSubcategories } from "@/lib/supabase/internal-categories";
+import {
+  getProductInternalCategoriesAndSubcategories,
+  type InternalCategory,
+  type InternalSubcategory,
+} from "@/lib/supabase/internal-categories";
 import type { ProductDetail, Product } from "@/types/product";
 import { JsonLd, getProductSchema, getBreadcrumbSchema } from "@/components/seo/json-ld";
+
+// Producto con su categoría y subcategoría internas (definen la unidad: gramos o pares)
+type ProductWithInternalCategory = ProductDetail & {
+  internalCategory?: InternalCategory | null;
+  internalSubcategory?: InternalSubcategory | null;
+};
 
 interface ProductPageProps {
   params: Promise<{
@@ -26,7 +36,7 @@ interface ProductPageProps {
 
 export default function ProductPage({ params }: ProductPageProps) {
   const resolvedParams = use(params);
-  const [product, setProduct] = useState<ProductDetail | null>(null);
+  const [product, setProduct] = useState<ProductWithInternalCategory | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const locale = useLocale() as 'es' | 'en';
@@ -35,48 +45,47 @@ export default function ProductPage({ params }: ProductPageProps) {
   const getPriceLabel = useProductPriceLabel();
 
   useEffect(() => {
-    loadProduct();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolvedParams.slug, locale]);
+    const loadProduct = async () => {
+      setIsLoading(true);
 
-  const loadProduct = async () => {
-    setIsLoading(true);
+      // Fetch product
+      const productData: ProductWithInternalCategory | null = await getProductBySlug(resolvedParams.slug, locale);
 
-    // Fetch product
-    const productData = await getProductBySlug(resolvedParams.slug, locale);
+      if (!productData) {
+        setIsLoading(false);
+        setProduct(null);
+        return;
+      }
 
-    if (!productData) {
+      // Fetch internal categories and subcategories
+      try {
+        const { categories, subcategories } = await getProductInternalCategoriesAndSubcategories(productData.id);
+        // Store in product data for later use
+        productData.internalCategory = categories[0] || null;
+        productData.internalSubcategory = subcategories[0] || null;
+      } catch (error) {
+        console.error("Error loading internal categories:", error);
+        productData.internalCategory = null;
+        productData.internalSubcategory = null;
+      }
+
+      setProduct(productData);
+
+      // Fetch related products from the same category
+      if (productData.category?.slug) {
+        const related = await getProductsByCategory(productData.category.slug, locale);
+        // Filter out current product and limit to 4
+        const filtered = related
+          .filter((p) => p.id !== productData.id)
+          .slice(0, 4);
+        setRelatedProducts(filtered);
+      }
+
       setIsLoading(false);
-      setProduct(null);
-      return;
-    }
+    };
 
-    // Fetch internal categories and subcategories
-    try {
-      const { categories, subcategories } = await getProductInternalCategoriesAndSubcategories(productData.id);
-      // Store in product data for later use
-      (productData as any).internalCategory = categories[0] || null;
-      (productData as any).internalSubcategory = subcategories[0] || null;
-    } catch (error) {
-      console.error("Error loading internal categories:", error);
-      (productData as any).internalCategory = null;
-      (productData as any).internalSubcategory = null;
-    }
-
-    setProduct(productData);
-
-    // Fetch related products from the same category
-    if (productData.category?.slug) {
-      const related = await getProductsByCategory(productData.category.slug, locale);
-      // Filter out current product and limit to 4
-      const filtered = related
-        .filter((p) => p.id !== productData.id)
-        .slice(0, 4);
-      setRelatedProducts(filtered);
-    }
-
-    setIsLoading(false);
-  };
+    loadProduct();
+  }, [resolvedParams.slug, locale]);
 
   if (isLoading) {
     return (
@@ -152,7 +161,7 @@ export default function ProductPage({ params }: ProductPageProps) {
     specifications: productSpecs,
     sizes: productSizes,
     slug: product.slug,
-    internalCategory: (product as { internalCategory?: { id: string; name: string } | null }).internalCategory ?? null,
+    internalCategory: product.internalCategory ?? null,
   };
 
   // Transform related products for compatibility

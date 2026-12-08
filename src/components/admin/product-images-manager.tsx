@@ -200,6 +200,10 @@ export function ProductImagesManager({
       };
     });
 
+    // Se guarda en un efecto a propósito: las vistas previas son object URLs (un recurso del
+    // navegador) que se crean aquí y se liberan en la limpieza; crearlas durante el render
+    // las duplicaría en modo estricto. Además conserva is_primary del estado anterior.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNewImagesWithMetadata(convertedImages);
 
     // Cleanup URLs cuando el componente se desmonte o las imágenes cambien

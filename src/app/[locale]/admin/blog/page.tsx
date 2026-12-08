@@ -29,25 +29,32 @@ export default function BlogAdmin() {
   const [postToDelete, setPostToDelete] = useState<BlogPostListItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Cargar posts al montar el componente
-  useEffect(() => {
-    loadPosts();
-  }, []);
+  // Pide los posts. Todos los setState van en callbacks de la promesa (nunca síncronos),
+  // así el efecto de montaje puede llamarla; isLoading ya inicia en true.
+  const fetchPosts = () =>
+    getAllBlogPosts()
+      .then((data) => {
+        setPosts(data);
+      })
+      .catch((error) => {
+        console.error("Error loading posts:", error);
+        toast.error("Error al cargar posts", {
+          description: "No se pudieron cargar los posts del blog. Por favor recarga la página."
+        });
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
 
   const loadPosts = async () => {
     setIsLoading(true);
-    try {
-      const data = await getAllBlogPosts();
-      setPosts(data);
-    } catch (error) {
-      console.error("Error loading posts:", error);
-      toast.error("Error al cargar posts", {
-        description: "No se pudieron cargar los posts del blog. Por favor recarga la página."
-      });
-    } finally {
-      setIsLoading(false);
-    }
+    await fetchPosts();
   };
+
+  // Cargar posts al montar el componente (isLoading ya inicia en true)
+  useEffect(() => {
+    fetchPosts();
+  }, []);
 
   // Abrir modal de confirmación
   const handleDeleteClick = (post: BlogPostListItem) => {

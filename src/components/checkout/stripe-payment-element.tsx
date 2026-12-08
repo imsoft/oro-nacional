@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { Loader2, AlertCircle } from 'lucide-react';
@@ -26,13 +26,8 @@ export function StripePaymentElement({
   const locale = useLocale();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isReady, setIsReady] = useState(false);
-
-  useEffect(() => {
-    if (elements && !isReady) {
-      setIsReady(true);
-    }
-  }, [elements, isReady]);
+  // Listo para pagar en cuanto Stripe Elements está disponible (se deriva, sin efecto)
+  const isReady = elements !== null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

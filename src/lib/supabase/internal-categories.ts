@@ -172,8 +172,9 @@ export async function getProductInternalCategories(productId: string): Promise<I
 
   if (!data) return [];
 
-  return data
-    .map((item: any) => item.internal_categories)
+  // La relación es muchos a uno: Supabase devuelve la categoría como objeto (o null)
+  return (data as unknown as Array<{ internal_categories: InternalCategory | null }>)
+    .map((item) => item.internal_categories)
     .filter((cat: InternalCategory | null) => cat !== null) as InternalCategory[];
 }
 
@@ -428,14 +429,22 @@ export async function getProductInternalCategoriesAndSubcategories(productId: st
 
   if (!data) return { categories: [], subcategories: [] };
 
-  const categories = data
-    .filter((item: any) => item.internal_category_id && item.internal_categories)
-    .map((item: any) => item.internal_categories)
+  // Las relaciones son muchos a uno: Supabase devuelve cada una como objeto (o null)
+  const rows = data as unknown as Array<{
+    internal_category_id: string | null;
+    internal_subcategory_id: string | null;
+    internal_categories: InternalCategory | null;
+    internal_subcategories: InternalSubcategory | null;
+  }>;
+
+  const categories = rows
+    .filter((item) => item.internal_category_id && item.internal_categories)
+    .map((item) => item.internal_categories)
     .filter((cat: InternalCategory | null) => cat !== null) as InternalCategory[];
 
-  const subcategories = data
-    .filter((item: any) => item.internal_subcategory_id && item.internal_subcategories)
-    .map((item: any) => item.internal_subcategories)
+  const subcategories = rows
+    .filter((item) => item.internal_subcategory_id && item.internal_subcategories)
+    .map((item) => item.internal_subcategories)
     .filter((subcat: InternalSubcategory | null) => subcat !== null) as InternalSubcategory[];
 
   return { categories, subcategories };

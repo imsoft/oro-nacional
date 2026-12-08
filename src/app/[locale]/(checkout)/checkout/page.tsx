@@ -113,6 +113,9 @@ const CheckoutPage = () => {
         savedState.currency === currency &&
         JSON.stringify(savedState.items) === currentItems
       ) {
+        // Se restaura en un efecto a propósito: sessionStorage solo existe en el navegador
+        // y leerlo durante el render rompería la hidratación. Flujo de pago: se deja igual.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setShippingData(savedState.shippingData);
         setPending(parsed);
       } else {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import {
@@ -31,16 +31,16 @@ export default function AdminDashboard() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isLoadingOrder, setIsLoadingOrder] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    const dashboardData = await getDashboardData();
-    setData(dashboardData);
-    setIsLoading(false);
-  }, []);
-
   useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      const dashboardData = await getDashboardData();
+      setData(dashboardData);
+      setIsLoading(false);
+    };
+
     loadData();
-  }, [loadData]);
+  }, []);
 
   const handleViewOrder = async (orderId: string) => {
     setIsLoadingOrder(true);

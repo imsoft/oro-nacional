@@ -29,19 +29,19 @@ const MyOrdersPage = () => {
     // Esperar a que se verifique la sesión antes de redirigir o consultar
     if (!hasCheckedSession) return;
 
+    const loadOrders = async () => {
+      setIsLoading(true);
+      const data = await getUserOrders();
+      setOrders(data);
+      setIsLoading(false);
+    };
+
     if (!isAuthenticated) {
       router.push("/login");
     } else {
       loadOrders();
     }
   }, [hasCheckedSession, isAuthenticated, router]);
-
-  const loadOrders = async () => {
-    setIsLoading(true);
-    const data = await getUserOrders();
-    setOrders(data);
-    setIsLoading(false);
-  };
 
   const getStatusColor = (status: OrderStatus) => {
     const colors: Record<OrderStatus, string> = {

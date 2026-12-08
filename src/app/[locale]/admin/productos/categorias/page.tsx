@@ -179,23 +179,23 @@ export default function ProductCategoriesAdmin() {
   );
 
   useEffect(() => {
+    const loadCategories = async () => {
+      setIsLoading(true);
+      try {
+        const data = await getAllProductCategories();
+        setCategories(data);
+      } catch (error) {
+        console.error("Error loading categories:", error);
+        toast.error("Error al cargar categorías", {
+          description: "No se pudieron cargar las categorías de productos. Por favor recarga la página."
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     loadCategories();
   }, []);
-
-  const loadCategories = async () => {
-    setIsLoading(true);
-    try {
-      const data = await getAllProductCategories();
-      setCategories(data);
-    } catch (error) {
-      console.error("Error loading categories:", error);
-      toast.error("Error al cargar categorías", {
-        description: "No se pudieron cargar las categorías de productos. Por favor recarga la página."
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;

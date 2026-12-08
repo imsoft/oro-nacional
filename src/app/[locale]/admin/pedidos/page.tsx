@@ -51,20 +51,24 @@ export default function OrdersAdmin() {
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // Los setState van en el callback de la promesa, no de forma síncrona, para que el
+  // efecto de montaje pueda llamarla (isLoading ya inicia en true)
+  const fetchData = () =>
+    Promise.all([getAllOrders(), getOrderStats()]).then(([ordersData, statsData]) => {
+      setOrders(ordersData);
+      setStats(statsData);
+      setIsLoading(false);
+    });
 
+  // Recarga con indicador de carga (después de cambiar o eliminar un pedido)
   const loadData = async () => {
     setIsLoading(true);
-    const [ordersData, statsData] = await Promise.all([
-      getAllOrders(),
-      getOrderStats(),
-    ]);
-    setOrders(ordersData);
-    setStats(statsData);
-    setIsLoading(false);
+    await fetchData();
   };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =

@@ -30,16 +30,23 @@ export default function ProductsAdmin() {
   const [productToDelete, setProductToDelete] = useState<ProductListItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    loadProducts();
-  }, []);
+  // Los setState van en el callback de la promesa, no de forma síncrona, para que el
+  // efecto de montaje pueda llamarla (isLoading ya inicia en true)
+  const fetchProducts = () =>
+    getAllProducts().then((data) => {
+      setProducts(data);
+      setIsLoading(false);
+    });
 
+  // Recarga con indicador de carga (después de eliminar)
   const loadProducts = async () => {
     setIsLoading(true);
-    const data = await getAllProducts();
-    setProducts(data);
-    setIsLoading(false);
+    await fetchProducts();
   };
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
 
   const handleDeleteClick = (product: ProductListItem) => {
     setProductToDelete(product);

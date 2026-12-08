@@ -27,6 +27,16 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   
   const [currency, setCurrencyState] = useState<Currency>(defaultCurrency);
   const [exchangeRate, setExchangeRateState] = useState<number>(DEFAULT_EXCHANGE_RATE);
+  // Idioma con el que se sincronizó la moneda por última vez
+  const [syncedLocale, setSyncedLocale] = useState(locale);
+
+  // Sincronizar moneda con el idioma cuando cambia: Español → MXN, Inglés → USD.
+  // Se ajusta durante el render (patrón de React para estado que depende de props),
+  // no en un efecto. No se guarda en localStorage: es automático según el idioma.
+  if (syncedLocale !== locale) {
+    setSyncedLocale(locale);
+    setCurrencyState(defaultCurrency);
+  }
 
   // Cargar tasa de cambio desde store_settings
   useEffect(() => {
@@ -43,21 +53,12 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     loadExchangeRate();
   }, []);
 
-  // Sincronizar moneda con el idioma cuando cambia
-  useEffect(() => {
-    // Siempre establecer la moneda según el idioma actual
-    // Español → MXN, Inglés → USD
-    const currencyForLocale: Currency = locale === 'es' ? 'MXN' : 'USD';
-    setCurrencyState(currencyForLocale);
-    // No guardar en localStorage ya que es automático según el idioma
-  }, [locale]);
-
   // Función para establecer moneda (aunque ahora es automático según idioma)
   // Se mantiene para compatibilidad pero la moneda se sincroniza con el idioma
   const setCurrency = (newCurrency: Currency) => {
     // La moneda se establece automáticamente según el idioma
     // Esta función se mantiene por compatibilidad pero no tiene efecto
-    // ya que el useEffect sincroniza con el locale
+    // ya que la moneda se vuelve a sincronizar cuando cambia el locale
     setCurrencyState(newCurrency);
   };
 
