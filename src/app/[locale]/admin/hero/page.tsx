@@ -3,19 +3,9 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Upload, Loader2, Trash2, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Upload, Trash2, Check } from "lucide-react";
+import { PanelLoading, Pill } from "@/components/admin/panel/ui";
+import { ConfirmDialog, PanelCard, PanelHead, Spinner } from "@/components/admin/panel/kit";
 import {
   getAllHeroImages,
   replaceHeroImage,
@@ -132,151 +122,131 @@ export default function HeroImagesAdmin() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
+    return <PanelLoading text="Cargando fotos…" />;
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="text-muted-foreground mt-2">{t('subtitle')}</p>
-      </div>
+    <div className="c-contenido pn-stack">
+      <PanelHead title={t('title')} sub={t('subtitle')} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('imagesTitle')}</CardTitle>
-          <CardDescription>{t('imagesDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Existing images */}
-            {heroImages.map((image, index) => (
-              <div key={image.id} className="relative group">
-                <div className="aspect-video relative rounded-lg overflow-hidden border-2 border-border bg-muted">
-                  <Image
-                    src={image.image_url}
-                    alt={`Hero image ${index + 1}`}
-                    fill
-                    className="object-cover"
+      <PanelCard
+        title={t('imagesTitle')}
+        sub={t('imagesDescription')}
+        actions={<span className="pn-muted" style={{ fontSize: 12.5 }}>{heroImages.length} de 3</span>}
+      >
+        <div className="pn-herogrid">
+          {/* Fotos actuales */}
+          {heroImages.map((image, index) => (
+            <div key={image.id} className="pn-media">
+              <div className="pn-hero-img">
+                <Image src={image.image_url} alt={`${t('image')} ${index + 1} de la portada`} fill className="object-cover" />
+                {uploadingIndex === index && (
+                  <div className="pn-hero-busy" role="status">
+                    <Spinner size={22} />
+                    <span className="pn-sr">Subiendo…</span>
+                  </div>
+                )}
+              </div>
+              <div className="pn-media-b">
+                <span className="pn-actions">
+                  <strong>
+                    {t('image')} {index + 1}
+                  </strong>
+                  {image.is_active && (
+                    <Pill tone="ok">
+                      <Check className="h-3 w-3" aria-hidden="true" style={{ marginRight: 3 }} />
+                      {t('active')}
+                    </Pill>
+                  )}
+                </span>
+                <span className="pn-actions">
+                  <button
+                    type="button"
+                    className="btn btn-line btn-sm"
+                    disabled={uploadingIndex !== null}
+                    onClick={() => document.getElementById(`file-${image.id}`)?.click()}
+                  >
+                    <Upload className="h-4 w-4" aria-hidden="true" />
+                    {t('replace')}
+                  </button>
+                  <input
+                    id={`file-${image.id}`}
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    aria-label={`${t('replace')} ${t('image')} ${index + 1}`}
+                    onChange={(e) => handleFileChange(e, image)}
                   />
-                  {uploadingIndex === index && (
-                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-                      <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-                    </div>
-                  )}
-                </div>
-                <div className="mt-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">{t('image')} {index + 1}</span>
-                    {image.is_active && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">
-                        <Check className="h-3 w-3" />
-                        {t('active')}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={uploadingIndex !== null}
-                      onClick={() => document.getElementById(`file-${image.id}`)?.click()}
-                    >
-                      <Upload className="h-4 w-4 mr-1" />
-                      {t('replace')}
-                    </Button>
-                    <input
-                      id={`file-${image.id}`}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleFileChange(e, image)}
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      disabled={uploadingIndex !== null}
-                      onClick={() => handleDeleteClick(image)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+                  <button
+                    type="button"
+                    className="btn btn-red btn-sm btn-icon"
+                    disabled={uploadingIndex !== null}
+                    aria-label={`${t('delete')} ${t('image')} ${index + 1}`}
+                    onClick={() => handleDeleteClick(image)}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </span>
               </div>
-            ))}
+            </div>
+          ))}
 
-            {/* Add new image slot (if less than 3) */}
-            {heroImages.length < 3 && (
-              <div className="relative group">
-                <button
-                  onClick={() => document.getElementById('file-new')?.click()}
-                  disabled={uploadingIndex !== null}
-                  className="aspect-video w-full rounded-lg border-2 border-dashed border-border bg-muted hover:bg-muted/80 transition-colors flex flex-col items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {uploadingIndex === heroImages.length ? (
-                    <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-                  ) : (
-                    <>
-                      <Upload className="h-8 w-8 text-muted-foreground" />
-                      <span className="text-sm font-medium text-muted-foreground">
-                        {t('uploadNew')}
-                      </span>
-                    </>
-                  )}
-                </button>
-                <input
-                  id="file-new"
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleFileChange(e)}
-                />
-              </div>
-            )}
-          </div>
+          {/* Espacio para una foto nueva (máximo 3) */}
+          {heroImages.length < 3 && (
+            <div>
+              <button
+                type="button"
+                onClick={() => document.getElementById('file-new')?.click()}
+                disabled={uploadingIndex !== null}
+                className="pn-drop pn-hero-add"
+              >
+                {uploadingIndex === heroImages.length ? (
+                  <>
+                    <Spinner size={22} />
+                    <span>Subiendo…</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-6 w-6" aria-hidden="true" />
+                    <strong>{t('uploadNew')}</strong>
+                  </>
+                )}
+              </button>
+              <input
+                id="file-new"
+                type="file"
+                accept="image/*"
+                hidden
+                aria-label={t('uploadNew')}
+                onChange={(e) => handleFileChange(e)}
+              />
+            </div>
+          )}
+        </div>
 
-          <div className="mt-6 p-4 bg-muted/50 rounded-lg">
-            <h3 className="text-sm font-medium mb-2">{t('tips')}</h3>
-            <ul className="text-sm text-muted-foreground space-y-1">
-              <li>• {t('tip1')}</li>
-              <li>• {t('tip2')}</li>
-              <li>• {t('tip3')}</li>
-            </ul>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="pn-box" style={{ marginTop: 14 }}>
+          <h3 className="pn-h3">{t('tips')}</h3>
+          <ul className="pn-tips">
+            <li>{t('tip1')}</li>
+            <li>{t('tip2')}</li>
+            <li>{t('tip3')}</li>
+          </ul>
+        </div>
+      </PanelCard>
 
-      {/* Delete confirmation dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('deleteDescription')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteConfirm}
-              disabled={isDeleting}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('deleting')}
-                </>
-              ) : (
-                t('delete')
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Confirmación para eliminar */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={t('deleteTitle')}
+        confirmLabel={t('delete')}
+        cancelLabel={t('cancel')}
+        busy={isDeleting}
+        busyLabel={t('deleting')}
+        onConfirm={handleDeleteConfirm}
+      >
+        <p>{t('deleteDescription')}</p>
+      </ConfirmDialog>
     </div>
   );
 }

@@ -1,17 +1,13 @@
 "use client";
 
+// Alta de una categoría interna, con el lenguaje del panel.
 import { useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createInternalCategory } from "@/lib/supabase/internal-categories";
+import { Field, PanelCard, PanelHead, Spinner } from "@/components/admin/panel/kit";
 
 export default function NewInternalCategoryPage() {
   const router = useRouter();
@@ -61,125 +57,95 @@ export default function NewInternalCategoryPage() {
   };
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => router.back()}
-          className="mb-4 -ml-2"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {t("back")}
-        </Button>
-        <h1 className="text-3xl font-bold text-foreground">{t("newCategory")}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t("newCategorySubtitle")}
-        </p>
-      </div>
+    <div className="c-productos pn-stack">
+      <PanelHead
+        back={
+          <button type="button" onClick={() => router.back()}>
+            <ArrowLeft size={14} aria-hidden="true" />
+            {t("back")}
+          </button>
+        }
+        title={t("newCategory")}
+        sub={t("newCategorySubtitle")}
+      />
 
-      <form onSubmit={handleSubmit}>
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("basicInfo")}</CardTitle>
-            <CardDescription>
-              {t("basicInfoDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">
-                {t("categoryName")} <span className="text-red-500">*</span>
-              </Label>
-              <Input
+      <form onSubmit={handleSubmit} className="pn-stack" style={{ maxWidth: 760 }}>
+        <PanelCard title={t("basicInfo")} sub={t("basicInfoDescription")}>
+          <div className="pn-stack">
+            <Field htmlFor="name" label={t("categoryName")} required>
+              <input
                 id="name"
+                className="in"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder={t("namePlaceholder")}
                 required
               />
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="description">{t("description")}</Label>
-              <Textarea
+            <Field htmlFor="description" label={t("description")}>
+              <textarea
                 id="description"
+                className="in"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder={t("descriptionPlaceholder")}
                 rows={4}
               />
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="color">{t("color")}</Label>
-              <div className="flex items-center gap-4">
-                <Input
+            <Field htmlFor="color" label={t("color")} hint={t("colorDescription")}>
+              <div className="pn-colorpick">
+                <input
                   id="color"
                   type="color"
                   value={formData.color || "#D4AF37"}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  className="w-20 h-10"
                 />
-                <Input
+                <input
                   type="text"
+                  className="in pn-code"
+                  aria-label={`${t("color")} (hex)`}
                   value={formData.color}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
                   placeholder="#D4AF37"
                   pattern="^#[0-9A-Fa-f]{6}$"
-                  className="flex-1"
                 />
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t("colorDescription")}
-              </p>
-            </div>
+            </Field>
 
-            <div className="flex items-center space-x-2">
-              <Checkbox
+            <label className="pn-check" htmlFor="is_active">
+              <input
                 id="is_active"
+                type="checkbox"
                 checked={formData.is_active}
-                onCheckedChange={(checked) =>
-                  setFormData({ ...formData, is_active: checked === true })
-                }
+                onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
               />
-              <Label htmlFor="is_active" className="cursor-pointer">
-                {t("isActive")}
-              </Label>
-            </div>
-          </CardContent>
-        </Card>
+              {t("isActive")}
+            </label>
+          </div>
+        </PanelCard>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-4 mt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.back()}
-            disabled={isLoading}
-          >
+        {/* Acciones */}
+        <div className="pn-formfoot">
+          <button type="button" className="btn btn-line" onClick={() => router.back()} disabled={isLoading}>
             {t("cancel")}
-          </Button>
-          <Button
-            type="submit"
-            className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-            disabled={isLoading}
-          >
+          </button>
+          <button type="submit" className="btn btn-pri" disabled={isLoading}>
             {isLoading ? (
               <>
-                <Save className="mr-2 h-4 w-4 animate-spin" />
+                <Spinner />
                 {t("saving")}
               </>
             ) : (
               <>
-                <Save className="mr-2 h-4 w-4" />
+                <Save size={16} aria-hidden="true" />
                 {t("saveCategory")}
               </>
             )}
-          </Button>
+          </button>
         </div>
       </form>
     </div>
   );
 }
-

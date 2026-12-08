@@ -4,8 +4,9 @@ import { useState, useEffect, use } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowLeft, Save, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Save } from "lucide-react";
+import { Spinner, PanelHead } from "@/components/admin/panel/kit";
+import { PanelLoading } from "@/components/admin/panel/ui";
 import {
   MultilingualInput,
   MultilingualForm,
@@ -111,41 +112,32 @@ export default function EditBlogCategoryPage({ params }: EditCategoryPageProps) 
   };
 
   if (isLoadingData) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
+    return <PanelLoading text="Cargando categoría…" />;
   }
 
   return (
-    <div className="max-w-4xl">
-      {/* Header */}
-      <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => router.back()}
-          className="mb-4 -ml-2"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {t("back")}
-        </Button>
-        <h1 className="text-3xl font-bold text-foreground">{t("editCategory")}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t("editCategorySubtitle")}
-        </p>
-      </div>
+    <div className="c-contenido pn-stack" style={{ maxWidth: 820 }}>
+      <PanelHead
+        back={
+          <button type="button" onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t("back")}
+          </button>
+        }
+        title={t("editCategory")}
+        sub={t("editCategorySubtitle")}
+      />
 
       <MultilingualForm onSubmit={handleSubmit}>
         <MultilingualCard title={t("basicInfo")}>
-          <div className="space-y-4">
+          <div className="pn-stack">
             <MultilingualInput
               label={t("categoryName")}
               value={formData.name}
               onChange={(value) => updateField("name", value)}
-              placeholder={{ 
-                es: "Ej: Cuidados", 
-                en: "Ex: Care" 
+              placeholder={{
+                es: "Ej: Cuidados",
+                en: "Ex: Care"
               }}
               required
             />
@@ -154,45 +146,31 @@ export default function EditBlogCategoryPage({ params }: EditCategoryPageProps) 
               label={t("description")}
               value={formData.description}
               onChange={(value) => updateField("description", value)}
-              placeholder={{ 
-                es: "Descripción de la categoría...", 
-                en: "Category description..." 
+              placeholder={{
+                es: "Descripción de la categoría...",
+                en: "Category description..."
               }}
               type="textarea"
             />
           </div>
         </MultilingualCard>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-4">
-          <Button
+        {/* Acciones */}
+        <div className="pn-formfoot">
+          <button
             type="button"
-            variant="outline"
+            className="btn btn-line"
             onClick={() => router.back()}
             disabled={isLoading}
           >
             {t("cancel")}
-          </Button>
-          <Button
-            type="submit"
-            className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t("saving")}
-              </>
-            ) : (
-              <>
-                <Save className="mr-2 h-4 w-4" />
-                {t("saveCategory")}
-              </>
-            )}
-          </Button>
+          </button>
+          <button type="submit" className="btn btn-pri" disabled={isLoading}>
+            {isLoading ? <Spinner /> : <Save className="h-4 w-4" aria-hidden="true" />}
+            {isLoading ? t("saving") : t("saveCategory")}
+          </button>
         </div>
       </MultilingualForm>
     </div>
   );
 }
-

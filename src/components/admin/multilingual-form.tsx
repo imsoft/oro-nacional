@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+// Campos en español e inglés del panel (categorías del blog y de productos,
+// formulario de producto). Estilos del panel: .in, .lbl, .tabs/.tb y Pill.
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Globe, CheckCircle, AlertCircle } from "lucide-react";
+import { Check, Globe } from "lucide-react";
+import { Pill } from "@/components/admin/panel/ui";
 import type { MultilingualFormData, Locale } from "@/types/multilingual";
 
 interface MultilingualInputProps {
@@ -32,6 +29,7 @@ export function MultilingualInput({
 }: MultilingualInputProps) {
   const t = useTranslations("admin");
   const [activeTab, setActiveTab] = useState<Locale>("es");
+  const baseId = useId();
 
   const handleChange = (locale: Locale, newValue: string) => {
     onChange({
@@ -42,82 +40,69 @@ export function MultilingualInput({
 
   const isComplete = value.es.trim() !== "" && value.en.trim() !== "";
   const isPartial = value.es.trim() !== "" || value.en.trim() !== "";
+  const langName = (l: Locale) => (l === "es" ? t('multilingual.spanish') : t('multilingual.english'));
+  const inputId = `${baseId}-${activeTab}`;
 
   return (
-    <div className={`space-y-3 ${className}`}>
-      <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium">
+    <div className={`fld pn-ml ${className}`}>
+      <div className="pn-ml-h">
+        <label className="lbl" htmlFor={inputId} style={{ margin: 0 }}>
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
-        </Label>
-        <div className="flex items-center gap-2">
-          {isComplete && (
-            <Badge variant="secondary" className="text-green-600 bg-green-50">
-              <CheckCircle className="w-3 h-3 mr-1" />
-              {t('multilingual.complete')}
-            </Badge>
-          )}
-          {isPartial && !isComplete && (
-            <Badge variant="secondary" className="text-yellow-600 bg-yellow-50">
-              <AlertCircle className="w-3 h-3 mr-1" />
-              {t('multilingual.partial')}
-            </Badge>
-          )}
-        </div>
+          {required && <span className="pn-req" aria-hidden="true"> *</span>}
+          <span className="pn-sr"> ({langName(activeTab)})</span>
+        </label>
+        {isComplete && <Pill tone="ok">{t('multilingual.complete')}</Pill>}
+        {isPartial && !isComplete && <Pill tone="warn">{t('multilingual.partial')}</Pill>}
       </div>
 
-      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as Locale)}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="es" className="flex items-center gap-2">
-            <Globe className="w-4 h-4" />
-            {t('multilingual.spanish')}
-            {value.es.trim() !== "" && (
-              <CheckCircle className="w-3 h-3 text-green-600" />
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="en" className="flex items-center gap-2">
-            <Globe className="w-4 h-4" />
-            {t('multilingual.english')}
-            {value.en.trim() !== "" && (
-              <CheckCircle className="w-3 h-3 text-green-600" />
-            )}
-          </TabsTrigger>
-        </TabsList>
+      <div className="pn-ml-tabs" role="tablist" aria-label={`${label}: idioma`}>
+        {(["es", "en"] as Locale[]).map((l) => (
+          <button
+            key={l}
+            type="button"
+            role="tab"
+            id={`${baseId}-${l}-tab`}
+            aria-selected={activeTab === l}
+            aria-controls={`${baseId}-${l}-panel`}
+            className={`tb${activeTab === l ? " on" : ""}`}
+            onClick={() => setActiveTab(l)}
+          >
+            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            {langName(l)}
+            {value[l].trim() !== "" && <Check className="h-3.5 w-3.5" aria-label="con texto" />}
+          </button>
+        ))}
+      </div>
 
-        <TabsContent value="es" className="mt-2">
-          {type === "textarea" ? (
-            <Textarea
-              value={value.es}
-              onChange={(e) => handleChange("es", e.target.value)}
-              placeholder={placeholder.es}
-              className="min-h-[100px]"
-            />
-          ) : (
-            <Input
-              value={value.es}
-              onChange={(e) => handleChange("es", e.target.value)}
-              placeholder={placeholder.es}
-            />
-          )}
-        </TabsContent>
-
-        <TabsContent value="en" className="mt-2">
-          {type === "textarea" ? (
-            <Textarea
-              value={value.en}
-              onChange={(e) => handleChange("en", e.target.value)}
-              placeholder={placeholder.en}
-              className="min-h-[100px]"
-            />
-          ) : (
-            <Input
-              value={value.en}
-              onChange={(e) => handleChange("en", e.target.value)}
-              placeholder={placeholder.en}
-            />
-          )}
-        </TabsContent>
-      </Tabs>
+      {(["es", "en"] as Locale[]).map((l) =>
+        activeTab === l ? (
+          <div key={l} role="tabpanel" id={`${baseId}-${l}-panel`} aria-labelledby={`${baseId}-${l}-tab`}>
+            {type === "textarea" ? (
+              <textarea
+                id={`${baseId}-${l}`}
+                className="in"
+                value={value[l]}
+                onChange={(e) => handleChange(l, e.target.value)}
+                placeholder={placeholder[l]}
+                rows={4}
+                lang={l}
+                aria-required={required && l === "es" ? true : undefined}
+              />
+            ) : (
+              <input
+                id={`${baseId}-${l}`}
+                className="in"
+                type="text"
+                value={value[l]}
+                onChange={(e) => handleChange(l, e.target.value)}
+                placeholder={placeholder[l]}
+                lang={l}
+                aria-required={required && l === "es" ? true : undefined}
+              />
+            )}
+          </div>
+        ) : null
+      )}
     </div>
   );
 }
@@ -130,7 +115,7 @@ interface MultilingualFormProps {
 
 export function MultilingualForm({ children, onSubmit, className = "" }: MultilingualFormProps) {
   return (
-    <form onSubmit={onSubmit} className={`space-y-6 ${className}`}>
+    <form onSubmit={onSubmit} className={`pn-stack ${className}`}>
       {children}
     </form>
   );
@@ -144,17 +129,15 @@ interface MultilingualCardProps {
 
 export function MultilingualCard({ title, children, className = "" }: MultilingualCardProps) {
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Globe className="w-5 h-5" />
+    <section className={`card ${className}`}>
+      <div className="pn-card-h">
+        <h2 className="pn-ml-title">
+          <Globe className="h-4 w-4" aria-hidden="true" />
           {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {children}
-      </CardContent>
-    </Card>
+        </h2>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -167,14 +150,19 @@ interface LanguageToggleProps {
 export function LanguageToggle({ currentLocale, onLocaleChange, className = "" }: LanguageToggleProps) {
   const t = useTranslations("admin");
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
-      <span className="text-sm text-gray-600">{t('multilingual.preview')}:</span>
-      <Tabs value={currentLocale} onValueChange={(value) => onLocaleChange(value as Locale)}>
-        <TabsList>
-          <TabsTrigger value="es">ES</TabsTrigger>
-          <TabsTrigger value="en">EN</TabsTrigger>
-        </TabsList>
-      </Tabs>
+    <div className={`pn-ml-toggle ${className}`} role="group" aria-label={t('multilingual.preview')}>
+      <span className="pn-muted">{t('multilingual.preview')}:</span>
+      {(["es", "en"] as Locale[]).map((l) => (
+        <button
+          key={l}
+          type="button"
+          className="chipk"
+          aria-pressed={currentLocale === l}
+          onClick={() => onLocaleChange(l)}
+        >
+          {l.toUpperCase()}
+        </button>
+      ))}
     </div>
   );
 }
@@ -188,12 +176,10 @@ interface MultilingualPreviewProps {
 export function MultilingualPreview({ locale, children, className = "" }: MultilingualPreviewProps) {
   const t = useTranslations("admin");
   return (
-    <div className={`border rounded-lg p-4 bg-gray-50 ${className}`}>
-      <div className="flex items-center gap-2 mb-3">
-        <Globe className="w-4 h-4" />
-        <span className="text-sm font-medium">
-          {t('multilingual.preview')} - {locale === "es" ? t('multilingual.spanish') : t('multilingual.english')}
-        </span>
+    <div className={`pn-box ${className}`}>
+      <div className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+        <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+        {t('multilingual.preview')} · {locale === "es" ? t('multilingual.spanish') : t('multilingual.english')}
       </div>
       {children}
     </div>

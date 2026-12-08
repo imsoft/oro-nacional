@@ -3,7 +3,7 @@
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PanelHead } from "@/components/admin/panel/kit";
 import { ProductForm } from "@/components/admin/product-form-multilingual";
 import { use } from "react";
 
@@ -27,22 +27,17 @@ export default function EditProductPage({ params }: EditProductPageProps) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
-      {/* Header */}
-      <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => router.back()}
-          className="mb-4 -ml-2"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {t("back")}
-        </Button>
-        <h1 className="text-3xl font-bold text-foreground">{t("productForm.editProduct")}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t("productForm.editProductSubtitle")}
-        </p>
-      </div>
+    <div className="c-productos" style={{ maxWidth: 1100 }}>
+      <PanelHead
+        back={
+          <button type="button" onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t("back")}
+          </button>
+        }
+        title={t("productForm.editProduct")}
+        sub={t("productForm.editProductSubtitle")}
+      />
 
       {/* Product Form */}
       <ProductForm

@@ -1,16 +1,11 @@
 "use client";
 
+// Edición de una categoría interna y sus subcategorías, con el lenguaje del panel.
 import { useState, useEffect, use } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   getInternalCategoryById,
   updateInternalCategory,
@@ -21,15 +16,16 @@ import {
   type InternalSubcategory,
 } from "@/lib/supabase/internal-categories";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { PanelLoading } from "@/components/admin/panel/ui";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  PanelCard,
+  PanelDialog,
+  PanelHead,
+  Spinner,
+} from "@/components/admin/panel/kit";
 
 interface EditInternalCategoryPageProps {
   params: Promise<{ id: string }>;
@@ -44,6 +40,8 @@ export default function EditInternalCategoryPage({ params }: EditInternalCategor
   const [subcategories, setSubcategories] = useState<InternalSubcategory[]>([]);
   const [isLoadingSubcategories, setIsLoadingSubcategories] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  // Subcategoría que se va a eliminar (confirmación en un diálogo del panel)
+  const [pendingSubDelete, setPendingSubDelete] = useState<string | null>(null);
   const [newSubcategoryData, setNewSubcategoryData] = useState({
     name: "",
     special_code: "",
@@ -188,10 +186,8 @@ export default function EditInternalCategoryPage({ params }: EditInternalCategor
   };
 
   const handleDeleteSubcategory = async (subcategoryId: string) => {
+    // La confirmación se pide antes, en el diálogo del panel
     const subcategoryToDelete = subcategories.find(sub => sub.id === subcategoryId);
-    if (!confirm(t("deleteSubcategoryConfirm") || "¿Estás seguro de eliminar esta subcategoría?")) {
-      return;
-    }
 
     try {
       await deleteInternalSubcategory(subcategoryId);
@@ -270,309 +266,281 @@ export default function EditInternalCategoryPage({ params }: EditInternalCategor
     }
   };
 
+
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
+    return <PanelLoading text="Cargando categoría…" />;
   }
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => router.back()}
-          className="mb-4 -ml-2"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {t("back")}
-        </Button>
-        <h1 className="text-3xl font-bold text-foreground">{t("editCategory")}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t("editCategorySubtitle")}
-        </p>
-      </div>
+    <div className="c-productos pn-stack">
+      <PanelHead
+        back={
+          <button type="button" onClick={() => router.back()}>
+            <ArrowLeft size={14} aria-hidden="true" />
+            {t("back")}
+          </button>
+        }
+        title={t("editCategory")}
+        sub={t("editCategorySubtitle")}
+      />
 
-      <form onSubmit={handleSubmit}>
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("basicInfo")}</CardTitle>
-            <CardDescription>
-              {t("basicInfoDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">
-                {t("categoryName")} <span className="text-red-500">*</span>
-              </Label>
-              <Input
+      <form onSubmit={handleSubmit} className="pn-stack">
+        <PanelCard title={t("basicInfo")} sub={t("basicInfoDescription")} style={{ maxWidth: 760 }}>
+          <div className="pn-stack">
+            <Field htmlFor="name" label={t("categoryName")} required>
+              <input
                 id="name"
+                className="in"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder={t("namePlaceholder")}
                 required
               />
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="description">{t("description")}</Label>
-              <Textarea
+            <Field htmlFor="description" label={t("description")}>
+              <textarea
                 id="description"
+                className="in"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder={t("descriptionPlaceholder")}
                 rows={4}
               />
-            </div>
+            </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="color">{t("color")}</Label>
-              <div className="flex items-center gap-4">
-                <Input
+            <Field htmlFor="color" label={t("color")} hint={t("colorDescription")}>
+              <div className="pn-colorpick">
+                <input
                   id="color"
                   type="color"
                   value={formData.color || "#D4AF37"}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  className="w-20 h-10"
                 />
-                <Input
+                <input
                   type="text"
+                  className="in pn-code"
+                  aria-label={`${t("color")} (hex)`}
                   value={formData.color}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
                   placeholder="#D4AF37"
                   pattern="^#[0-9A-Fa-f]{6}$"
-                  className="flex-1"
                 />
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t("colorDescription")}
-              </p>
-            </div>
+            </Field>
 
-            <div className="flex items-center space-x-2">
-              <Checkbox
+            <label className="pn-check" htmlFor="is_active">
+              <input
                 id="is_active"
+                type="checkbox"
                 checked={formData.is_active}
-                onCheckedChange={(checked) =>
-                  setFormData({ ...formData, is_active: checked === true })
-                }
+                onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
               />
-              <Label htmlFor="is_active" className="cursor-pointer">
-                {t("isActive")}
-              </Label>
-            </div>
-          </CardContent>
-        </Card>
+              {t("isActive")}
+            </label>
+          </div>
+        </PanelCard>
 
         {/* Subcategorías */}
-        <Card className="mt-6">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>{t("subcategories") || "Subcategorías"}</CardTitle>
-                <CardDescription>
-                  {t("subcategoriesDescription") || "Gestiona las subcategorías de esta categoría interna"}
-                </CardDescription>
-              </div>
-              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isLoadingSubcategories}
-                  >
-                    <Plus className="mr-2 h-4 w-4" />
-                    {t("addSubcategory") || "Agregar Subcategoría"}
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px]">
-                  <DialogHeader>
-                    <DialogTitle>{t("addSubcategory") || "Agregar Subcategoría"}</DialogTitle>
-                    <DialogDescription>
-                      {t("addSubcategoryDescription") || "Ingresa el nombre y código especial de la nueva subcategoría"}
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="grid gap-4 py-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="new-subcategory-code">
-                        {t("specialCode") || "Código Especial"} <span className="text-muted-foreground text-xs">({t("optional") || "opcional"})</span>
-                      </Label>
-                      <Input
-                        id="new-subcategory-code"
-                        value={newSubcategoryData.special_code}
-                        onChange={(e) => setNewSubcategoryData({ ...newSubcategoryData, special_code: e.target.value })}
-                        placeholder={t("specialCodePlaceholder") || "Ej: ABC123"}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="new-subcategory-name">
-                        {t("subcategoryName") || "Nombre"} <span className="text-red-500">*</span>
-                      </Label>
-                      <Input
-                        id="new-subcategory-name"
-                        value={newSubcategoryData.name}
-                        onChange={(e) => setNewSubcategoryData({ ...newSubcategoryData, name: e.target.value })}
-                        placeholder={t("subcategoryNamePlaceholder") || "Nombre de la subcategoría"}
-                        required
-                      />
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setIsAddDialogOpen(false);
-                        setNewSubcategoryData({ name: "", special_code: "" });
-                      }}
-                    >
-                      {t("cancel") || "Cancelar"}
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={handleAddSubcategory}
-                      disabled={!newSubcategoryData.name.trim()}
-                    >
-                      {t("add") || "Agregar"}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+        <PanelCard
+          title={t("subcategories") || "Subcategorías"}
+          sub={t("subcategoriesDescription") || "Gestiona las subcategorías de esta categoría interna"}
+          actions={
+            <button
+              type="button"
+              className="btn btn-line btn-sm"
+              disabled={isLoadingSubcategories}
+              onClick={() => setIsAddDialogOpen(true)}
+            >
+              <Plus size={14} aria-hidden="true" />
+              {t("addSubcategory") || "Agregar Subcategoría"}
+            </button>
+          }
+        >
+          {isLoadingSubcategories ? (
+            <div className="pn-empty" role="status" aria-label={t("subcategories") || "Subcategorías"}>
+              <Spinner size={18} />
             </div>
-          </CardHeader>
-          <CardContent>
-            {isLoadingSubcategories ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-[#D4AF37]" />
-              </div>
-            ) : subcategories.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                {t("noSubcategories") || "No hay subcategorías. Haz clic en 'Agregar Subcategoría' para crear una."}
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {subcategories.map((subcategory, index) => (
-                  <div
-                    key={subcategory.id}
-                    className="flex items-center gap-3 p-3 border rounded-lg bg-card"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleMoveSubcategory(subcategory.id, "up")}
-                        disabled={index === 0}
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleMoveSubcategory(subcategory.id, "down")}
-                        disabled={index === subcategories.length - 1}
-                      >
-                        <ArrowDown className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-3">
-                      <Input
-                        value={subcategory.special_code || ""}
-                        onChange={(e) => handleUpdateSubcategory(subcategory.id, "special_code", e.target.value)}
-                        placeholder={t("specialCode") || "Código Especial"}
-                        className="h-9"
-                      />
-                      <Input
-                        value={subcategory.name}
-                        onChange={(e) => handleUpdateSubcategory(subcategory.id, "name", e.target.value)}
-                        placeholder={t("subcategoryName") || "Nombre"}
-                        className="h-9"
-                      />
-                      <div className="flex items-center gap-2">
-                        {subcategory.color && (
-                          <div
-                            className="w-6 h-6 rounded border border-border"
-                            style={{ backgroundColor: subcategory.color }}
-                          />
-                        )}
-                        <Input
-                          type="color"
-                          value={subcategory.color || "#D4AF37"}
-                          onChange={(e) => handleUpdateSubcategory(subcategory.id, "color", e.target.value)}
-                          className="w-16 h-9"
-                        />
-                        <Input
-                          type="text"
-                          value={subcategory.color || ""}
-                          onChange={(e) => handleUpdateSubcategory(subcategory.id, "color", e.target.value)}
-                          placeholder="#D4AF37"
-                          className="flex-1 h-9"
-                        />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          checked={subcategory.is_active}
-                          onCheckedChange={(checked) =>
-                            handleUpdateSubcategory(subcategory.id, "is_active", checked === true)
-                          }
-                        />
-                        <Label className="text-sm">{t("isActive")}</Label>
-                      </div>
-                    </div>
-                    <Button
+          ) : subcategories.length === 0 ? (
+            <EmptyState
+              title={t("noSubcategories") || "No hay subcategorías. Haz clic en 'Agregar Subcategoría' para crear una."}
+            />
+          ) : (
+            <div>
+              {subcategories.map((subcategory, index) => (
+                <div key={subcategory.id} className="pn-subrow">
+                  <div className="pn-submove">
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={() => handleDeleteSubcategory(subcategory.id)}
+                      className="btn btn-line btn-icon"
+                      onClick={() => handleMoveSubcategory(subcategory.id, "up")}
+                      disabled={index === 0}
+                      aria-label={`Subir ${subcategory.name}`}
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                      <ArrowUp size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-line btn-icon"
+                      onClick={() => handleMoveSubcategory(subcategory.id, "down")}
+                      disabled={index === subcategories.length - 1}
+                      aria-label={`Bajar ${subcategory.name}`}
+                    >
+                      <ArrowDown size={14} aria-hidden="true" />
+                    </button>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <input
+                    className="in pn-code"
+                    value={subcategory.special_code || ""}
+                    onChange={(e) => handleUpdateSubcategory(subcategory.id, "special_code", e.target.value)}
+                    placeholder={t("specialCode") || "Código Especial"}
+                    aria-label={`${t("specialCode") || "Código Especial"} · ${subcategory.name}`}
+                  />
+                  <input
+                    className="in"
+                    value={subcategory.name}
+                    onChange={(e) => handleUpdateSubcategory(subcategory.id, "name", e.target.value)}
+                    placeholder={t("subcategoryName") || "Nombre"}
+                    aria-label={`${t("subcategoryName") || "Nombre"} · ${subcategory.name}`}
+                  />
+                  <div className="pn-colorpick">
+                    <input
+                      type="color"
+                      value={subcategory.color || "#D4AF37"}
+                      onChange={(e) => handleUpdateSubcategory(subcategory.id, "color", e.target.value)}
+                      aria-label={`${t("color")} · ${subcategory.name}`}
+                    />
+                    <input
+                      type="text"
+                      className="in pn-code"
+                      value={subcategory.color || ""}
+                      onChange={(e) => handleUpdateSubcategory(subcategory.id, "color", e.target.value)}
+                      placeholder="#D4AF37"
+                      aria-label={`${t("color")} (hex) · ${subcategory.name}`}
+                    />
+                  </div>
+                  <label className="pn-check" style={{ whiteSpace: "nowrap" }}>
+                    <input
+                      type="checkbox"
+                      checked={subcategory.is_active}
+                      onChange={(e) => handleUpdateSubcategory(subcategory.id, "is_active", e.target.checked)}
+                    />
+                    {t("active")}
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-red btn-icon pn-subdel"
+                    onClick={() => setPendingSubDelete(subcategory.id)}
+                    aria-label={`Eliminar ${subcategory.name}`}
+                    title="Eliminar"
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </PanelCard>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-4 mt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.back()}
-            disabled={isSaving}
-          >
+        {/* Acciones */}
+        <div className="pn-formfoot">
+          <button type="button" className="btn btn-line" onClick={() => router.back()} disabled={isSaving}>
             {t("cancel")}
-          </Button>
-          <Button
-            type="submit"
-            className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-            disabled={isSaving}
-          >
+          </button>
+          <button type="submit" className="btn btn-pri" disabled={isSaving}>
             {isSaving ? (
               <>
-                <Save className="mr-2 h-4 w-4 animate-spin" />
+                <Spinner />
                 {t("saving")}
               </>
             ) : (
               <>
-                <Save className="mr-2 h-4 w-4" />
+                <Save size={16} aria-hidden="true" />
                 {t("saveCategory")}
               </>
             )}
-          </Button>
+          </button>
         </div>
       </form>
+
+      {/* Nueva subcategoría */}
+      <PanelDialog
+        open={isAddDialogOpen}
+        onOpenChange={setIsAddDialogOpen}
+        title={t("addSubcategory") || "Agregar Subcategoría"}
+        description={t("addSubcategoryDescription") || "Ingresa el nombre y código especial de la nueva subcategoría"}
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn-line"
+              onClick={() => {
+                setIsAddDialogOpen(false);
+                setNewSubcategoryData({ name: "", special_code: "" });
+              }}
+            >
+              {t("cancel") || "Cancelar"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-pri"
+              onClick={handleAddSubcategory}
+              disabled={!newSubcategoryData.name.trim()}
+            >
+              {t("add") || "Agregar"}
+            </button>
+          </>
+        }
+      >
+        <div className="pn-stack">
+          <Field
+            htmlFor="new-subcategory-code"
+            label={
+              <>
+                {t("specialCode") || "Código Especial"}{" "}
+                <span className="pn-muted" style={{ fontWeight: 500 }}>
+                  ({t("optional") || "opcional"})
+                </span>
+              </>
+            }
+          >
+            <input
+              id="new-subcategory-code"
+              className="in"
+              value={newSubcategoryData.special_code}
+              onChange={(e) => setNewSubcategoryData({ ...newSubcategoryData, special_code: e.target.value })}
+              placeholder={t("specialCodePlaceholder") || "Ej: ABC123"}
+            />
+          </Field>
+          <Field htmlFor="new-subcategory-name" label={t("subcategoryName") || "Nombre"} required>
+            <input
+              id="new-subcategory-name"
+              className="in"
+              value={newSubcategoryData.name}
+              onChange={(e) => setNewSubcategoryData({ ...newSubcategoryData, name: e.target.value })}
+              placeholder={t("subcategoryNamePlaceholder") || "Nombre de la subcategoría"}
+              required
+            />
+          </Field>
+        </div>
+      </PanelDialog>
+
+      {/* Confirmación para eliminar una subcategoría (antes window.confirm) */}
+      <ConfirmDialog
+        open={pendingSubDelete !== null}
+        onOpenChange={(open) => !open && setPendingSubDelete(null)}
+        title="Eliminar subcategoría"
+        confirmLabel="Eliminar"
+        cancelLabel={t("cancel")}
+        onConfirm={() => {
+          const id = pendingSubDelete;
+          setPendingSubDelete(null);
+          if (id) handleDeleteSubcategory(id);
+        }}
+      >
+        <p>{t("deleteSubcategoryConfirm") || "¿Estás seguro de eliminar esta subcategoría?"}</p>
+      </ConfirmDialog>
     </div>
   );
 }
-

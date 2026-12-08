@@ -86,7 +86,7 @@ Estructura de `Panel.dc.html` en `src/components/admin/panel/` (menú lateral, b
 - **Prospectos** (`/admin/prospectos`): `catalog_leads` con búsqueda, filtro por estado, notas, WhatsApp y exportación CSV.
 - **Pedidos**: forma de pago, estado de cobro y valores nuevos de la etapa 2 se muestran tal cual si no se conocen.
 - **Configuración**: datos de la empresa y legales, banco para transferencia y envío (vacío = por confirmar). Las columnas de banco y legales son de la migración 062; si no se ha corrido, el panel lo avisa. Las páginas legales leen razón social, RFC y domicilio de ahí, con `SITE_LEGAL` como respaldo.
-- Las pantallas de la tienda anterior siguen en el menú bajo «Tienda anterior».
+- Las pantallas de la tienda anterior (blog y fotos de la portada en Contenido, calculadoras en Precios, links de pago, productos por talla e importación desde Excel, categorías, categorías internas, mensajes y usuarios) usan el mismo diseño con las piezas de `src/components/admin/panel/kit.tsx` y `src/styles/on-panel-kit.css` (encabezado, campos, tablas que en móvil se vuelven tarjetas, diálogos, plegables). Las que no tienen sección propia siguen en el menú bajo «Más secciones».
 
 ## Etapa 5: páginas restantes, inglés y SEO
 

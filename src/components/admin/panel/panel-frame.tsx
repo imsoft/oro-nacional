@@ -93,7 +93,7 @@ export function PanelFrame({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
-            <div className="pn-navsep">Tienda anterior</div>
+            <div className="pn-navsep">Más secciones</div>
             {LEGACY_LINKS.map((l) => {
               const on = isLegacyActive(pathname, l.href);
               return (

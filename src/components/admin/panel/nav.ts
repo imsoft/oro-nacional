@@ -91,7 +91,7 @@ export const PANEL_SECTIONS: PanelSection[] = [
   },
 ];
 
-/** Pantallas de la tienda anterior (productos por talla) que siguen disponibles. */
+/** Pantallas de la tienda por tallas y otras herramientas («Más secciones» en el menú). */
 export const LEGACY_LINKS: { label: string; href: string; title: string }[] = [
   { label: "Productos anteriores", href: "/admin/productos", title: "Productos" },
   { label: "Importar desde Excel", href: "/admin/productos/importar", title: "Importar productos" },

@@ -3,19 +3,9 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, Search, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Plus, Pencil, Trash2, Search } from "lucide-react";
+import { PanelLoading } from "@/components/admin/panel/ui";
+import { ConfirmDialog, EmptyState, PanelHead } from "@/components/admin/panel/kit";
 import {
   getAllBlogCategories,
   deleteBlogCategory,
@@ -115,197 +105,126 @@ export default function BlogCategoriesAdmin() {
   });
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
+    return <PanelLoading text="Cargando categorías…" />;
   }
 
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">{t("title")}</h1>
-          <p className="mt-2 text-muted-foreground">{t("subtitle")}</p>
-        </div>
-        <Button
-          className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-          asChild
-        >
-          <Link href="/admin/blog/categorias/nuevo">
-            <Plus className="mr-2 h-5 w-5" />
+    <div className="c-contenido pn-stack">
+      <PanelHead
+        title={t("title")}
+        sub={t("subtitle")}
+        actions={
+          <Link href="/admin/blog/categorias/nuevo" className="btn btn-pri">
+            <Plus className="h-4 w-4" aria-hidden="true" />
             {t("newCategory")}
           </Link>
-        </Button>
-      </div>
+        }
+      />
 
-      {/* Search */}
-      <div className="mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
+      <div className="pn-bar">
+        <label className="pn-inicon" style={{ flex: "1 1 260px", maxWidth: 420 }}>
+          <Search size={16} aria-hidden="true" />
+          <input
+            className="in"
+            type="search"
             placeholder={t("searchPlaceholder")}
+            aria-label={t("searchPlaceholder")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
           />
-        </div>
+        </label>
+        <span className="pn-muted" style={{ fontSize: 12.5 }}>
+          {t("totalCategories")}: <strong>{categories.length}</strong>
+        </span>
       </div>
 
-      {/* Categories Table */}
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-muted">
+      {filteredCategories.length === 0 ? (
+        <div className="card">
+          <EmptyState title={searchTerm ? t("noCategoriesFound") : t("noCategories")} />
+        </div>
+      ) : (
+        <div className="card pn-tablewrap">
+          <table className="pn-table pn-cards">
+            <thead>
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("nameColumn")}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("slugColumn")}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("descriptionColumn")}
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("actionsColumn")}
-                </th>
+                <th scope="col">{t("nameColumn")}</th>
+                <th scope="col">{t("slugColumn")}</th>
+                <th scope="col">{t("descriptionColumn")}</th>
+                <th scope="col" className="num">{t("actionsColumn")}</th>
               </tr>
             </thead>
-            <tbody className="bg-card divide-y divide-border">
-              {filteredCategories.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center text-muted-foreground">
-                    {searchTerm
-                      ? t("noCategoriesFound")
-                      : t("noCategories")}
+            <tbody>
+              {filteredCategories.map((category) => (
+                <tr key={category.id}>
+                  <td className="pn-cardtitle">
+                    <span>
+                      <span className="pn-strong">{category.name.es}</span>
+                      <span className="pn-cellsub" lang="en">{category.name.en}</span>
+                    </span>
+                  </td>
+                  <td data-label={t("slugColumn")}>
+                    <span>
+                      <span className="pn-code">{category.slug.es}</span>
+                      <span className="pn-cellsub pn-code" lang="en">{category.slug.en}</span>
+                    </span>
+                  </td>
+                  <td data-label={t("descriptionColumn")} className="pn-muted">
+                    <span className="pn-trunc" style={{ maxWidth: 380 }}>
+                      {category.description?.es || t("noDescription")}
+                    </span>
+                  </td>
+                  <td className="pn-cardactions">
+                    <span className="pn-actions end">
+                      <Link
+                        href={`/admin/blog/categorias/${category.id}/editar`}
+                        className="btn btn-line btn-sm"
+                        aria-label={`${t("editCategory")}: ${category.name.es}`}
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        Editar
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn btn-red btn-sm btn-icon"
+                        aria-label={`${t("deleteCategory")}: ${category.name.es}`}
+                        onClick={() => handleDeleteClick(category)}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </span>
                   </td>
                 </tr>
-              ) : (
-                filteredCategories.map((category) => (
-                  <tr key={category.id} className="hover:bg-muted/50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm font-medium text-foreground">
-                          {category.name.es}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {category.name.en}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm text-muted-foreground">
-                          {category.slug.es}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {category.slug.en}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-muted-foreground max-w-md truncate">
-                        {category.description?.es || t("noDescription")}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                          asChild
-                        >
-                          <Link href={`/admin/blog/categorias/${category.id}/editar`}>
-                            <Pencil className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                          onClick={() => handleDeleteClick(category)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
-      </div>
+      )}
 
-      {/* Stats */}
-      <div className="mt-8">
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t("totalCategories")}</div>
-          <div className="mt-2 text-3xl font-bold text-foreground">
-            {categories.length}
-          </div>
-        </div>
-      </div>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
-                <Trash2 className="h-5 w-5 text-red-600" />
-              </div>
-              {t("deleteCategory")}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 pt-3">
-              <p>
-                {t("deleteConfirm")}{" "}
-                <span className="font-semibold text-foreground">
-                  {categoryToDelete?.name.es} / {categoryToDelete?.name.en}
-                </span>
-                ?
-              </p>
-              {error && (
-                <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                  <p className="text-sm text-red-800">{error}</p>
-                </div>
-              )}
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                <p className="text-sm text-amber-800">
-                  {t("deleteWarning")}
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              {t("cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteConfirm}
-              disabled={isDeleting}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("deleting")}
-                </>
-              ) : (
-                <>
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  {t("deleteCategory")}
-                </>
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Confirmación de eliminación */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={t("deleteCategory")}
+        confirmLabel={t("deleteCategory")}
+        cancelLabel={t("cancel")}
+        busy={isDeleting}
+        busyLabel={t("deleting")}
+        onConfirm={handleDeleteConfirm}
+      >
+        <p>
+          {t("deleteConfirm")}{" "}
+          <strong>
+            {categoryToDelete?.name.es} / {categoryToDelete?.name.en}
+          </strong>
+          ?
+        </p>
+        {error && (
+          <p className="pn-alert bad" role="alert" style={{ margin: "0 0 8px" }}>
+            {error}
+          </p>
+        )}
+        <p className="pn-alert" style={{ margin: 0 }}>{t("deleteWarning")}</p>
+      </ConfirmDialog>
     </div>
   );
 }
-

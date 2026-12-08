@@ -4,37 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import Image from "next/image";
-import {
-  Check,
-  Copy,
-  ExternalLink,
-  Link2,
-  Loader2,
-  MessageCircle,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Check, Copy, ExternalLink, Link2, MessageCircle, Plus, Search, Trash2 } from "lucide-react";
+import { Pill, type PillTone } from "@/components/admin/panel/ui";
+import { EmptyState, Field, PanelHead, PanelTabs, PanelTabPanel, Spinner } from "@/components/admin/panel/kit";
 import { supabase } from "@/lib/supabase/client";
 import { getAllProducts } from "@/lib/supabase/products";
 import { getStoreSettings } from "@/lib/supabase/settings";
@@ -154,39 +126,37 @@ function LinkBreakdown({
     exchangeRate,
     installmentRate: financed?.plan.rate ?? 0,
   });
-  const row = (label: string, value: string, cls = "") => (
-    <div className={`flex items-center justify-between gap-4 ${cls}`}>
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium tabular-nums whitespace-nowrap">{value}</span>
+  const row = (label: string, value: string) => (
+    <div className="pn-line">
+      <span className="pn-muted">{label}</span>
+      <span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{value}</span>
     </div>
   );
 
   return (
-    <div className="space-y-3 text-sm">
-      <div className="space-y-1.5">
+    <div className="pn-stack" style={{ gap: 10 }}>
+      <div>
         {row(t("breakdownBase"), formatMoney(base, currency))}
         {financed && row(t("breakdownFinancing", { months: financed.plan.months }), formatMoney(financed.financing, currency))}
       </div>
 
-      <div className="rounded-lg bg-[#D4AF37]/10 border border-[#D4AF37]/30 p-3">
-        <div className="flex items-baseline justify-between gap-4">
-          <span className="font-semibold text-foreground">{t("breakdownLinkTotal")}</span>
-          <span className="text-2xl font-bold text-[#B8941E] tabular-nums">{formatMoney(total, currency)}</span>
+      <div className="pn-box gold">
+        <div className="pn-pl-total">
+          <strong>{t("breakdownLinkTotal")}</strong>
+          <b>{formatMoney(total, currency)}</b>
         </div>
         {financed && (
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="pn-hint">
             {t("breakdownMonthly", { months: financed.plan.months, monthly: formatMoney(financed.monthly, currency) })}
           </p>
         )}
         {financed && !financed.meetsMinimum && (
-          <p className="text-xs font-medium text-amber-700 mt-1">
-            {t("breakdownPlanMin", { min: formatMoney(financed.plan.minMXN, "MXN") })}
-          </p>
+          <p className="pn-err">{t("breakdownPlanMin", { min: formatMoney(financed.plan.minMXN, "MXN") })}</p>
         )}
       </div>
 
-      <div className="space-y-1.5 border-t border-border pt-3">
-        <p className="font-medium text-foreground">{t("breakdownTitle")}</p>
+      <div>
+        <h3 className="pn-h3">{t("breakdownTitle")}</h3>
         {financed &&
           row(
             t("breakdownFinancingFee", { rate: (financed.plan.rate * 100).toFixed(1) }),
@@ -196,12 +166,12 @@ function LinkBreakdown({
           t("breakdownStripeFee", { percentage: b.percentageLabel, fixed: formatMoney(b.fixedFee, currency) }),
           `− ${formatMoney(b.ordinaryFee, currency)}`
         )}
-        <div className="flex items-center justify-between gap-4 rounded-md bg-green-50 px-3 py-2 mt-2">
-          <span className="font-semibold text-green-800">{t("breakdownNet")}</span>
-          <span className="text-lg font-bold text-green-700 tabular-nums">{formatMoney(b.net, currency)}</span>
+        <div className="pn-pl-net">
+          <span>{t("breakdownNet")}</span>
+          <b>{formatMoney(b.net, currency)}</b>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">{t("breakdownNote")}</p>
+      <p className="pn-note">{t("breakdownNote")}</p>
     </div>
   );
 }
@@ -434,205 +404,215 @@ export default function PaymentLinksAdmin() {
     }
   };
 
-  const linkStatus = (link: LinkRow): { label: string; className: string } => {
+  const linkStatus = (link: LinkRow): { label: string; tone: PillTone } => {
     if (link.paymentStatus === "Pagado") {
-      return { label: t("statusPaid"), className: "bg-green-100 text-green-800 border-green-200" };
+      return { label: t("statusPaid"), tone: "ok" };
     }
     if (link.paymentStatus === "Fallido") {
-      return { label: t("statusFailed"), className: "bg-red-100 text-red-800 border-red-200" };
+      return { label: t("statusFailed"), tone: "bad" };
     }
     // Un enlace vencido queda Cancelado por el webhook; mostrarlo como Vencido
     if (link.expiresAt && new Date(link.expiresAt).getTime() < now) {
-      return { label: t("statusExpired"), className: "bg-gray-100 text-gray-700 border-gray-200" };
+      return { label: t("statusExpired"), tone: "mute" };
     }
     if (link.status === "Cancelado") {
-      return { label: t("statusCancelled"), className: "bg-gray-100 text-gray-700 border-gray-200" };
+      return { label: t("statusCancelled"), tone: "mute" };
     }
-    return { label: t("statusPending"), className: "bg-amber-100 text-amber-800 border-amber-200" };
+    return { label: t("statusPending"), tone: "warn" };
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold flex items-center gap-2">
-          <Link2 className="h-6 w-6 text-[#D4AF37]" />
-          {t("title")}
-        </h2>
-        <p className="text-muted-foreground">{t("subtitle")}</p>
-      </div>
+    <div className="c-link pn-stack">
+      <PanelHead title={t("title")} sub={t("subtitle")} />
 
-      <div className={`grid gap-6 ${result ? "lg:grid-cols-[1fr_380px]" : ""}`}>
-        {/* Formulario */}
-        <form onSubmit={handleSubmit} className="rounded-lg border bg-card p-6 space-y-6">
-          <Tabs value={mode} onValueChange={(value) => setMode(value as Mode)}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="products">{t("tabProducts")}</TabsTrigger>
-              <TabsTrigger value="amount">{t("tabAmount")}</TabsTrigger>
-            </TabsList>
+      <form onSubmit={handleSubmit} className="pn-cols">
+        {/* Formulario (Panel.dc.html: «Generar link de pago») */}
+        <div className="card pn-main pn-pl-card pn-stack" style={{ gap: 16 }}>
+          <PanelTabs
+            label={t("title")}
+            idBase="pl-mode"
+            tabs={[
+              { id: "products", label: t("tabProducts") },
+              { id: "amount", label: t("tabAmount") },
+            ]}
+            value={mode}
+            onChange={(value) => setMode(value as Mode)}
+          />
 
-            <TabsContent value="products" className="space-y-4 pt-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={isLoadingProducts ? t("loadingProducts") : t("searchProducts")}
-                  disabled={isLoadingProducts}
-                  className="pl-9"
-                />
-                {search.trim() && (
-                  <div className="absolute z-10 mt-1 w-full rounded-md border bg-popover shadow-md max-h-80 overflow-auto">
-                    {filteredProducts.length === 0 ? (
-                      <p className="p-3 text-sm text-muted-foreground">{t("noProducts")}</p>
-                    ) : (
-                      filteredProducts.map((product) => (
-                        <button
-                          key={product.id}
-                          type="button"
-                          onClick={() => addProduct(product)}
-                          className="flex w-full items-center gap-3 p-2 text-left hover:bg-accent"
-                        >
-                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-muted">
-                            {product.primary_image && (
-                              <Image
-                                src={product.primary_image}
-                                alt={product.name}
-                                fill
-                                sizes="40px"
-                                className="object-cover"
-                              />
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">{product.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {product.category_name} ·{" "}
-                              {formatMoney(previewUnitPrice(product, null, currency, exchangeRate), currency)}
-                            </p>
-                          </div>
-                          <Plus className="h-4 w-4 text-[#D4AF37]" />
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
+          {mode === "products" && (
+            <PanelTabPanel id="products" idBase="pl-mode">
+              <div className="pn-stack">
+                <div className="pn-pl-search">
+                  <label className="lbl" htmlFor="pl-search">
+                    {t("product")}
+                  </label>
+                  <span className="pn-inicon">
+                    <Search size={16} aria-hidden="true" />
+                    <input
+                      id="pl-search"
+                      className="in"
+                      type="search"
+                      autoComplete="off"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={isLoadingProducts ? t("loadingProducts") : t("searchProducts")}
+                      disabled={isLoadingProducts}
+                    />
+                  </span>
+                  {search.trim() && (
+                    <div className="pn-suggest">
+                      {filteredProducts.length === 0 ? (
+                        <p className="pn-note" style={{ padding: 12 }}>
+                          {t("noProducts")}
+                        </p>
+                      ) : (
+                        filteredProducts.map((product) => (
+                          <button key={product.id} type="button" onClick={() => addProduct(product)}>
+                            <span className="pn-tile" style={{ position: "relative", flex: "0 0 38px" }}>
+                              {product.primary_image && (
+                                <Image src={product.primary_image} alt="" fill sizes="38px" style={{ objectFit: "cover" }} />
+                              )}
+                            </span>
+                            <span style={{ minWidth: 0, flex: 1 }}>
+                              <span className="pn-trunc" style={{ fontWeight: 600 }}>
+                                {product.name}
+                              </span>
+                              <span className="pn-trunc pn-muted" style={{ fontSize: 12 }}>
+                                {product.category_name} ·{" "}
+                                {formatMoney(previewUnitPrice(product, null, currency, exchangeRate), currency)}
+                              </span>
+                            </span>
+                            <Plus size={16} aria-hidden="true" />
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
 
-              <div className="space-y-2">
-                <Label>{t("selectedProducts")}</Label>
-                {selected.length === 0 ? (
-                  <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
-                    {t("noSelected")}
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto rounded-md border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("product")}</TableHead>
-                          <TableHead>{t("size")}</TableHead>
-                          <TableHead className="w-24">{t("quantity")}</TableHead>
-                          <TableHead className="text-right">{t("unitPrice")}</TableHead>
-                          <TableHead className="w-12" />
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {selected.map((item) => {
-                          const sizes = [...(item.product.sizes || [])].sort(
-                            (a, b) => (a.display_order ?? 0) - (b.display_order ?? 0)
-                          );
-                          return (
-                            <TableRow key={item.key}>
-                              <TableCell className="font-medium">{item.product.name}</TableCell>
-                              <TableCell>
-                                {sizes.length > 0 ? (
-                                  <Select
-                                    value={item.size ?? NO_SIZE}
-                                    onValueChange={(value) =>
-                                      updateItem(item.key, { size: value === NO_SIZE ? null : value })
-                                    }
-                                  >
-                                    <SelectTrigger className="w-32">
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
+                <div>
+                  <h3 className="pn-h3">{t("selectedProducts")}</h3>
+                  {selected.length === 0 ? (
+                    <p className="pn-box pn-muted" style={{ margin: 0, textAlign: "center", borderStyle: "dashed" }}>
+                      {t("noSelected")}
+                    </p>
+                  ) : (
+                    <div className="card pn-tablewrap">
+                      <table className="pn-table pn-cards">
+                        <thead>
+                          <tr>
+                            <th>{t("product")}</th>
+                            <th>{t("size")}</th>
+                            <th>{t("quantity")}</th>
+                            <th className="num">{t("unitPrice")}</th>
+                            <th>
+                              <span className="sr-only">{t("remove")}</span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selected.map((item) => {
+                            const sizes = [...(item.product.sizes || [])].sort(
+                              (a, b) => (a.display_order ?? 0) - (b.display_order ?? 0)
+                            );
+                            return (
+                              <tr key={item.key}>
+                                <td className="pn-cardtitle pn-strong">{item.product.name}</td>
+                                <td data-label={t("size")}>
+                                  {sizes.length > 0 ? (
+                                    <select
+                                      className="in"
+                                      aria-label={`${t("size")} · ${item.product.name}`}
+                                      value={item.size ?? NO_SIZE}
+                                      onChange={(e) =>
+                                        updateItem(item.key, { size: e.target.value === NO_SIZE ? null : e.target.value })
+                                      }
+                                      style={{ width: 120 }}
+                                    >
                                       {sizes.map((size) => (
-                                        <SelectItem key={size.id} value={size.size}>
+                                        <option key={size.id} value={size.size}>
                                           {size.size}
-                                        </SelectItem>
+                                        </option>
                                       ))}
-                                    </SelectContent>
-                                  </Select>
-                                ) : (
-                                  <span className="text-sm text-muted-foreground">{t("noSize")}</span>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                <Input
-                                  type="number"
-                                  min={1}
-                                  max={99}
-                                  value={item.quantity === 0 ? "" : item.quantity}
-                                  onChange={(e) =>
-                                    // Permitir borrar el campo mientras se escribe; se corrige al salir
-                                    updateItem(item.key, {
-                                      quantity: e.target.value === "" ? 0 : Math.min(99, Math.floor(Number(e.target.value) || 0)),
-                                    })
-                                  }
-                                  onBlur={() => {
-                                    if (item.quantity < 1) updateItem(item.key, { quantity: 1 });
-                                  }}
-                                  className="w-20"
-                                />
-                              </TableCell>
-                              <TableCell className="text-right whitespace-nowrap">
-                                {formatMoney(
-                                  previewUnitPrice(item.product, item.size, currency, exchangeRate),
-                                  currency
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => removeItem(item.key)}
-                                  aria-label={t("remove")}
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </div>
+                                    </select>
+                                  ) : (
+                                    <span className="pn-muted">{t("noSize")}</span>
+                                  )}
+                                </td>
+                                <td data-label={t("quantity")}>
+                                  <input
+                                    className="in"
+                                    type="number"
+                                    min={1}
+                                    max={99}
+                                    aria-label={`${t("quantity")} · ${item.product.name}`}
+                                    value={item.quantity === 0 ? "" : item.quantity}
+                                    onChange={(e) =>
+                                      // Permitir borrar el campo mientras se escribe; se corrige al salir
+                                      updateItem(item.key, {
+                                        quantity: e.target.value === "" ? 0 : Math.min(99, Math.floor(Number(e.target.value) || 0)),
+                                      })
+                                    }
+                                    onBlur={() => {
+                                      if (item.quantity < 1) updateItem(item.key, { quantity: 1 });
+                                    }}
+                                    style={{ width: 76 }}
+                                  />
+                                </td>
+                                <td className="num" data-label={t("unitPrice")} style={{ whiteSpace: "nowrap" }}>
+                                  {formatMoney(previewUnitPrice(item.product, item.size, currency, exchangeRate), currency)}
+                                </td>
+                                <td className="pn-cardactions">
+                                  <button
+                                    type="button"
+                                    className="btn btn-red btn-icon"
+                                    onClick={() => removeItem(item.key)}
+                                    aria-label={`${t("remove")} ${item.product.name}`}
+                                    title={t("remove")}
+                                  >
+                                    <Trash2 size={16} aria-hidden="true" />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description-products">
-                  {t("description")} <span className="font-normal text-muted-foreground">{t("optional")}</span>
-                </Label>
-                <Input
-                  id="description-products"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t("descriptionOptionalPlaceholder")}
-                  maxLength={200}
-                />
+                <Field
+                  htmlFor="description-products"
+                  label={
+                    <>
+                      {t("description")}{" "}
+                      <span className="pn-muted" style={{ fontWeight: 500 }}>
+                        {t("optional")}
+                      </span>
+                    </>
+                  }
+                >
+                  <input
+                    id="description-products"
+                    className="in"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder={t("descriptionOptionalPlaceholder")}
+                    maxLength={200}
+                  />
+                </Field>
               </div>
-            </TabsContent>
+            </PanelTabPanel>
+          )}
 
-            <TabsContent value="amount" className="space-y-4 pt-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="amount">
-                    {t("amount")} <span className="text-red-600" aria-hidden="true">*</span>
-                  </Label>
-                  <Input
+          {mode === "amount" && (
+            <PanelTabPanel id="amount" idBase="pl-mode">
+              <div className="pn-form">
+                <Field htmlFor="amount" label={t("amount")} required>
+                  <input
                     id="amount"
+                    className="in"
                     required
                     type="number"
                     min={0.01}
@@ -641,69 +621,67 @@ export default function PaymentLinksAdmin() {
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="0.00"
+                    style={{ textAlign: "right", fontWeight: 700 }}
                   />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description-amount">
-                    {t("description")} <span className="text-red-600" aria-hidden="true">*</span>
-                  </Label>
-                  <Input
+                </Field>
+                <Field htmlFor="description-amount" label={t("description")} required>
+                  <input
                     id="description-amount"
+                    className="in"
                     required
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder={t("descriptionPlaceholder")}
                     maxLength={200}
                   />
-                </div>
+                </Field>
               </div>
-            </TabsContent>
-          </Tabs>
+            </PanelTabPanel>
+          )}
 
           {/* Campos comunes */}
-          <div className="space-y-4 border-t pt-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>{t("currency")}</Label>
-                <Select value={currency} onValueChange={(value) => setCurrency(value as Currency)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MXN">MXN</SelectItem>
-                    <SelectItem value="USD">USD</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+          <div className="pn-form pn-pl-sep">
+            <Field htmlFor="pl-currency" label={t("currency")}>
+              <select
+                id="pl-currency"
+                className="in"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as Currency)}
+              >
+                <option value="MXN">Pesos (MXN)</option>
+                <option value="USD">Dólares (USD)</option>
+              </select>
+            </Field>
+          </div>
 
-            <p className="text-sm font-medium">{t("customerData")}</p>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="customer-name">{t("customerName")}</Label>
-                <Input
+          <div>
+            <h3 className="pn-h3">{t("customerData")}</h3>
+            <div className="pn-form">
+              <Field htmlFor="customer-name" label={t("customerName")}>
+                <input
                   id="customer-name"
+                  className="in"
                   autoComplete="off"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   maxLength={200}
                 />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="customer-email">{t("customerEmail")}</Label>
-                <Input
+              </Field>
+              <Field htmlFor="customer-email" label={t("customerEmail")}>
+                <input
                   id="customer-email"
+                  className="in"
                   autoComplete="off"
                   type="email"
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   maxLength={200}
                 />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="customer-whatsapp">{t("customerWhatsapp")}</Label>
-                <Input
+              </Field>
+              <Field htmlFor="customer-whatsapp" label={t("customerWhatsapp")}>
+                <input
                   id="customer-whatsapp"
+                  className="in"
                   autoComplete="off"
                   inputMode="tel"
                   type="tel"
@@ -712,97 +690,145 @@ export default function PaymentLinksAdmin() {
                   placeholder={t("whatsappHint")}
                   maxLength={40}
                 />
-              </div>
+              </Field>
             </div>
           </div>
 
-          {/* Meses con intereses + vista previa del cobro */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-lg border border-border p-4 space-y-4">
-              <div className="flex items-start gap-3">
-                <button
-                  type="button"
-                  role="switch"
-                  id="installments-switch"
-                  aria-checked={installmentsActive}
-                  aria-describedby="installments-hint"
-                  disabled={currency !== "MXN"}
-                  onClick={() => setInstallmentsEnabled((value) => !value)}
-                  className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8941E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    installmentsActive ? "bg-[#D4AF37]" : "bg-muted-foreground/30"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                      installmentsActive ? "translate-x-5" : "translate-x-0.5"
-                    }`}
-                  />
-                </button>
-                <div>
-                  <label htmlFor="installments-switch" className="text-sm font-medium text-foreground cursor-pointer">
-                    {t("installmentsLabel")}
-                  </label>
-                  <p id="installments-hint" className="text-xs text-muted-foreground">
-                    {currency === "MXN" ? t("installmentsHint") : t("installmentsOnlyMxn")}
-                  </p>
+          {/* Meses con intereses */}
+          <div className="pn-box pn-stack" style={{ gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+              <button
+                type="button"
+                role="switch"
+                id="installments-switch"
+                className="sw"
+                aria-checked={installmentsActive}
+                aria-describedby="installments-hint"
+                disabled={currency !== "MXN"}
+                onClick={() => setInstallmentsEnabled((value) => !value)}
+                style={{ marginTop: 1 }}
+              >
+                <i />
+              </button>
+              <div>
+                <label htmlFor="installments-switch" style={{ fontWeight: 600, cursor: "pointer" }}>
+                  {t("installmentsLabel")}
+                </label>
+                <p id="installments-hint" className="pn-hint" style={{ marginTop: 2 }}>
+                  {currency === "MXN" ? t("installmentsHint") : t("installmentsOnlyMxn")}
+                </p>
+              </div>
+            </div>
+
+            {installmentsActive && (
+              <fieldset className="pn-pl-plans">
+                <legend className="lbl">{t("installmentsPlanLabel")}</legend>
+                {INSTALLMENT_PLANS.map((plan) => {
+                  const financed = getFinancedTotal(previewTotal, plan.months);
+                  const belowMin = Boolean(financed && !financed.meetsMinimum);
+                  const checked = installmentsMonths === plan.months;
+                  return (
+                    <label key={plan.months} className={`pn-opt${belowMin ? " dim" : ""}`}>
+                      <input
+                        type="radio"
+                        name="installments-plan"
+                        value={plan.months}
+                        checked={checked}
+                        onChange={() => setInstallmentsMonths(plan.months)}
+                      />
+                      <span style={{ flex: 1 }}>
+                        {t("installmentsPlanOption", { months: plan.months, rate: (plan.rate * 100).toFixed(1) })}
+                        {belowMin && (
+                          <span className="pn-err" style={{ display: "block", margin: 0 }}>
+                            {t("breakdownPlanMin", { min: formatMoney(plan.minMXN, "MXN") })}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            )}
+          </div>
+        </div>
+
+        {/* Resultado, vista previa del cobro y botón */}
+        <div className="pn-aside pn-sticky pn-stack">
+          {/* Resultado: solo aparece cuando ya hay un enlace */}
+          {result && (
+            <section className="card pn-pl-result" aria-live="polite">
+              <h2 style={{ display: "flex", alignItems: "center", gap: 6, color: "#3F5A48" }}>
+                <Check size={16} aria-hidden="true" />
+                {t("linkReady")}
+              </h2>
+              <p className="sub" style={{ marginBottom: 10 }}>
+                {t("order")}{" "}
+                <span className="pn-code" style={{ fontWeight: 700, color: "#1B1515" }}>
+                  {result.orderNumber}
+                </span>
+              </p>
+              <LinkBreakdown
+                base={result.baseAmount}
+                currency={result.currency}
+                fees={stripeFees}
+                exchangeRate={exchangeRate}
+                months={result.installmentsEnabled ? result.installmentsMonths : null}
+                t={t}
+              />
+              <div className="pn-pl-url">
+                <code className="pn-code" style={{ userSelect: "all" }}>
+                  {result.url}
+                </code>
+                <p className="pn-hint">{t("expiresAt", { date: formatDate(result.expiresAt) })}</p>
+                <div className="pn-actions" style={{ marginTop: 8 }}>
+                  <button type="button" className="btn btn-line btn-sm" onClick={() => copyToClipboard(result.url)}>
+                    {copiedUrl === result.url ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                    {t("copy")}
+                  </button>
+                  <a
+                    className="btn btn-wa btn-sm"
+                    href={buildWhatsappUrl(result, customerName, customerWhatsapp)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MessageCircle size={14} aria-hidden="true" />
+                    {t("sendWhatsapp")}
+                  </a>
                 </div>
               </div>
+            </section>
+          )}
 
-              {installmentsActive && (
-                <fieldset className="space-y-2">
-                  <legend className="text-sm font-medium text-foreground mb-2">{t("installmentsPlanLabel")}</legend>
-                  {INSTALLMENT_PLANS.map((plan) => {
-                    const financed = getFinancedTotal(previewTotal, plan.months);
-                    const belowMin = Boolean(financed && !financed.meetsMinimum);
-                    const checked = installmentsMonths === plan.months;
-                    return (
-                      <label
-                        key={plan.months}
-                        className={`flex items-center gap-3 rounded-md border px-3 py-2 text-sm cursor-pointer transition-colors ${
-                          checked ? "border-[#D4AF37] bg-[#D4AF37]/10" : "border-border hover:bg-muted/50"
-                        } ${belowMin ? "opacity-60" : ""}`}
-                      >
-                        <input
-                          type="radio"
-                          name="installments-plan"
-                          value={plan.months}
-                          checked={checked}
-                          onChange={() => setInstallmentsMonths(plan.months)}
-                          className="h-4 w-4 accent-[#B8941E]"
-                        />
-                        <span className="flex-1">
-                          {t("installmentsPlanOption", { months: plan.months, rate: (plan.rate * 100).toFixed(1) })}
-                          {belowMin && (
-                            <span className="block text-xs text-amber-700">
-                              {t("breakdownPlanMin", { min: formatMoney(plan.minMXN, "MXN") })}
-                            </span>
-                          )}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </fieldset>
-              )}
-            </div>
+          <section className="card">
+            {previewTotal > 0 ? (
+              <LinkBreakdown
+                base={previewTotal}
+                currency={currency}
+                fees={stripeFees}
+                exchangeRate={exchangeRate}
+                months={installmentsActive ? installmentsMonths : null}
+                t={t}
+              />
+            ) : (
+              <p className="pn-note">{t("breakdownEmpty")}</p>
+            )}
+          </section>
 
-            <div className="rounded-lg border border-border p-4">
-              {previewTotal > 0 ? (
-                <LinkBreakdown
-                  base={previewTotal}
-                  currency={currency}
-                  fees={stripeFees}
-                  exchangeRate={exchangeRate}
-                  months={installmentsActive ? installmentsMonths : null}
-                  t={t}
-                />
+          <div className="pn-stack" style={{ gap: 8 }}>
+            <button type="submit" className="btn btn-pri" disabled={isSubmitting} style={{ width: "100%" }}>
+              {isSubmitting ? (
+                <>
+                  <Spinner />
+                  {t("generating")}
+                </>
               ) : (
-                <p className="text-sm text-muted-foreground">{t("breakdownEmpty")}</p>
+                <>
+                  <Link2 size={16} aria-hidden="true" />
+                  {t("generate")}
+                </>
               )}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-muted-foreground max-w-xl">
+            </button>
+            <p className="pn-note">
               {previewTotal > 0
                 ? installmentsActive && previewFinanced
                   ? t("generateNoteInstallments", {
@@ -812,182 +838,123 @@ export default function PaymentLinksAdmin() {
                   : t("generateNoteCash", { total: formatMoney(previewTotal, currency) })
                 : t("previewNote")}
             </p>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-[#D4AF37] text-[#1a1a1a] hover:bg-[#B8941E]"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("generating")}
-                </>
-              ) : (
-                <>
-                  <Link2 className="mr-2 h-4 w-4" />
-                  {t("generate")}
-                </>
-              )}
-            </Button>
           </div>
-        </form>
-
-        {/* Resultado: solo aparece cuando ya hay un enlace (antes mostraba una palomita vacía) */}
-        {result && (
-        <aside
-          className="rounded-lg border border-green-200 bg-card p-6 h-fit space-y-4 order-first lg:order-none lg:sticky lg:top-4"
-          aria-live="polite"
-        >
-          <h3 className="font-semibold flex items-center gap-2 text-green-700">
-            <Check className="h-5 w-5" aria-hidden="true" />
-            {t("linkReady")}
-          </h3>
-          {(
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm text-muted-foreground">{t("order")}</p>
-                <p className="font-mono font-medium">{result.orderNumber}</p>
-              </div>
-              <LinkBreakdown
-                base={result.baseAmount}
-                currency={result.currency}
-                fees={stripeFees}
-                exchangeRate={exchangeRate}
-                months={result.installmentsEnabled ? result.installmentsMonths : null}
-                t={t}
-              />
-              <div className="rounded-md bg-muted p-3 text-xs [overflow-wrap:anywhere] select-all font-mono">{result.url}</div>
-              <p className="text-xs text-muted-foreground">
-                {t("expiresAt", { date: formatDate(result.expiresAt) })}
-              </p>
-              <div className="flex flex-col gap-2">
-                <Button type="button" variant="outline" onClick={() => copyToClipboard(result.url)}>
-                  {copiedUrl === result.url ? (
-                    <Check className="mr-2 h-4 w-4" />
-                  ) : (
-                    <Copy className="mr-2 h-4 w-4" />
-                  )}
-                  {t("copy")}
-                </Button>
-                <Button asChild className="bg-[#25D366] text-white hover:bg-[#1DA851]">
-                  <a
-                    href={buildWhatsappUrl(result, customerName, customerWhatsapp)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <MessageCircle className="mr-2 h-4 w-4" />
-                    {t("sendWhatsapp")}
-                  </a>
-                </Button>
-              </div>
-            </div>
-          )}
-        </aside>
-        )}
-      </div>
-
-      {/* Historial */}
-      <div className="rounded-lg border bg-card">
-        <div className="border-b p-4">
-          <h3 className="font-semibold">{t("history")}</h3>
         </div>
+      </form>
+
+      {/* Historial (Panel.dc.html: «Links generados») */}
+      <section className="pn-stack" style={{ gap: 8 }} aria-labelledby="pl-history">
+        <h2 id="pl-history" className="pn-pl-h2">
+          {t("history")}
+        </h2>
         {isLoadingLinks ? (
-          <div className="flex items-center justify-center p-8">
-            <Loader2 className="h-6 w-6 animate-spin text-[#D4AF37]" />
+          <div className="card pn-empty" role="status" aria-label={t("history")}>
+            <Spinner size={18} />
           </div>
         ) : links.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">{t("noLinks")}</p>
+          <div className="card">
+            <EmptyState title={t("noLinks")} />
+          </div>
         ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("colNumber")}</TableHead>
-                  <TableHead>{t("colDescription")}</TableHead>
-                  <TableHead>{t("colCustomer")}</TableHead>
-                  <TableHead className="text-right">{t("colTotal")}</TableHead>
-                  <TableHead>{t("colStatus")}</TableHead>
-                  <TableHead>{t("colExpires")}</TableHead>
-                  <TableHead className="text-right">{t("colActions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          <div className="card pn-tablewrap">
+            <table className="pn-table pn-cards">
+              <thead>
+                <tr>
+                  <th>{t("colNumber")}</th>
+                  <th>{t("colDescription")}</th>
+                  <th>{t("colCustomer")}</th>
+                  <th className="num">{t("colTotal")}</th>
+                  <th>{t("colStatus")}</th>
+                  <th>{t("colExpires")}</th>
+                  <th className="num">{t("colActions")}</th>
+                </tr>
+              </thead>
+              <tbody>
                 {links.map((link) => {
                   const status = linkStatus(link);
-                  const canShare =
-                    !!link.url && status.label === t("statusPending");
+                  const canShare = !!link.url && status.label === t("statusPending");
                   return (
-                    <TableRow key={link.id}>
-                      <TableCell className="font-mono text-xs">{link.orderNumber}</TableCell>
-                      <TableCell className="max-w-60 truncate">
-                        {link.description || "—"}
-                      </TableCell>
-                      <TableCell className="max-w-45 truncate">{link.customerName}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
+                    <tr key={link.id}>
+                      <td className="pn-cardtitle">
+                        <span className="pn-code" style={{ fontWeight: 600 }}>
+                          {link.orderNumber}
+                        </span>
+                      </td>
+                      <td data-label={t("colDescription")}>
+                        <span className="pn-trunc" style={{ maxWidth: 240 }}>
+                          {link.description || "—"}
+                        </span>
+                      </td>
+                      <td data-label={t("colCustomer")}>
+                        <span className="pn-trunc" style={{ maxWidth: 180 }}>
+                          {link.customerName}
+                        </span>
+                      </td>
+                      <td className="num pn-strong" data-label={t("colTotal")} style={{ whiteSpace: "nowrap" }}>
                         {formatMoney(link.total, link.currency)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={status.className}>
-                          {status.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                        {formatDate(link.expiresAt)}
-                        {link.installmentsPlan && (
-                          <span className="block text-xs text-[#B8941E]">
-                            {link.installmentsMonths
-                              ? t("paidInMonths", { months: link.installmentsMonths })
-                              : t("installmentsBadge", { months: link.installmentsPlan })}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end gap-1">
+                      </td>
+                      <td data-label={t("colStatus")}>
+                        <Pill tone={status.tone}>{status.label}</Pill>
+                      </td>
+                      <td data-label={t("colExpires")} style={{ whiteSpace: "nowrap", fontSize: 12.5 }}>
+                        <span>
+                          <span className="pn-muted">{formatDate(link.expiresAt)}</span>
+                          {link.installmentsPlan && (
+                            <span style={{ display: "block", color: "#7A6232", fontWeight: 600 }}>
+                              {link.installmentsMonths
+                                ? t("paidInMonths", { months: link.installmentsMonths })
+                                : t("installmentsBadge", { months: link.installmentsPlan })}
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td className="pn-cardactions">
+                        <div className="pn-actions end">
                           {canShare && link.url && (
                             <>
-                              <Button
+                              <button
                                 type="button"
-                                variant="ghost"
-                                size="icon"
+                                className="btn btn-line btn-icon"
                                 onClick={() => copyToClipboard(link.url as string)}
-                                aria-label={t("copy")}
+                                aria-label={`${t("copy")} · ${link.orderNumber}`}
+                                title={t("copy")}
                               >
-                                {copiedUrl === link.url ? (
-                                  <Check className="h-4 w-4" />
-                                ) : (
-                                  <Copy className="h-4 w-4" />
+                                {copiedUrl === link.url ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                              </button>
+                              <a
+                                className="btn btn-wa btn-icon"
+                                href={buildWhatsappUrl(
+                                  { url: link.url, total: link.total, currency: link.currency, expiresAt: link.expiresAt },
+                                  link.customerName === "Por confirmar" ? "" : link.customerName,
+                                  link.customerPhone === "Por confirmar" ? "" : link.customerPhone
                                 )}
-                              </Button>
-                              <Button variant="ghost" size="icon" asChild aria-label={t("sendWhatsapp")}>
-                                <a
-                                  href={buildWhatsappUrl(
-                                    { url: link.url, total: link.total, currency: link.currency, expiresAt: link.expiresAt },
-                                    link.customerName === "Por confirmar" ? "" : link.customerName,
-                                    link.customerPhone === "Por confirmar" ? "" : link.customerPhone
-                                  )}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                >
-                                  <MessageCircle className="h-4 w-4 text-[#25D366]" />
-                                </a>
-                              </Button>
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${t("sendWhatsapp")} · ${link.orderNumber}`}
+                                title={t("sendWhatsapp")}
+                              >
+                                <MessageCircle size={16} aria-hidden="true" />
+                              </a>
                             </>
                           )}
-                          <Button variant="ghost" size="icon" asChild aria-label={t("viewOrders")}>
-                            <Link href="/admin/pedidos">
-                              <ExternalLink className="h-4 w-4" />
-                            </Link>
-                          </Button>
+                          <Link
+                            href="/admin/pedidos"
+                            className="btn btn-line btn-icon"
+                            aria-label={`${t("viewOrders")} · ${link.orderNumber}`}
+                            title={t("viewOrders")}
+                          >
+                            <ExternalLink size={16} aria-hidden="true" />
+                          </Link>
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

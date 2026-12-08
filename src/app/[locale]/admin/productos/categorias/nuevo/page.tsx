@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PanelHead, Spinner } from "@/components/admin/panel/kit";
 import {
   MultilingualInput,
   MultilingualForm,
@@ -88,22 +88,17 @@ export default function NewProductCategoryPage() {
   };
 
   return (
-    <div className="max-w-4xl">
-      {/* Header */}
-      <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => router.back()}
-          className="mb-4 -ml-2"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {t("back")}
-        </Button>
-        <h1 className="text-3xl font-bold text-foreground">{t("newCategory")}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t("newCategorySubtitle")}
-        </p>
-      </div>
+    <div className="c-productos" style={{ maxWidth: 860 }}>
+      <PanelHead
+        back={
+          <button type="button" onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t("back")}
+          </button>
+        }
+        title={t("newCategory")}
+        sub={t("newCategorySubtitle")}
+      />
 
       <MultilingualForm onSubmit={handleSubmit}>
         <MultilingualCard title={t("basicInfo")}>
@@ -132,33 +127,15 @@ export default function NewProductCategoryPage() {
           </div>
         </MultilingualCard>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.back()}
-            disabled={isLoading}
-          >
+        {/* Acciones */}
+        <div className="pn-formfoot">
+          <button type="button" className="btn btn-line" onClick={() => router.back()} disabled={isLoading}>
             {t("cancel")}
-          </Button>
-          <Button
-            type="submit"
-            className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Save className="mr-2 h-4 w-4 animate-spin" />
-                {t("saving")}
-              </>
-            ) : (
-              <>
-                <Save className="mr-2 h-4 w-4" />
-                {t("saveCategory")}
-              </>
-            )}
-          </Button>
+          </button>
+          <button type="submit" className="btn btn-pri" disabled={isLoading}>
+            {isLoading ? <Spinner /> : <Save className="h-4 w-4" aria-hidden="true" />}
+            {isLoading ? t("saving") : t("saveCategory")}
+          </button>
         </div>
       </MultilingualForm>
     </div>

@@ -2,10 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { X, Star, GripVertical } from "lucide-react";
+import { X, Star, GripVertical, ImagePlus } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -23,6 +20,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { Pill } from "@/components/admin/panel/ui";
 
 interface ExistingImage {
   id?: string;
@@ -91,77 +89,50 @@ function SortableImageItem({
   const imageUrl = 'preview' in image ? image.preview : image.image_url;
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className="relative border-2 rounded-lg p-2 bg-white hover:border-[#D4AF37] transition-colors"
-    >
-      {/* Drag Handle */}
-      <div
-        {...attributes}
-        {...listeners}
-        className="absolute top-2 left-2 cursor-grab active:cursor-grabbing bg-black/50 rounded p-1 hover:bg-black/70 transition-colors z-10"
-      >
-        <GripVertical className="w-4 h-4 text-white" />
-      </div>
-
-      {/* Imagen */}
+    <div ref={setNodeRef} style={style} className={`pn-media pn-sortimg${image.is_primary ? " primary" : ""}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imageUrl}
         alt={productName ? `${productName} - Image ${index + 1}` : `Product image ${index + 1}`}
-        className="w-full h-40 object-cover rounded"
       />
 
-      {/* Botones de acción */}
-      <div className="absolute top-2 right-2 flex gap-1">
-        <Button
-          type="button"
-          variant={image.is_primary ? "default" : "secondary"}
-          size="sm"
-          className={`${
-            image.is_primary
-              ? "bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-              : "bg-white/90 hover:bg-white"
-          }`}
-          onClick={onSetPrimary}
-          title={t('productForm.setPrimaryImage') || 'Establecer como principal'}
-        >
-          <Star
-            className={`w-4 h-4 ${
-              image.is_primary ? "fill-white" : "fill-none"
-            }`}
-          />
-        </Button>
+      {/* Asa para arrastrar y número de orden */}
+      <span
+        {...attributes}
+        {...listeners}
+        className="pn-imghandle"
+        aria-label={`Mover imagen ${index + 1}`}
+        title="Arrastrar para reordenar"
+      >
+        <GripVertical className="h-4 w-4" aria-hidden="true" />#{index + 1}
+      </span>
 
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          className="bg-red-500 hover:bg-red-600"
-          onClick={onDelete}
-          title={t('productForm.deleteImage') || 'Eliminar imagen'}
-        >
-          <X className="w-4 h-4" />
-        </Button>
-      </div>
-
-      {/* Badge de imagen principal */}
-      {image.is_primary && (
-        <div className="absolute bottom-2 left-2 bg-[#D4AF37] text-[#1a1a1a] text-xs px-2 py-1 rounded font-medium">
-          {t('productForm.primaryImage') || 'Principal'}
-        </div>
-      )}
-
-      {/* Badge de nueva imagen */}
-      {isNew && (
-        <div className="absolute bottom-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded">
-          {t('productForm.newImage') || 'Nueva'}
-        </div>
-      )}
-
-      {/* Número de orden */}
-      <div className="absolute top-2 left-1/2 transform -translate-x-1/2 bg-black/70 text-white text-xs px-2 py-1 rounded">
-        #{index + 1}
+      <div className="pn-media-b">
+        <span className="pn-chips">
+          {image.is_primary && <Pill tone="org">{t('productForm.primaryImage') || 'Principal'}</Pill>}
+          {isNew && <Pill tone="info">{t('productForm.newImage') || 'Nueva'}</Pill>}
+        </span>
+        <span className="pn-actions">
+          <button
+            type="button"
+            className={`btn btn-icon ${image.is_primary ? "btn-gold" : "btn-line"}`}
+            onClick={onSetPrimary}
+            title={t('productForm.setPrimaryImage') || 'Establecer como principal'}
+            aria-label={t('productForm.setPrimaryImage') || 'Establecer como principal'}
+            aria-pressed={image.is_primary}
+          >
+            <Star className="h-4 w-4" aria-hidden="true" fill={image.is_primary ? "currentColor" : "none"} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-red btn-icon"
+            onClick={onDelete}
+            title={t('productForm.deleteImage') || 'Eliminar imagen'}
+            aria-label={t('productForm.deleteImage') || 'Eliminar imagen'}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </span>
       </div>
     </div>
   );
@@ -315,22 +286,26 @@ export function ProductImagesManager({
   const totalImages = allImages.length;
 
   return (
-    <div className="space-y-6">
+    <div className="pn-stack">
       {/* Subir nuevas imágenes */}
-      <div>
-        <Label htmlFor="images">{t('productForm.uploadImages') || 'Subir Imágenes'}</Label>
-        <Input
-          id="images"
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={(e) => {
-            const files = Array.from(e.target.files || []);
-            onNewImagesChange([...newImages, ...files]);
-          }}
-          className="mt-2"
-        />
-        <p className="text-sm text-muted-foreground mt-1">
+      <div className="fld">
+        <span className="lbl" id="images-lbl">{t('productForm.uploadImages') || 'Subir Imágenes'}</span>
+        <label className="up" htmlFor="images" style={{ alignSelf: "flex-start" }}>
+          <input
+            id="images"
+            type="file"
+            accept="image/*"
+            multiple
+            aria-labelledby="images-lbl"
+            onChange={(e) => {
+              const files = Array.from(e.target.files || []);
+              onNewImagesChange([...newImages, ...files]);
+            }}
+          />
+          <ImagePlus className="h-4 w-4" aria-hidden="true" />
+          Elegir fotos
+        </label>
+        <p className="pn-hint">
           {t('productForm.imagesHint') || 'Puedes subir múltiples imágenes. Arrastra para reordenar y haz clic en la estrella para establecer como principal.'}
         </p>
       </div>
@@ -338,10 +313,10 @@ export function ProductImagesManager({
       {/* Todas las imágenes con drag and drop */}
       {totalImages > 0 && (
         <div>
-          <h4 className="font-medium mb-3">
+          <h4 className="pn-h3" style={{ marginBottom: 2 }}>
             {t('productForm.allImages') || 'Todas las Imágenes'} ({totalImages})
           </h4>
-          <p className="text-sm text-muted-foreground mb-4">
+          <p className="pn-note" style={{ marginBottom: 10 }}>
             {t('productForm.dragToReorder') || 'Arrastra para reordenar. Haz clic en la estrella para establecer como imagen principal.'}
           </p>
 
@@ -354,7 +329,7 @@ export function ProductImagesManager({
               items={allImages.map((img) => img.id)}
               strategy={verticalListSortingStrategy}
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="pn-gallery">
                 {allImages.map((image, index) => {
                   const isNew = 'preview' in image;
                   const actualIndex = isNew

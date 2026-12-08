@@ -2,19 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Pencil, Trash2, Search, Eye, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Plus, Pencil, Trash2, Search, Eye } from "lucide-react";
+import { PanelLoading, Pill } from "@/components/admin/panel/ui";
+import { ConfirmDialog, EmptyState, PanelHead, StatTile } from "@/components/admin/panel/kit";
 import { Link } from "@/i18n/routing";
 import { getAllBlogPosts, deleteBlogPost } from "@/lib/supabase/blog";
 import type { BlogPostListItem } from "@/types/blog";
@@ -103,239 +93,160 @@ export default function BlogAdmin() {
     post.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const published = posts.filter((p) => p.status === "published").length;
+
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {t('subtitle')}
-          </p>
-        </div>
-        <Link href="/admin/blog/nuevo">
-          <Button className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]">
-            <Plus className="mr-2 h-5 w-5" />
+    <div className="c-contenido pn-stack">
+      <PanelHead
+        title={t('title')}
+        sub={t('subtitle')}
+        actions={
+          <Link href="/admin/blog/nuevo" className="btn btn-pri">
+            <Plus className="h-4 w-4" aria-hidden="true" />
             {t('newPost')}
-          </Button>
-        </Link>
+          </Link>
+        }
+      />
+
+      <div className="pn-stats">
+        <StatTile label={t('totalPosts')} value={posts.length} />
+        <StatTile label={t('published')} value={published} tone="ok" />
+        <StatTile label={t('drafts')} value={posts.filter((p) => p.status === "draft").length} tone="warn" />
+        <StatTile label={t('totalViews')} value={posts.reduce((sum, p) => sum + p.views, 0)} tone="gold" />
       </div>
 
-      {/* Search */}
-      <div className="mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
+      <div className="pn-bar">
+        <label className="pn-inicon" style={{ flex: "1 1 260px", maxWidth: 420 }}>
+          <Search size={16} aria-hidden="true" />
+          <input
+            className="in"
+            type="search"
             placeholder={t('searchPlaceholder')}
+            aria-label={t('searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
           />
-        </div>
-      </div>
-
-      {/* Posts Table */}
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-          </div>
-        ) : filteredPosts.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">
-              {searchTerm
-                ? t('noPostsFound')
-                : t('noPosts')}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-border">
-              <thead className="bg-muted">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t('titleColumn')}
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t('categoryColumn')}
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t('authorColumn')}
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t('dateColumn')}
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t('statusColumn')}
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t('viewsColumn')}
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t('actionsColumn')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-card divide-y divide-border">
-                {filteredPosts.map((post) => (
-                  <tr key={post.id} className="hover:bg-muted/50">
-                    <td className="px-6 py-4">
-                      <div className="text-sm font-medium text-foreground max-w-xs truncate">
-                        {post.title}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-muted-foreground">
-                        {post.category_name || t('noCategory')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-muted-foreground">
-                        {post.author_name || t('anonymous')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-muted-foreground">
-                        {new Date(post.published_at || post.created_at).toLocaleDateString("es-MX")}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                          post.status === "published"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-yellow-100 text-yellow-800"
-                        }`}
-                      >
-                        {post.status === "published" ? t('published') : t('draft')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center text-sm text-muted-foreground">
-                        <Eye className="mr-1 h-4 w-4" />
-                        {post.views}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link href={`/admin/blog/${post.id}/editar`}>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                        </Link>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                          onClick={() => handleDeleteClick(post)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        </label>
+        {!isLoading && (
+          <span className="pn-muted" style={{ fontSize: 12.5 }}>
+            {filteredPosts.length} {filteredPosts.length === 1 ? "artículo" : "artículos"}
+          </span>
         )}
       </div>
 
-      {/* Stats */}
-      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-4">
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t('totalPosts')}</div>
-          <div className="mt-2 text-3xl font-bold text-foreground">
-            {posts.length}
-          </div>
+      {isLoading ? (
+        <PanelLoading text="Cargando artículos…" />
+      ) : filteredPosts.length === 0 ? (
+        <div className="card">
+          <EmptyState
+            title={searchTerm ? t('noPostsFound') : t('noPosts')}
+            action={
+              !searchTerm && (
+                <Link href="/admin/blog/nuevo" className="btn btn-line btn-sm">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {t('newPost')}
+                </Link>
+              )
+            }
+          />
         </div>
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t('published')}</div>
-          <div className="mt-2 text-3xl font-bold text-green-600">
-            {posts.filter((p) => p.status === "published").length}
-          </div>
+      ) : (
+        <div className="card pn-tablewrap">
+          <table className="pn-table pn-cards">
+            <thead>
+              <tr>
+                <th scope="col">{t('titleColumn')}</th>
+                <th scope="col">{t('categoryColumn')}</th>
+                <th scope="col">{t('authorColumn')}</th>
+                <th scope="col">{t('dateColumn')}</th>
+                <th scope="col">{t('statusColumn')}</th>
+                <th scope="col" className="num">{t('viewsColumn')}</th>
+                <th scope="col" className="num">{t('actionsColumn')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredPosts.map((post) => (
+                <tr key={post.id}>
+                  <td className="pn-cardtitle">
+                    <span className="pn-post">
+                      {post.featured_image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={post.featured_image} alt="" className="pn-thumb" />
+                      ) : (
+                        <span className="pn-thumb" aria-hidden="true" />
+                      )}
+                      <span className="pn-strong pn-post-t">{post.title}</span>
+                    </span>
+                  </td>
+                  <td data-label={t('categoryColumn')}>{post.category_name || t('noCategory')}</td>
+                  <td data-label={t('authorColumn')}>{post.author_name || t('anonymous')}</td>
+                  <td data-label={t('dateColumn')} style={{ whiteSpace: "nowrap" }}>
+                    {new Date(post.published_at || post.created_at).toLocaleDateString("es-MX")}
+                  </td>
+                  <td data-label={t('statusColumn')}>
+                    <Pill tone={post.status === "published" ? "ok" : "warn"}>
+                      {post.status === "published" ? t('published') : t('draft')}
+                    </Pill>
+                  </td>
+                  <td data-label={t('viewsColumn')} className="num">
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      {post.views}
+                    </span>
+                  </td>
+                  <td className="pn-cardactions">
+                    <span className="pn-actions end">
+                      <Link
+                        href={`/admin/blog/${post.id}/editar`}
+                        className="btn btn-line btn-sm"
+                        aria-label={`${t('editPost')}: ${post.title}`}
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        Editar
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn btn-red btn-sm btn-icon"
+                        aria-label={`${t('deletePost')}: ${post.title}`}
+                        onClick={() => handleDeleteClick(post)}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t('drafts')}</div>
-          <div className="mt-2 text-3xl font-bold text-yellow-600">
-            {posts.filter((p) => p.status === "draft").length}
-          </div>
-        </div>
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t('totalViews')}</div>
-          <div className="mt-2 text-3xl font-bold text-[#D4AF37]">
-            {posts.reduce((sum, p) => sum + p.views, 0)}
-          </div>
-        </div>
-      </div>
+      )}
 
-      {/* Modal de Confirmación de Eliminación */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
-                <Trash2 className="h-5 w-5 text-red-600" />
-              </div>
-              {t('deletePost')}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 pt-3">
-              <p>
-                {t('deleteConfirm')}{" "}
-                <span className="font-semibold text-foreground">
-                  {postToDelete?.title}
-                </span>
-                ?
-              </p>
-              <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                <p className="text-sm text-red-800">
-                  {t('deleteWarning')}
-                </p>
-              </div>
-              {postToDelete && (
-                <div className="rounded-lg bg-muted p-3 text-sm">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="text-muted-foreground">{t('categoryLabel')}</div>
-                    <div className="font-medium">
-                      {postToDelete.category_name || t('noCategory')}
-                    </div>
-                    <div className="text-muted-foreground">{t('statusLabel')}</div>
-                    <div className="font-medium">
-                      {postToDelete.status === "published" ? t('published') : t('draft')}
-                    </div>
-                    <div className="text-muted-foreground">{t('viewsLabel')}</div>
-                    <div className="font-medium">{postToDelete.views}</div>
-                  </div>
-                </div>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteConfirm}
-              disabled={isDeleting}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('deleting')}
-                </>
-              ) : (
-                <>
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  {t('deletePost')}
-                </>
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Confirmación de eliminación */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={t('deletePost')}
+        confirmLabel={t('deletePost')}
+        cancelLabel={t('cancel')}
+        busy={isDeleting}
+        busyLabel={t('deleting')}
+        onConfirm={handleDeleteConfirm}
+      >
+        <p>
+          {t('deleteConfirm')} <strong>{postToDelete?.title}</strong>?
+        </p>
+        <p className="pn-alert bad" style={{ margin: "0 0 10px" }}>{t('deleteWarning')}</p>
+        {postToDelete && (
+          <dl className="pn-kv">
+            <dt>{t('categoryLabel')}</dt>
+            <dd>{postToDelete.category_name || t('noCategory')}</dd>
+            <dt>{t('statusLabel')}</dt>
+            <dd>{postToDelete.status === "published" ? t('published') : t('draft')}</dd>
+            <dt>{t('viewsLabel')}</dt>
+            <dd>{postToDelete.views}</dd>
+          </dl>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

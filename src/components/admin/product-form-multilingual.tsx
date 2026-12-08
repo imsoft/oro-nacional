@@ -2,14 +2,9 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Separator } from "@/components/ui/separator";
-import { Plus, Trash2, Save, Eye, X, ArrowUp, ArrowDown, GripVertical } from "lucide-react";
+import { Plus, Trash2, Save, Eye, ArrowUp, ArrowDown } from "lucide-react";
+import { Pill } from "@/components/admin/panel/ui";
+import { Field, Spinner } from "@/components/admin/panel/kit";
 import { ProductImagesManager } from "./product-images-manager";
 import {
   MultilingualInput,
@@ -34,7 +29,7 @@ import {
 } from "@/lib/supabase/internal-categories";
 import type { InternalCategory, InternalSubcategory } from "@/lib/supabase/internal-categories";
 import { calculateDynamicProductPrice } from "@/lib/supabase/pricing";
-import { Calculator, Loader2 } from "lucide-react";
+import { Calculator } from "lucide-react";
 import { getStoreSettings } from "@/lib/supabase/settings";
 import { toast } from "sonner";
 
@@ -773,50 +768,50 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
     updateField("sizes", newSizes);
   };
 
+  // Categoría interna elegida: define si la cantidad son piezas (Broquel) o gramos
+  const selectedInternalCategory = internalCategories.find(cat => cat.id === formData.internal_category_id);
+  const isBroquelSelected = selectedInternalCategory?.name?.toLowerCase() === "broquel";
+
   if (isPreviewMode) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">{t('productForm.previewTitle')}</h2>
-          <div className="flex items-center gap-2">
-            <LanguageToggle 
-              currentLocale={previewLocale} 
-              onLocaleChange={setPreviewLocale} 
+      <div className="pn-stack">
+        <div className="pn-bar">
+          <h2 className="pn-h3" style={{ fontSize: 15, margin: 0 }}>{t('productForm.previewTitle')}</h2>
+          <div className="pn-actions">
+            <LanguageToggle
+              currentLocale={previewLocale}
+              onLocaleChange={setPreviewLocale}
             />
-            <Button
-              variant="outline"
-              onClick={() => setIsPreviewMode(false)}
-            >
+            <button type="button" className="btn btn-line btn-sm" onClick={() => setIsPreviewMode(false)}>
               Editar
-            </Button>
+            </button>
           </div>
         </div>
 
         <MultilingualPreview locale={previewLocale}>
-          <div className="space-y-4">
+          <div className="pn-stack">
             <div>
-              <h3 className="text-xl font-semibold">
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
                 {formData.name[previewLocale] || t('productForm.noName')}
               </h3>
-              <p className="text-gray-600">
+              <p className="pn-muted" style={{ margin: "2px 0 0" }}>
                 {formData.material[previewLocale] || t('productForm.noMaterial')}
               </p>
             </div>
-            
+
             <div>
-              <h4 className="font-medium mb-2">{t('productForm.description')}</h4>
-              <p className="text-sm text-gray-700">
+              <h4 className="pn-h3">{t('productForm.description')}</h4>
+              <p style={{ margin: 0, fontSize: 13.5, color: "#3A332B" }}>
                 {formData.description[previewLocale] || t('productForm.noDescription')}
               </p>
             </div>
 
-
             {formData.specifications.length > 0 && (
               <div>
-                <h4 className="font-medium mb-2">{t('productForm.specifications')}</h4>
-                <ul className="space-y-1">
+                <h4 className="pn-h3">{t('productForm.specifications')}</h4>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
                   {formData.specifications.map((spec, index) => (
-                    <li key={index} className="text-sm">
+                    <li key={index}>
                       <strong>{spec.spec_key[previewLocale]}:</strong> {spec.spec_value[previewLocale]}
                     </li>
                   ))}
@@ -826,12 +821,12 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
 
             {formData.sizes.length > 0 && (
               <div>
-                <h4 className="font-medium mb-2">{t('productForm.availableSizes')}</h4>
-                <div className="flex flex-wrap gap-2">
+                <h4 className="pn-h3">{t('productForm.availableSizes')}</h4>
+                <div className="pn-chips">
                   {formData.sizes.map((size, index) => (
-                    <span key={index} className="px-2 py-1 bg-gray-200 rounded text-sm">
+                    <Pill key={index} tone="info">
                       {size.size} ({size.stock} {t('productForm.available')})
-                    </span>
+                    </Pill>
                   ))}
                 </div>
               </div>
@@ -843,30 +838,26 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">
-          {productId ? t('productForm.editProduct') : t('productForm.newProduct')}
-        </h2>
-        <div className="flex items-center gap-2">
-          <LanguageToggle 
-            currentLocale={previewLocale} 
-            onLocaleChange={setPreviewLocale} 
-          />
-          <Button
-            variant="outline"
-            onClick={() => setIsPreviewMode(true)}
-            disabled={!formData.name.es || !formData.name.en}
-          >
-            <Eye className="w-4 h-4 mr-2" />
-            {t('productForm.preview')}
-          </Button>
-        </div>
+    <div className="pn-stack">
+      <div className="pn-bar" style={{ justifyContent: "flex-end" }}>
+        <LanguageToggle
+          currentLocale={previewLocale}
+          onLocaleChange={setPreviewLocale}
+        />
+        <button
+          type="button"
+          className="btn btn-line btn-sm"
+          onClick={() => setIsPreviewMode(true)}
+          disabled={!formData.name.es || !formData.name.en}
+        >
+          <Eye className="h-4 w-4" aria-hidden="true" />
+          {t('productForm.preview')}
+        </button>
       </div>
 
       <MultilingualForm onSubmit={handleSubmit}>
         <MultilingualCard title={t('productForm.basicInfo')}>
-          <div className="space-y-4">
+          <div className="pn-stack">
             <MultilingualInput
               label={t('productForm.productName')}
               value={formData.name}
@@ -879,9 +870,9 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
               label={t('productForm.description')}
               value={formData.description}
               onChange={(value) => updateField("description", value)}
-              placeholder={{ 
-                es: "Descripción detallada del producto...", 
-                en: "Detailed product description..." 
+              placeholder={{
+                es: "Descripción detallada del producto...",
+                en: "Detailed product description..."
               }}
               type="textarea"
               required
@@ -898,157 +889,136 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
         </MultilingualCard>
 
         <MultilingualCard title={t('productForm.productDetails')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-3">
-              <Label htmlFor="category">{t('productForm.category')}</Label>
-              <Select
+          <div className="pn-form">
+            <Field label={t('productForm.category')} htmlFor="category">
+              <select
+                id="category"
+                className="in"
                 value={formData.category_id}
-                onValueChange={(value) => {
-                  updateField("category_id", value);
+                onChange={(e) => {
+                  updateField("category_id", e.target.value);
                 }}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={t('productForm.selectCategory')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name.es} / {category.name.en}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                <option value="" disabled>
+                  {t('productForm.selectCategory')}
+                </option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name.es} / {category.name.en}
+                  </option>
+                ))}
+              </select>
+            </Field>
 
-            <div className="space-y-3">
-              <Label htmlFor="available_languages">Idioma</Label>
-              <Select
+            <Field label="Idioma" htmlFor="available_languages">
+              <select
+                id="available_languages"
+                className="in"
                 value={formData.available_languages?.[0] || 'es'}
-                onValueChange={(value) => {
+                onChange={(e) => {
+                  const value = e.target.value;
                   const languages = value === 'es' ? ['es'] : ['en'];
                   updateField("available_languages", languages);
                 }}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecciona idioma" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="es">Español</SelectItem>
-                  <SelectItem value="en">Inglés</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+                <option value="es">Español</option>
+                <option value="en">Inglés</option>
+              </select>
+            </Field>
           </div>
 
           {/* Categorías Internas y Subcategorías */}
-          <div className="space-y-3 mt-4">
-            <Label htmlFor="internal_categories">{t('productForm.internalCategories') || 'Categorías Internas'}</Label>
-            <p className="text-sm text-muted-foreground">
+          <fieldset className="pn-fieldset">
+            <legend className="lbl">{t('productForm.internalCategories') || 'Categorías Internas'}</legend>
+            <p className="pn-hint" style={{ marginTop: 0, marginBottom: 8 }}>
               {t('productForm.internalCategoriesDescription') || 'Selecciona una categoría interna y una subcategoría para este producto (solo uso administrativo)'}
             </p>
-            <div className="space-y-4 mt-2">
-              <RadioGroup
-                value={formData.internal_category_id || ""}
-                onValueChange={(value) => {
-                  shouldRecalculatePricesRef.current = true;
-                  updateField("internal_category_id", value || undefined);
-                  // Si se cambia la categoría, limpiar la subcategoría seleccionada
-                  updateField("internal_subcategory_id", undefined);
-                }}
-                className="space-y-3"
-              >
-                {internalCategories.map((category) => {
-                  const subcategories = internalSubcategories.get(category.id) || [];
-                  const hasSubcategories = subcategories.length > 0;
-                  const isCategorySelected = formData.internal_category_id === category.id;
+            <div className="pn-radiogrid">
+              {internalCategories.map((category) => {
+                const subcategories = internalSubcategories.get(category.id) || [];
+                const hasSubcategories = subcategories.length > 0;
+                const isCategorySelected = formData.internal_category_id === category.id;
 
-                  return (
-                    <div key={category.id} className="border rounded-lg p-3 space-y-2">
-                      {/* Categoría Principal */}
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem
-                          value={category.id}
-                          id={`internal-category-${category.id}`}
-                        />
-                        <Label
-                          htmlFor={`internal-category-${category.id}`}
-                          className="text-sm font-medium cursor-pointer flex items-center gap-2"
-                        >
-                          {category.color && (
-                            <div
-                              className="w-4 h-4 rounded border border-border"
-                              style={{ backgroundColor: category.color }}
-                            />
-                          )}
-                          {category.name}
-                        </Label>
-                      </div>
-
-                      {/* Subcategorías */}
-                      {hasSubcategories && isCategorySelected && (
-                        <div className="ml-6 space-y-2 border-l-2 pl-4">
-                          <RadioGroup
-                            value={formData.internal_subcategory_id || ""}
-                            onValueChange={(value) => {
-                              shouldRecalculatePricesRef.current = true;
-                              updateField("internal_subcategory_id", value || undefined);
-                            }}
-                            className="space-y-2"
-                          >
-                            {subcategories.map((subcategory) => (
-                              <div key={subcategory.id} className="flex items-center space-x-2">
-                                <RadioGroupItem
-                                  value={subcategory.id}
-                                  id={`internal-subcategory-${subcategory.id}`}
-                                />
-                                <Label
-                                  htmlFor={`internal-subcategory-${subcategory.id}`}
-                                  className="text-sm font-normal cursor-pointer flex items-center gap-2"
-                                >
-                                  {subcategory.color && (
-                                    <div
-                                      className="w-3 h-3 rounded border border-border"
-                                      style={{ backgroundColor: subcategory.color }}
-                                    />
-                                  )}
-                                  <span>
-                                    {subcategory.special_code ? (
-                                      <>
-                                        <span className="font-medium">{subcategory.special_code}</span>
-                                        <span className="text-muted-foreground"> - {subcategory.name}</span>
-                                      </>
-                                    ) : (
-                                      subcategory.name
-                                    )}
-                                  </span>
-                                </Label>
-                              </div>
-                            ))}
-                          </RadioGroup>
-                        </div>
+                return (
+                  <div key={category.id} className={`pn-radiobox${isCategorySelected ? " on" : ""}`}>
+                    {/* Categoría Principal */}
+                    <label className="pn-check" htmlFor={`internal-category-${category.id}`}>
+                      <input
+                        type="radio"
+                        name="internal-category"
+                        id={`internal-category-${category.id}`}
+                        value={category.id}
+                        checked={isCategorySelected}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          shouldRecalculatePricesRef.current = true;
+                          updateField("internal_category_id", value || undefined);
+                          // Si se cambia la categoría, limpiar la subcategoría seleccionada
+                          updateField("internal_subcategory_id", undefined);
+                        }}
+                      />
+                      {category.color && (
+                        <span className="pn-swatch" style={{ backgroundColor: category.color }} aria-hidden="true" />
                       )}
-                    </div>
-                  );
-                })}
-              </RadioGroup>
-              {internalCategories.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  {t('productForm.noInternalCategories') || 'No hay categorías internas disponibles'}
-                </p>
-              )}
-            </div>
-          </div>
+                      {category.name}
+                    </label>
 
-          <div className="flex items-center space-x-2 mt-4">
-            <Checkbox
+                    {/* Subcategorías */}
+                    {hasSubcategories && isCategorySelected && (
+                      <div className="pn-subradios" role="radiogroup" aria-label={`Subcategorías de ${category.name}`}>
+                        {subcategories.map((subcategory) => (
+                          <label key={subcategory.id} className="pn-check" htmlFor={`internal-subcategory-${subcategory.id}`} style={{ fontWeight: 500 }}>
+                            <input
+                              type="radio"
+                              name="internal-subcategory"
+                              id={`internal-subcategory-${subcategory.id}`}
+                              value={subcategory.id}
+                              checked={formData.internal_subcategory_id === subcategory.id}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                shouldRecalculatePricesRef.current = true;
+                                updateField("internal_subcategory_id", value || undefined);
+                              }}
+                            />
+                            {subcategory.color && (
+                              <span className="pn-swatch sm" style={{ backgroundColor: subcategory.color }} aria-hidden="true" />
+                            )}
+                            <span>
+                              {subcategory.special_code ? (
+                                <>
+                                  <strong>{subcategory.special_code}</strong>
+                                  <span className="pn-muted"> - {subcategory.name}</span>
+                                </>
+                              ) : (
+                                subcategory.name
+                              )}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {internalCategories.length === 0 && (
+              <p className="pn-note">
+                {t('productForm.noInternalCategories') || 'No hay categorías internas disponibles'}
+              </p>
+            )}
+          </fieldset>
+
+          <label className="pn-check" htmlFor="is_active" style={{ marginTop: 10 }}>
+            <input
+              type="checkbox"
               id="is_active"
               checked={formData.is_active}
-              onCheckedChange={(checked) => {
-                updateField("is_active", checked === true);
+              onChange={(e) => {
+                updateField("is_active", e.target.checked === true);
               }}
             />
-            <Label htmlFor="is_active" className="cursor-pointer">{t('productForm.activeProduct')}</Label>
-          </div>
+            {t('productForm.activeProduct')}
+          </label>
         </MultilingualCard>
 
         <MultilingualCard title={t('productForm.images')}>
@@ -1065,19 +1035,19 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
         </MultilingualCard>
 
         <MultilingualCard title={t('productForm.specifications')}>
-          <div className="space-y-4">
+          <div className="pn-stack">
             {formData.specifications.map((spec, index) => (
-              <div key={index} className="border rounded-lg p-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-medium">{t('productForm.specification')} {index + 1}</h4>
-                  <Button
+              <div key={index} className="pn-box pn-stack">
+                <div className="pn-bar">
+                  <h4 className="pn-h3" style={{ margin: 0 }}>{t('productForm.specification')} {index + 1}</h4>
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
+                    className="btn btn-red btn-icon"
                     onClick={() => removeSpecification(index)}
+                    aria-label={`Quitar ${t('productForm.specification').toLowerCase()} ${index + 1}`}
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
 
                 <MultilingualInput
@@ -1096,218 +1066,192 @@ export function ProductForm({ productId, onSuccess, onCancel }: ProductFormProps
               </div>
             ))}
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={addSpecification}
-              className="w-full"
-            >
-              <Plus className="w-4 h-4 mr-2" />
+            <button type="button" className="btn btn-line" onClick={addSpecification} style={{ width: "100%" }}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
               {t('productForm.addSpecification')}
-            </Button>
+            </button>
           </div>
         </MultilingualCard>
 
         <MultilingualCard title={t('productForm.availableSizesTitle')}>
           {/* Mostrar precio base de la subcategoría */}
           {formData.internal_subcategory_id && subcategoryBasePrice !== null && (
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm font-medium text-blue-900">
+            <div className="pn-box gold" style={{ marginBottom: 12 }}>
+              <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600 }}>
                 {loadingBasePrice ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <Spinner />
                     Calculando precio base...
                   </span>
                 ) : (
                   <>
-                    <>
-                      <span className="text-blue-700">💰 Precio base:</span>{' '}
-                      <span className="font-bold text-[#D4AF37]">
-                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subcategoryBasePrice)}
-                      </span>
-                    </>
+                    Precio base:{' '}
+                    <strong style={{ fontSize: 16, color: "#1B1515" }}>
+                      {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subcategoryBasePrice)}
+                    </strong>
                   </>
                 )}
               </p>
-              <p className="text-xs text-blue-600 mt-1">
-                {(() => {
-                  const selectedCategory = internalCategories.find(cat => cat.id === formData.internal_category_id);
-                  const isBroquel = selectedCategory?.name?.toLowerCase() === "broquel";
-                  return isBroquel
-                    ? "Los precios de las tallas se calcularán proporcionalmente según las piezas"
-                    : "Los precios de las tallas se calcularán proporcionalmente según sus gramos";
-                })()}
+              <p className="pn-hint">
+                {isBroquelSelected
+                  ? "Los precios de las tallas se calcularán proporcionalmente según las piezas"
+                  : "Los precios de las tallas se calcularán proporcionalmente según sus gramos"}
               </p>
             </div>
           )}
-          <div className="space-y-4">
-            {formData.sizes.map((size, index) => (
-              <div key={index} className="flex items-end gap-4 border rounded-lg p-4">
-                {/* Botones de reordenamiento */}
-                <div className="flex flex-col gap-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => moveSize(index, "up")}
-                    disabled={index === 0}
-                    className="h-8 w-8 p-0"
-                    title="Mover arriba"
-                  >
-                    <ArrowUp className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => moveSize(index, "down")}
-                    disabled={index === formData.sizes.length - 1}
-                    className="h-8 w-8 p-0"
-                    title="Mover abajo"
-                  >
-                    <ArrowDown className="w-4 h-4" />
-                  </Button>
-                </div>
+          <div className="pn-stack">
+            {formData.sizes.map((size, index) => {
+              const qtyLabel = isBroquelSelected ? "Piezas" : t('productForm.grams');
+              const qtyPlaceholder = isBroquelSelected ? "1.0" : "0.000";
+              const qtyStep = isBroquelSelected ? "0.01" : "0.001";
+              return (
+                <div key={index} className="pn-sizerow">
+                  {/* Botones de reordenamiento */}
+                  <div className="pn-sizemove">
+                    <button
+                      type="button"
+                      className="btn btn-line btn-icon"
+                      onClick={() => moveSize(index, "up")}
+                      disabled={index === 0}
+                      title="Mover arriba"
+                      aria-label={`Mover talla ${index + 1} arriba`}
+                    >
+                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-line btn-icon"
+                      onClick={() => moveSize(index, "down")}
+                      disabled={index === formData.sizes.length - 1}
+                      title="Mover abajo"
+                      aria-label={`Mover talla ${index + 1} abajo`}
+                    >
+                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
 
-                <div className="flex-1">
-                  <Label htmlFor={`size-${index}`} className="mb-2 block">{t('productForm.size')}</Label>
-                  <Input
-                    id={`size-${index}`}
-                    value={size.size}
-                    onChange={(e) => updateSize(index, "size", e.target.value)}
-                    placeholder="Ej: 5, 6, 7, 8"
-                  />
-                </div>
-                <div className="flex-1">
-                  <Label htmlFor={`price-${index}`} className="mb-2 block">Precio (MXN)</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id={`price-${index}`}
+                  <Field label={t('productForm.size')} htmlFor={`size-${index}`}>
+                    <input
+                      id={`size-${index}`}
+                      className="in"
+                      value={size.size}
+                      onChange={(e) => updateSize(index, "size", e.target.value)}
+                      placeholder="Ej: 5, 6, 7, 8"
+                    />
+                  </Field>
+                  <Field label="Precio (MXN)" htmlFor={`price-${index}`}>
+                    <span style={{ display: "flex", gap: 6 }}>
+                      <input
+                        id={`price-${index}`}
+                        className="in num"
+                        type="number"
+                        value={size.price}
+                        onChange={(e) => updateSize(index, "price", parseFloat(e.target.value) || 0)}
+                        placeholder="0.00"
+                        step="0.01"
+                        disabled
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-line btn-icon"
+                        style={{ minHeight: 36, width: 36, minWidth: 36 }}
+                        onClick={() => calculatePriceForSize(index)}
+                        disabled={calculatingPriceForIndex === index || !formData.internal_category_id || !formData.internal_subcategory_id || !size.weight}
+                        title="Calcular precio usando la calculadora"
+                        aria-label={`Calcular precio de la talla ${index + 1}`}
+                      >
+                        {calculatingPriceForIndex === index ? (
+                          <Spinner />
+                        ) : (
+                          <Calculator className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </span>
+                  </Field>
+                  <Field
+                    label={
+                      <>
+                        Precio (USD) <span className="pn-muted" style={{ fontWeight: 500 }}>(auto)</span>
+                      </>
+                    }
+                    htmlFor={`price-usd-${index}`}
+                  >
+                    <input
+                      id={`price-usd-${index}`}
+                      className="in num"
                       type="number"
-                      value={size.price}
-                      onChange={(e) => updateSize(index, "price", parseFloat(e.target.value) || 0)}
+                      value={size.price_usd ?? (size.price > 0 && exchangeRate > 0 ? Math.round((size.price / exchangeRate) * 100) / 100 : '')}
+                      onChange={(e) => {
+                        const value = e.target.value === '' ? null : parseFloat(e.target.value);
+                        updateSize(index, "price_usd", value);
+                      }}
                       placeholder="0.00"
                       step="0.01"
-                      className="flex-1"
                       disabled
+                      title="Se calcula automáticamente desde MXN."
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => calculatePriceForSize(index)}
-                      disabled={calculatingPriceForIndex === index || !formData.internal_category_id || !formData.internal_subcategory_id || !size.weight}
-                      className="h-10 px-3"
-                      title="Calcular precio usando la calculadora"
-                    >
-                      {calculatingPriceForIndex === index ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Calculator className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </div>
+                  </Field>
+                  <Field label={qtyLabel} htmlFor={`grams-${index}`}>
+                    <input
+                      id={`grams-${index}`}
+                      className="in num"
+                      type="number"
+                      step={qtyStep}
+                      min="0"
+                      value={size.weight !== undefined ? size.weight : ""}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "" || value === null) {
+                          updateSize(index, "weight", undefined);
+                        } else {
+                          const parsed = parseFloat(value);
+                          updateSize(index, "weight", isNaN(parsed) ? undefined : parsed);
+                        }
+                      }}
+                      placeholder={qtyPlaceholder}
+                    />
+                  </Field>
+                  <Field label={t('productForm.stock')} htmlFor={`stock-${index}`}>
+                    <input
+                      id={`stock-${index}`}
+                      className="in num"
+                      type="number"
+                      value={size.stock}
+                      onChange={(e) => updateSize(index, "stock", parseInt(e.target.value) || 0)}
+                      placeholder="0"
+                    />
+                  </Field>
+                  <button
+                    type="button"
+                    className="btn btn-red btn-icon pn-sizedel"
+                    style={{ minHeight: 36, width: 36, minWidth: 36 }}
+                    onClick={() => removeSize(index)}
+                    title="Eliminar talla"
+                    aria-label={`Eliminar talla ${index + 1}`}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
-                <div className="flex-1">
-                  <Label htmlFor={`price-usd-${index}`} className="mb-2 block">
-                    Precio (USD) 
-                    <span className="text-xs text-muted-foreground ml-1">(auto)</span>
-                  </Label>
-                  <Input
-                    id={`price-usd-${index}`}
-                    type="number"
-                    value={size.price_usd ?? (size.price > 0 && exchangeRate > 0 ? Math.round((size.price / exchangeRate) * 100) / 100 : '')}
-                    onChange={(e) => {
-                      const value = e.target.value === '' ? null : parseFloat(e.target.value);
-                      updateSize(index, "price_usd", value);
-                    }}
-                    placeholder="0.00"
-                    step="0.01"
-                    className="flex-1"
-                    disabled
-                    title="Se calcula automáticamente desde MXN."
-                  />
-                </div>
-                <div className="flex-1">
-                  {(() => {
-                    // Determinar el label según la categoría interna seleccionada
-                    const selectedCategory = internalCategories.find(cat => cat.id === formData.internal_category_id);
-                    const isBroquel = selectedCategory?.name?.toLowerCase() === "broquel";
-                    const label = isBroquel ? "Piezas" : t('productForm.grams');
-                    const placeholder = isBroquel ? "1.0" : "0.000";
-                    const step = isBroquel ? "0.01" : "0.001";
-                    
-                    return (
-                      <>
-                        <Label htmlFor={`grams-${index}`} className="mb-2 block">{label}</Label>
-                        <Input
-                          id={`grams-${index}`}
-                          type="number"
-                          step={step}
-                          min="0"
-                          value={size.weight !== undefined ? size.weight : ""}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            if (value === "" || value === null) {
-                              updateSize(index, "weight", undefined);
-                            } else {
-                              const parsed = parseFloat(value);
-                              updateSize(index, "weight", isNaN(parsed) ? undefined : parsed);
-                            }
-                          }}
-                          placeholder={placeholder}
-                        />
-                      </>
-                    );
-                  })()}
-                </div>
-                <div className="flex-1">
-                  <Label htmlFor={`stock-${index}`} className="mb-2 block">{t('productForm.stock')}</Label>
-                  <Input
-                    id={`stock-${index}`}
-                    type="number"
-                    value={size.stock}
-                    onChange={(e) => updateSize(index, "stock", parseInt(e.target.value) || 0)}
-                    placeholder="0"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => removeSize(index)}
-                  className="h-10 w-10 p-0"
-                  title="Eliminar talla"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            ))}
+              );
+            })}
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={addSize}
-              className="w-full"
-            >
-              <Plus className="w-4 h-4 mr-2" />
+            <button type="button" className="btn btn-line" onClick={addSize} style={{ width: "100%" }}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
               {t('productForm.addSize')}
-            </Button>
+            </button>
           </div>
         </MultilingualCard>
 
-        <Separator />
-
-        <div className="flex items-center justify-end gap-4">
+        <div className="pn-formfoot">
           {onCancel && (
-            <Button type="button" variant="outline" onClick={onCancel}>
+            <button type="button" className="btn btn-line" onClick={onCancel}>
               {t('productForm.cancel')}
-            </Button>
+            </button>
           )}
-          <Button type="submit" disabled={isLoading}>
-            <Save className="w-4 h-4 mr-2" />
+          <button type="submit" className="btn btn-pri" disabled={isLoading}>
+            {isLoading ? <Spinner /> : <Save className="h-4 w-4" aria-hidden="true" />}
             {isLoading ? t('products.saving') : t('products.saveProduct')}
-          </Button>
+          </button>
         </div>
       </MultilingualForm>
     </div>

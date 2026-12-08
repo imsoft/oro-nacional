@@ -1,12 +1,12 @@
 "use client";
 
+// Tabla de costos por modelo de broquel con descarga y carga desde Excel
+// (estilo del panel: PanelCard, pn-table y PanelDialog para la revisión).
 import { useMemo, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, XCircle } from "lucide-react";
+import { AlertCircle, Download, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Pill, type PillTone } from "@/components/admin/panel/ui";
+import { PanelCard, PanelDialog, Spinner } from "@/components/admin/panel/kit";
 import {
   calculateBroquelBreakdown,
   upsertSubcategoryBroquelPricing,
@@ -56,6 +56,13 @@ const samePricing = (a: SubcategoryBroquelPricingData, b: SubcategoryBroquelPric
   Math.abs(a.merma - b.merma) < 1e-6 &&
   Math.abs(a.laborCost - b.laborCost) < 1e-6 &&
   Math.abs(a.stoneCost - b.stoneCost) < 1e-6;
+
+const statusTone: Record<RowStatus, PillTone> = {
+  new: "info",
+  update: "ok",
+  same: "mute",
+  error: "bad",
+};
 
 const statusLabel: Record<RowStatus, string> = {
   new: "Nuevo",
@@ -215,95 +222,79 @@ export function BroquelCostsPanel({ models, parameters, onImported }: BroquelCos
   };
 
   return (
-    <Card>
-      <CardHeader className="gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1.5">
-          <CardTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-[#D4AF37]" aria-hidden="true" />
-            Costos por modelo
-          </CardTitle>
-          <CardDescription>
-            Costo broquel = (costo oro con merma + mano de obra + piedra) × PZ. Costo final = con utilidad, comisión, IVA
-            y Stripe. El envío no se incluye.
-          </CardDescription>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={handleExport} disabled={isExporting || models.length === 0}>
-            {isExporting ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-            )}
+    <PanelCard
+      title="Costos por modelo"
+      sub="Costo broquel = (costo oro con merma + mano de obra + piedra) × PZ. Costo final = con utilidad, comisión, IVA y Stripe. El envío no se incluye."
+      actions={
+        <>
+          <button type="button" className="btn btn-line btn-sm" onClick={handleExport} disabled={isExporting || models.length === 0}>
+            {isExporting ? <Spinner /> : <Download className="h-4 w-4" aria-hidden="true" />}
             Descargar Excel
-          </Button>
-          <Button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            disabled={isParsing}
-            className="bg-[#D4AF37] text-[#1a1a1a] hover:bg-[#B8941E]"
-          >
-            {isParsing ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
-            )}
-            Subir Excel
-          </Button>
+          </button>
+          <button type="button" className="up" style={{ minHeight: 32, padding: "0 12px", fontSize: 12.5 }} onClick={() => fileInput.current?.click()} disabled={isParsing}>
+            {isParsing ? <Spinner /> : <Upload className="h-4 w-4" aria-hidden="true" />}
+            Subir Excel de costos
+          </button>
           <input
             ref={fileInput}
             type="file"
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="sr-only"
+            tabIndex={-1}
             aria-label="Subir Excel de costos de broqueles"
             onChange={(e) => handleFile(e.target.files?.[0])}
           />
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Input
-          type="search"
-          placeholder="Buscar por código o descripción"
-          aria-label="Buscar modelo"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-sm"
-        />
-        <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+        </>
+      }
+    >
+      <div className="pn-stack">
+        <label className="pn-inicon" style={{ maxWidth: 360 }}>
+          <span className="sr-only">Buscar modelo</span>
+          <Search size={16} aria-hidden="true" />
+          <input
+            className="in"
+            type="search"
+            placeholder="Buscar por código o descripción"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        <div className="card pn-tablewrap" style={{ boxShadow: "none" }} tabIndex={0} role="region" aria-label="Tabla de costos por modelo">
+          <table className="pn-table pn-tight" style={{ minWidth: 860 }}>
+            <thead>
               <tr>
-                <th className="px-3 py-2">Código</th>
-                <th className="px-3 py-2">Descripción</th>
-                <th className="px-3 py-2 text-right">Kilataje</th>
-                <th className="px-3 py-2 text-right">Oro (g)</th>
-                <th className="px-3 py-2 text-right">Merma</th>
-                <th className="px-3 py-2 text-right">Costo oro con merma</th>
-                <th className="px-3 py-2 text-right">Mano de obra</th>
-                <th className="px-3 py-2 text-right">Piedra</th>
-                <th className="px-3 py-2 text-right">Costo broquel</th>
-                <th className="px-3 py-2 text-right">Costo final</th>
+                <th scope="col">Código</th>
+                <th scope="col">Descripción</th>
+                <th scope="col" className="num">Kilataje</th>
+                <th scope="col" className="num">Oro (g)</th>
+                <th scope="col" className="num">Merma</th>
+                <th scope="col" className="num">Costo oro con merma</th>
+                <th scope="col" className="num">Mano de obra</th>
+                <th scope="col" className="num">Piedra</th>
+                <th scope="col" className="num">Costo broquel</th>
+                <th scope="col" className="num">Costo final</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-3 py-8 text-center text-muted-foreground">
+                  <td colSpan={10} className="pn-empty">
                     {models.length === 0 ? "Aún no hay modelos. Sube el Excel para cargarlos." : "Sin resultados"}
                   </td>
                 </tr>
               ) : (
                 filtered.map(({ model, breakdown }) => (
-                  <tr key={model.id} className="border-t">
-                    <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{model.code || "—"}</td>
-                    <td className="px-3 py-2 min-w-48">{model.name}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{model.pricing.carats}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{model.pricing.goldGrams}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{model.pricing.merma}%</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatMXN(breakdown.goldCostWithMerma)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatMXN(model.pricing.laborCost)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatMXN(model.pricing.stoneCost)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums font-semibold">{formatMXN(breakdown.broquelCost)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums font-bold text-[#B8941E]">
+                  <tr key={model.id}>
+                    <td className="pn-code" style={{ whiteSpace: "nowrap" }}>{model.code || "—"}</td>
+                    <td style={{ minWidth: 180 }}>{model.name}</td>
+                    <td className="num">{model.pricing.carats}</td>
+                    <td className="num">{model.pricing.goldGrams}</td>
+                    <td className="num">{model.pricing.merma}%</td>
+                    <td className="num">{formatMXN(breakdown.goldCostWithMerma)}</td>
+                    <td className="num">{formatMXN(model.pricing.laborCost)}</td>
+                    <td className="num">{formatMXN(model.pricing.stoneCost)}</td>
+                    <td className="num pn-strong">{formatMXN(breakdown.broquelCost)}</td>
+                    <td className="num" style={{ fontWeight: 800, color: "#3F5A48" }}>
                       {formatMXN(breakdown.finalPrice)}
                     </td>
                   </tr>
@@ -312,66 +303,69 @@ export function BroquelCostsPanel({ models, parameters, onImported }: BroquelCos
             </tbody>
           </table>
         </div>
-      </CardContent>
+      </div>
 
-      <Dialog open={dialogOpen} onOpenChange={(open) => !isSaving && setDialogOpen(open)}>
-        <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Revisa los costos antes de guardar</DialogTitle>
-            <DialogDescription>
-              {preview.length} modelos en el archivo · {counts.update} cambian · {counts.new} nuevos · {counts.same} sin
-              cambios
-              {counts.error > 0 && ` · ${counts.error} con errores (no se guardan)`}. Los costos finales usan los parámetros
-              actuales de la plataforma.
-            </DialogDescription>
-          </DialogHeader>
-
+      <PanelDialog
+        open={dialogOpen}
+        onOpenChange={(open) => !isSaving && setDialogOpen(open)}
+        size="lg"
+        title="Revisa los costos antes de guardar"
+        description={
+          <>
+            {preview.length} modelos en el archivo · {counts.update} cambian · {counts.new} nuevos · {counts.same} sin cambios
+            {counts.error > 0 && ` · ${counts.error} con errores (no se guardan)`}. Los costos finales usan los parámetros
+            actuales de la plataforma.
+          </>
+        }
+        footer={
+          <>
+            <p className="pn-note" aria-live="polite" style={{ flex: "1 1 260px", alignSelf: "center" }}>
+              {isSaving
+                ? `Guardando ${progress} de ${pending.length}…`
+                : "Guardar actualiza los costos de la calculadora. Los precios de la tienda cambian hasta que uses “Aplicar a todos”."}
+            </p>
+            <button type="button" className="btn btn-line" onClick={() => setDialogOpen(false)} disabled={isSaving}>
+              Cancelar
+            </button>
+            <button type="button" className="btn btn-pri" onClick={handleSave} disabled={isSaving || pending.length === 0}>
+              {isSaving && <Spinner />}
+              Guardar {pending.length} modelo{pending.length === 1 ? "" : "s"}
+            </button>
+          </>
+        }
+      >
+        <div className="pn-stack">
           {fileErrors.length > 0 && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 space-y-1">
+            <div role="alert" className="pn-alert bad" style={{ flexDirection: "column", alignItems: "flex-start" }}>
               {fileErrors.map((error, i) => (
-                <p key={i} className="flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                <span key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                  <AlertCircle className="h-4 w-4" style={{ marginTop: 2, flex: "0 0 auto" }} aria-hidden="true" />
                   {error}
-                </p>
+                </span>
               ))}
             </div>
           )}
 
           {preview.length > 0 && (
-            <div className="overflow-x-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <div className="card pn-tablewrap" style={{ boxShadow: "none" }} tabIndex={0} role="region" aria-label="Modelos del archivo">
+              <table className="pn-table" style={{ minWidth: 720 }}>
+                <thead>
                   <tr>
-                    <th className="px-3 py-2">Estado</th>
-                    <th className="px-3 py-2">Código</th>
-                    <th className="px-3 py-2">Descripción</th>
-                    <th className="px-3 py-2 text-right">Costo broquel</th>
-                    <th className="px-3 py-2 text-right">Costo final actual</th>
-                    <th className="px-3 py-2 text-right">Costo final nuevo</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Descripción</th>
+                    <th scope="col" className="num">Costo broquel</th>
+                    <th scope="col" className="num">Costo final actual</th>
+                    <th scope="col" className="num">Costo final nuevo</th>
                   </tr>
                 </thead>
                 <tbody>
                   {preview.map((row) => (
-                    <tr key={`${row.row}-${row.code}`} className="border-t align-top">
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 font-medium ${
-                            row.status === "error"
-                              ? "text-red-700"
-                              : row.status === "same"
-                                ? "text-muted-foreground"
-                                : "text-green-700"
-                          }`}
-                        >
-                          {row.status === "error" ? (
-                            <XCircle className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          )}
-                          {statusLabel[row.status]}
-                        </span>
+                    <tr key={`${row.row}-${row.code}`} style={{ verticalAlign: "top" }}>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <Pill tone={statusTone[row.status]}>{statusLabel[row.status]}</Pill>
                         {row.errors.length > 0 && (
-                          <ul className="mt-1 text-xs text-red-700">
+                          <ul className="pn-err" style={{ margin: "4px 0 0", paddingLeft: 0, listStyle: "none", whiteSpace: "normal" }}>
                             {row.errors.map((e, i) => (
                               <li key={i}>
                                 Fila {row.row}: {e}
@@ -380,47 +374,19 @@ export function BroquelCostsPanel({ models, parameters, onImported }: BroquelCos
                           </ul>
                         )}
                       </td>
-                      <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{row.code || "—"}</td>
-                      <td className="px-3 py-2">{row.model?.name || row.description}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {row.status === "error" ? "—" : formatMXN(row.newBroquelCost)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                        {row.currentFinal !== undefined ? formatMXN(row.currentFinal) : "—"}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums font-semibold">
-                        {row.status === "error" ? "—" : formatMXN(row.newFinal)}
-                      </td>
+                      <td className="pn-code" style={{ whiteSpace: "nowrap" }}>{row.code || "—"}</td>
+                      <td>{row.model?.name || row.description}</td>
+                      <td className="num">{row.status === "error" ? "—" : formatMXN(row.newBroquelCost)}</td>
+                      <td className="num pn-muted">{row.currentFinal !== undefined ? formatMXN(row.currentFinal) : "—"}</td>
+                      <td className="num pn-strong">{row.status === "error" ? "—" : formatMXN(row.newFinal)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-muted-foreground" aria-live="polite">
-              {isSaving
-                ? `Guardando ${progress} de ${pending.length}…`
-                : "Guardar actualiza los costos de la calculadora. Los precios de la tienda cambian hasta que uses “Aplicar a todos”."}
-            </p>
-            <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={isSaving}>
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving || pending.length === 0}
-                className="bg-[#D4AF37] text-[#1a1a1a] hover:bg-[#B8941E]"
-              >
-                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                Guardar {pending.length} modelo{pending.length === 1 ? "" : "s"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </Card>
+        </div>
+      </PanelDialog>
+    </PanelCard>
   );
 }

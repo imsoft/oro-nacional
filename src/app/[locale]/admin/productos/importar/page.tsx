@@ -10,13 +10,12 @@ import {
   Download,
   FileArchive,
   FileSpreadsheet,
-  Loader2,
   Upload,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Pill } from "@/components/admin/panel/ui";
+import { PanelCard, PanelHead, Spinner } from "@/components/admin/panel/kit";
 import { getCategories, createProduct } from "@/lib/supabase/products-multilingual";
 import { getAllProducts } from "@/lib/supabase/products";
 import {
@@ -281,294 +280,299 @@ export default function ImportProductsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link
-          href="/admin/productos"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Volver a productos
-        </Link>
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <FileSpreadsheet className="h-6 w-6 text-[#D4AF37]" aria-hidden="true" />
-          Importar productos desde Excel
-        </h2>
-        <p className="text-muted-foreground">
-          Llena la plantilla, súbela con un ZIP de fotos y revisa la vista previa antes de crear los productos.
-        </p>
-      </div>
+    <div className="c-productos pn-stack">
+      <PanelHead
+        back={
+          <Link href="/admin/productos">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Volver a productos
+          </Link>
+        }
+        title={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <FileSpreadsheet className="h-5 w-5" aria-hidden="true" style={{ color: "#7E6637" }} />
+            Importar productos desde Excel
+          </span>
+        }
+        sub="Llena la plantilla, súbela con un ZIP de fotos y revisa la vista previa antes de crear los productos."
+      />
 
       {/* Paso 1: plantilla */}
-      <section className="rounded-lg border bg-card p-6 space-y-3">
-        <h3 className="font-semibold text-foreground">1. Descarga la plantilla</h3>
-        <p className="text-sm text-muted-foreground">
-          Incluye instrucciones, un ejemplo y listas con las categorías actuales de la tienda. Una fila por talla; repite la
-          misma Clave en las tallas de un producto.
-        </p>
-        <Button
+      <PanelCard
+        title="1. Descarga la plantilla"
+        sub="Incluye instrucciones, un ejemplo y listas con las categorías actuales de la tienda. Una fila por talla; repite la misma Clave en las tallas de un producto."
+      >
+        <button
           type="button"
-          variant="outline"
+          className="btn btn-line"
           onClick={handleDownloadTemplate}
           disabled={loadingLookups || !templateLists}
         >
-          {loadingLookups ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-          )}
+          {loadingLookups ? <Spinner /> : <Download className="h-4 w-4" aria-hidden="true" />}
           Descargar plantilla (.xlsx)
-        </Button>
-      </section>
+        </button>
+      </PanelCard>
 
       {/* Paso 2: subir */}
       {(step === "upload" || step === "review") && (
-        <section className="rounded-lg border bg-card p-6 space-y-4">
-          <h3 className="font-semibold text-foreground">2. Sube tus archivos</h3>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="excel-file">
-                Plantilla llena (.xlsx) <span className="text-red-600" aria-hidden="true">*</span>
-              </Label>
-              <input
-                ref={excelInput}
-                id="excel-file"
-                type="file"
-                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                onChange={(e) => {
-                  setExcelFile(e.target.files?.[0] ?? null);
-                  setStep("upload");
-                }}
-                className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#D4AF37]/15 file:px-3 file:py-2 file:text-sm file:font-medium file:text-[#1a1a1a] hover:file:bg-[#D4AF37]/25 cursor-pointer"
-              />
+        <PanelCard title="2. Sube tus archivos">
+          <div className="pn-form">
+            <div className="fld">
+              <span className="lbl" id="excel-file-lbl">
+                Plantilla llena (.xlsx) <span className="pn-req" aria-hidden="true">*</span>
+              </span>
+              <div className="pn-filepick">
+                <label className="up" htmlFor="excel-file">
+                  <input
+                    ref={excelInput}
+                    id="excel-file"
+                    type="file"
+                    aria-labelledby="excel-file-lbl"
+                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    onChange={(e) => {
+                      setExcelFile(e.target.files?.[0] ?? null);
+                      setStep("upload");
+                    }}
+                  />
+                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                  Elegir Excel
+                </label>
+                <span className="pn-filename">{excelFile ? excelFile.name : "Ningún archivo elegido"}</span>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="zip-file">
-                Fotos en ZIP <span className="font-normal text-muted-foreground">(opcional)</span>
-              </Label>
-              <input
-                ref={zipInput}
-                id="zip-file"
-                type="file"
-                accept=".zip,application/zip"
-                onChange={(e) => {
-                  setZipFile(e.target.files?.[0] ?? null);
-                  setStep("upload");
-                }}
-                className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#D4AF37]/15 file:px-3 file:py-2 file:text-sm file:font-medium file:text-[#1a1a1a] hover:file:bg-[#D4AF37]/25 cursor-pointer"
-              />
-              <p className="text-xs text-muted-foreground">
-                Fotos .jpg, .png o .webp. Sus nombres deben coincidir con la columna Imágenes.
-              </p>
+            <div className="fld">
+              <span className="lbl" id="zip-file-lbl">
+                Fotos en ZIP <span className="pn-muted" style={{ fontWeight: 400 }}>(opcional)</span>
+              </span>
+              <div className="pn-filepick">
+                <label className="up" htmlFor="zip-file">
+                  <input
+                    ref={zipInput}
+                    id="zip-file"
+                    type="file"
+                    aria-labelledby="zip-file-lbl"
+                    accept=".zip,application/zip"
+                    onChange={(e) => {
+                      setZipFile(e.target.files?.[0] ?? null);
+                      setStep("upload");
+                    }}
+                  />
+                  <FileArchive className="h-4 w-4" aria-hidden="true" />
+                  Elegir ZIP
+                </label>
+                <span className="pn-filename">{zipFile ? zipFile.name : "Ningún archivo elegido"}</span>
+              </div>
+              <p className="pn-hint">Fotos .jpg, .png o .webp. Sus nombres deben coincidir con la columna Imágenes.</p>
             </div>
           </div>
-          <Button
-            type="button"
-            onClick={handleReview}
-            disabled={!excelFile || isParsing || !lookups}
-            className="bg-[#D4AF37] text-[#1a1a1a] hover:bg-[#B8941E]"
-          >
-            {isParsing ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                Revisando archivo…
-              </>
-            ) : (
-              <>
-                <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
-                Revisar archivo
-              </>
-            )}
-          </Button>
+          <div style={{ marginTop: 14 }}>
+            <button
+              type="button"
+              className="btn btn-pri"
+              onClick={handleReview}
+              disabled={!excelFile || isParsing || !lookups}
+            >
+              {isParsing ? <Spinner /> : <Upload className="h-4 w-4" aria-hidden="true" />}
+              {isParsing ? "Revisando archivo…" : "Revisar archivo"}
+            </button>
+          </div>
 
           {fileErrors.length > 0 && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 space-y-1">
+            <div role="alert" className="pn-alert bad" style={{ marginTop: 12, flexDirection: "column", alignItems: "stretch" }}>
               {fileErrors.map((error, i) => (
-                <p key={i} className="flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                <p key={i} style={{ margin: 0, display: "flex", gap: 8, alignItems: "flex-start" }}>
+                  <AlertCircle className="h-4 w-4" aria-hidden="true" style={{ flex: "0 0 auto", marginTop: 2 }} />
                   {error}
                 </p>
               ))}
             </div>
           )}
-        </section>
+        </PanelCard>
       )}
 
       {/* Paso 3: vista previa */}
       {step === "review" && (
-        <section className="rounded-lg border bg-card overflow-hidden">
-          <div className="p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b">
-            <div>
-              <h3 className="font-semibold text-foreground">3. Revisa antes de importar</h3>
-              <p className="text-sm text-muted-foreground">
-                {products.length} productos en el archivo ·{" "}
-                <span className="text-green-700 font-medium">{validProducts.length} listos</span>
-                {invalidCount > 0 && (
-                  <>
-                    {" "}· <span className="text-red-700 font-medium">{invalidCount} con errores (no se importan)</span>
-                  </>
-                )}
-              </p>
-            </div>
-            <Button
-              type="button"
-              onClick={handleImport}
-              disabled={validProducts.length === 0}
-              className="bg-[#D4AF37] text-[#1a1a1a] hover:bg-[#B8941E]"
-            >
-              Importar {validProducts.length} producto{validProducts.length === 1 ? "" : "s"}
-            </Button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Clave</th>
-                  <th className="px-4 py-3">Producto</th>
-                  <th className="px-4 py-3">Categoría</th>
-                  <th className="px-4 py-3">Tallas</th>
-                  <th className="px-4 py-3">Precio</th>
-                  <th className="px-4 py-3">Fotos</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((p) => {
-                  const hasErrors = p.errors.length > 0;
-                  const messages = [...p.errors, ...p.warnings];
-                  const isOpen = expanded === p.key;
-                  return (
-                    <tr key={p.key} className="border-t align-top">
-                      <td className="px-4 py-3">
-                        {hasErrors ? (
-                          <span className="inline-flex items-center gap-1 text-red-700 font-medium">
-                            <XCircle className="h-4 w-4" aria-hidden="true" /> Error
-                          </span>
-                        ) : p.warnings.length > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
-                            <AlertTriangle className="h-4 w-4" aria-hidden="true" /> Aviso
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-green-700 font-medium">
-                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Listo
-                          </span>
-                        )}
-                        {messages.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setExpanded(isOpen ? null : p.key)}
-                            className="block text-xs text-muted-foreground underline mt-1"
-                            aria-expanded={isOpen}
-                          >
-                            {isOpen ? "Ocultar" : `Ver ${messages.length} detalle${messages.length === 1 ? "" : "s"}`}
-                          </button>
-                        )}
-                        {isOpen && (
-                          <ul className="mt-2 space-y-1 text-xs">
-                            {p.errors.map((m, i) => (
-                              <li key={`e${i}`} className="text-red-700">• {m}</li>
-                            ))}
-                            {p.warnings.map((m, i) => (
-                              <li key={`w${i}`} className="text-amber-700">• {m}</li>
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs">{p.key}</td>
-                      <td className="px-4 py-3">
-                        <span className="font-medium text-foreground">{p.nameEs || "—"}</span>
-                        <span className="block text-xs text-muted-foreground">
+        <PanelCard
+          className="pn-tablewrap"
+          title={<span style={{ display: "block", padding: "14px 16px 0" }}>3. Revisa antes de importar</span>}
+          sub={
+            <span style={{ display: "block", padding: "0 16px" }}>
+              {products.length} productos en el archivo · <strong style={{ color: "#3F5A48" }}>{validProducts.length} listos</strong>
+              {invalidCount > 0 && (
+                <>
+                  {" "}· <strong style={{ color: "#7B2420" }}>{invalidCount} con errores (no se importan)</strong>
+                </>
+              )}
+            </span>
+          }
+          actions={
+            <span style={{ display: "block", padding: "14px 16px 0" }}>
+              <button
+                type="button"
+                className="btn btn-pri"
+                onClick={handleImport}
+                disabled={validProducts.length === 0}
+              >
+                Importar {validProducts.length} producto{validProducts.length === 1 ? "" : "s"}
+              </button>
+            </span>
+          }
+        >
+          <table className="pn-table pn-cards">
+            <thead>
+              <tr>
+                <th scope="col">Estado</th>
+                <th scope="col">Clave</th>
+                <th scope="col">Producto</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Tallas</th>
+                <th scope="col">Precio</th>
+                <th scope="col" className="num">Fotos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.map((p) => {
+                const hasErrors = p.errors.length > 0;
+                const messages = [...p.errors, ...p.warnings];
+                const isOpen = expanded === p.key;
+                return (
+                  <tr key={p.key} style={{ verticalAlign: "top" }}>
+                    <td className="pn-wide" data-label="Estado">
+                      {hasErrors ? (
+                        <Pill tone="bad">
+                          <XCircle className="h-3.5 w-3.5" aria-hidden="true" style={{ marginRight: 4 }} /> Error
+                        </Pill>
+                      ) : p.warnings.length > 0 ? (
+                        <Pill tone="warn">
+                          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" style={{ marginRight: 4 }} /> Aviso
+                        </Pill>
+                      ) : (
+                        <Pill tone="ok">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" style={{ marginRight: 4 }} /> Listo
+                        </Pill>
+                      )}
+                      {messages.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(isOpen ? null : p.key)}
+                          className="pn-linkbtn"
+                          aria-expanded={isOpen}
+                        >
+                          {isOpen ? "Ocultar" : `Ver ${messages.length} detalle${messages.length === 1 ? "" : "s"}`}
+                        </button>
+                      )}
+                      {isOpen && (
+                        <ul className="pn-msgs">
+                          {p.errors.map((m, i) => (
+                            <li key={`e${i}`} className="p-bad-t">• {m}</li>
+                          ))}
+                          {p.warnings.map((m, i) => (
+                            <li key={`w${i}`} style={{ color: "#6B552B" }}>• {m}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
+                    <td data-label="Clave">
+                      <span className="pn-code">{p.key}</span>
+                    </td>
+                    <td data-label="Producto">
+                      <span>
+                        <span className="pn-strong">{p.nameEs || "—"}</span>
+                        <span className="pn-cellsub">
                           {p.materialEs}
                           {!p.active && " · Inactivo"}
                         </span>
-                      </td>
-                      <td className="px-4 py-3">
+                      </span>
+                    </td>
+                    <td data-label="Categoría">
+                      <span>
                         {p.categoryName || "—"}
-                        {p.internalCategoryName && (
-                          <span className="block text-xs text-muted-foreground">{p.internalCategoryName}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
+                        {p.internalCategoryName && <span className="pn-cellsub">{p.internalCategoryName}</span>}
+                      </span>
+                    </td>
+                    <td data-label="Tallas">
+                      <span>
                         {p.sizes.length}
-                        <span className="block text-xs text-muted-foreground max-w-40 truncate" title={p.sizes.map((s) => s.size).join(", ")}>
+                        <span className="pn-cellsub pn-trunc" style={{ maxWidth: 160 }} title={p.sizes.map((s) => s.size).join(", ")}>
                           {p.sizes.map((s) => s.size).join(", ")}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap tabular-nums">{priceRange(p)}</td>
-                      <td className="px-4 py-3">{p.images.length}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                      </span>
+                    </td>
+                    <td data-label="Precio" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                      {priceRange(p)}
+                    </td>
+                    <td data-label="Fotos" className="num">{p.images.length}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </PanelCard>
       )}
 
       {/* Paso 4: importando / resultado */}
       {(step === "importing" || step === "done") && (
-        <section className="rounded-lg border bg-card p-6 space-y-4" aria-live="polite">
-          <h3 className="font-semibold text-foreground">
-            {step === "importing" ? "Importando productos…" : "Importación terminada"}
-          </h3>
-          <div>
-            <div className="flex justify-between text-sm text-muted-foreground mb-1">
+        <section className="card" aria-live="polite">
+          <h2>{step === "importing" ? "Importando productos…" : "Importación terminada"}</h2>
+          <div style={{ marginTop: 12 }}>
+            <div className="pn-bar pn-muted" style={{ fontSize: 13, marginBottom: 6 }}>
               <span>
                 {progress} de {validProducts.length}
               </span>
               {step === "importing" && <span>No cierres esta página</span>}
             </div>
-            <div className="h-2 rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full bg-[#D4AF37] transition-all"
-                style={{ width: `${validProducts.length ? (progress / validProducts.length) * 100 : 0}%` }}
-              />
+            <div className="pn-progress">
+              <div style={{ width: `${validProducts.length ? (progress / validProducts.length) * 100 : 0}%` }} />
             </div>
           </div>
           {step === "done" && (
-            <p className="text-sm">
-              <span className="text-green-700 font-medium">{results.filter((r) => r.ok).length} creados</span>
+            <p style={{ margin: "12px 0 0", fontSize: 13.5 }}>
+              <strong style={{ color: "#3F5A48" }}>{results.filter((r) => r.ok).length} creados</strong>
               {results.some((r) => !r.ok) && (
                 <>
-                  {" "}· <span className="text-red-700 font-medium">{results.filter((r) => !r.ok).length} con error</span>
+                  {" "}· <strong style={{ color: "#7B2420" }}>{results.filter((r) => !r.ok).length} con error</strong>
                 </>
               )}
             </p>
           )}
-          <ul className="divide-y rounded-md border text-sm max-h-96 overflow-y-auto">
-            {results.map((r) => (
-              <li key={r.key} className="flex items-start justify-between gap-4 px-4 py-2">
-                <span className="flex items-start gap-2 min-w-0">
-                  {r.ok ? (
-                    <CheckCircle2 className="h-4 w-4 mt-0.5 text-green-700 flex-shrink-0" aria-hidden="true" />
-                  ) : (
-                    <XCircle className="h-4 w-4 mt-0.5 text-red-700 flex-shrink-0" aria-hidden="true" />
-                  )}
-                  <span className="min-w-0">
-                    <span className="font-mono text-xs mr-2">{r.key}</span>
-                    {r.name}
-                    {r.message && <span className={`block text-xs ${r.ok ? "text-amber-700" : "text-red-700"}`}>{r.message}</span>}
+          {results.length > 0 && (
+            <ul className="pn-results">
+              {results.map((r) => (
+                <li key={r.key}>
+                  <span style={{ display: "flex", gap: 8, alignItems: "flex-start", minWidth: 0 }}>
+                    {r.ok ? (
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" style={{ color: "#3F5A48", flex: "0 0 auto", marginTop: 2 }} />
+                    ) : (
+                      <XCircle className="h-4 w-4" aria-hidden="true" style={{ color: "#7B2420", flex: "0 0 auto", marginTop: 2 }} />
+                    )}
+                    <span style={{ minWidth: 0 }}>
+                      <span className="pn-code" style={{ marginRight: 8 }}>{r.key}</span>
+                      {r.name}
+                      {r.message && (
+                        <span className="pn-cellsub" style={{ color: r.ok ? "#6B552B" : "#7B2420" }}>
+                          {r.message}
+                        </span>
+                      )}
+                    </span>
                   </span>
-                </span>
-                {r.ok && r.productId && (
-                  <Link href={`/admin/productos/${r.productId}/editar`} className="text-xs text-[#B8941E] hover:underline whitespace-nowrap">
-                    Ver producto
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
+                  {r.ok && r.productId && (
+                    <Link href={`/admin/productos/${r.productId}/editar`} className="pn-link" style={{ fontSize: 12.5, whiteSpace: "nowrap" }}>
+                      Ver producto
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
           {step === "done" && (
-            <div className="flex flex-wrap gap-3">
-              <Button asChild className="bg-[#D4AF37] text-[#1a1a1a] hover:bg-[#B8941E]">
-                <Link href="/admin/productos">
-                  <FileArchive className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Ir a productos
-                </Link>
-              </Button>
-              <Button type="button" variant="outline" onClick={reset}>
+            <div className="pn-actions" style={{ marginTop: 14 }}>
+              <Link href="/admin/productos" className="btn btn-pri">
+                <FileArchive className="h-4 w-4" aria-hidden="true" />
+                Ir a productos
+              </Link>
+              <button type="button" className="btn btn-line" onClick={reset}>
                 Importar otro archivo
-              </Button>
+              </button>
             </div>
           )}
         </section>

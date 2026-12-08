@@ -1,21 +1,12 @@
 "use client";
 
+// Categorías internas (Gramo, Broquel...), con el lenguaje del panel.
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Pencil, Trash2, Search, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { PanelLoading, Pill } from "@/components/admin/panel/ui";
+import { ConfirmDialog, EmptyState, PanelHead } from "@/components/admin/panel/kit";
 import {
   getAllInternalCategories,
   deleteInternalCategory,
@@ -94,213 +85,126 @@ export default function InternalCategoriesAdmin() {
   });
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
+    return <PanelLoading text="Cargando categorías internas…" />;
   }
 
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">{t("title")}</h1>
-          <p className="mt-2 text-muted-foreground">{t("subtitle")}</p>
-        </div>
-        <Button
-          className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-          asChild
-        >
-          <Link href="/admin/categorias-internas/nuevo">
-            <Plus className="mr-2 h-5 w-5" />
+    <div className="c-productos pn-stack">
+      <PanelHead
+        title={t("title")}
+        sub={t("subtitle")}
+        actions={
+          <Link href="/admin/categorias-internas/nuevo" className="btn btn-pri">
+            <Plus size={16} aria-hidden="true" />
             {t("newCategory")}
           </Link>
-        </Button>
-      </div>
+        }
+      />
 
-      {/* Search */}
-      <div className="mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
+      <div className="pn-bar">
+        <span className="pn-inicon" style={{ flex: "1 1 260px", maxWidth: 420 }}>
+          <Search size={16} aria-hidden="true" />
+          <input
+            className="in"
+            type="search"
             placeholder={t("searchPlaceholder")}
+            aria-label={t("searchPlaceholder")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
           />
-        </div>
+        </span>
+        <span className="pn-muted" style={{ fontSize: 12.5 }}>
+          {t("totalCategories")}: <strong style={{ color: "#1B1515" }}>{categories.length}</strong>
+        </span>
       </div>
 
-      {/* Categories Table */}
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-muted">
+      <div className="card pn-tablewrap">
+        {filteredCategories.length === 0 ? (
+          <EmptyState title={searchTerm ? t("noCategoriesFound") : t("noCategories")} />
+        ) : (
+          <table className="pn-table pn-cards">
+            <thead>
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("nameColumn")}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("descriptionColumn")}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("colorColumn")}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("statusColumn")}
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("actionsColumn")}
-                </th>
+                <th>{t("nameColumn")}</th>
+                <th>{t("descriptionColumn")}</th>
+                <th>{t("colorColumn")}</th>
+                <th>{t("statusColumn")}</th>
+                <th className="num">{t("actionsColumn")}</th>
               </tr>
             </thead>
-            <tbody className="bg-card divide-y divide-border">
-              {filteredCategories.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
-                    {searchTerm
-                      ? t("noCategoriesFound")
-                      : t("noCategories")}
+            <tbody>
+              {filteredCategories.map((category) => (
+                <tr key={category.id}>
+                  <td className="pn-cardtitle pn-strong">{category.name}</td>
+                  <td data-label={t("descriptionColumn")} className="pn-muted">
+                    <span className="pn-trunc" style={{ maxWidth: 420 }}>
+                      {category.description || t("noDescription")}
+                    </span>
+                  </td>
+                  <td data-label={t("colorColumn")}>
+                    {category.color ? (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        <span className="pn-dot" style={{ backgroundColor: category.color }} aria-hidden="true" />
+                        <span className="pn-code pn-muted">{category.color}</span>
+                      </span>
+                    ) : (
+                      <span className="pn-muted">{t("noColor")}</span>
+                    )}
+                  </td>
+                  <td data-label={t("statusColumn")}>
+                    <Pill tone={category.is_active ? "ok" : "mute"}>
+                      {category.is_active ? t("active") : t("inactive")}
+                    </Pill>
+                  </td>
+                  <td className="pn-cardactions">
+                    <div className="pn-actions end">
+                      <Link
+                        href={`/admin/categorias-internas/${category.id}/editar`}
+                        className="btn btn-line btn-sm"
+                        aria-label={`${t("editCategory")}: ${category.name}`}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        Editar
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn btn-red btn-icon"
+                        onClick={() => handleDeleteClick(category)}
+                        aria-label={`${t("deleteCategory")}: ${category.name}`}
+                        title={t("deleteCategory")}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              ) : (
-                filteredCategories.map((category) => (
-                  <tr key={category.id} className="hover:bg-muted/50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-foreground">
-                        {category.name}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-muted-foreground max-w-md truncate">
-                        {category.description || t("noDescription")}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {category.color ? (
-                        <div className="flex items-center gap-2">
-                          <div
-                            className="w-6 h-6 rounded border border-border"
-                            style={{ backgroundColor: category.color }}
-                          />
-                          <span className="text-sm text-muted-foreground">
-                            {category.color}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">
-                          {t("noColor")}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                          category.is_active
-                            ? "bg-green-100 text-green-800"
-                            : "bg-gray-100 text-gray-800"
-                        }`}
-                      >
-                        {category.is_active ? t("active") : t("inactive")}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                          asChild
-                        >
-                          <Link href={`/admin/categorias-internas/${category.id}/editar`}>
-                            <Pencil className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                          onClick={() => handleDeleteClick(category)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
-        </div>
+        )}
       </div>
 
-      {/* Stats */}
-      <div className="mt-8">
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t("totalCategories")}</div>
-          <div className="mt-2 text-3xl font-bold text-foreground">
-            {categories.length}
+      {/* Confirmación para eliminar */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={t("deleteCategory")}
+        confirmLabel={t("deleteCategory")}
+        cancelLabel={t("cancel")}
+        busy={isDeleting}
+        busyLabel={t("deleting")}
+        onConfirm={handleDeleteConfirm}
+      >
+        <p>
+          {t("deleteConfirm")} <strong>{categoryToDelete?.name}</strong>?
+        </p>
+        {error && (
+          <div className="pn-alert bad" role="alert" style={{ marginBottom: 8 }}>
+            {error}
           </div>
-        </div>
-      </div>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
-                <Trash2 className="h-5 w-5 text-red-600" />
-              </div>
-              {t("deleteCategory")}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 pt-3">
-              <p>
-                {t("deleteConfirm")}{" "}
-                <span className="font-semibold text-foreground">
-                  {categoryToDelete?.name}
-                </span>
-                ?
-              </p>
-              {error && (
-                <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                  <p className="text-sm text-red-800">{error}</p>
-                </div>
-              )}
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                <p className="text-sm text-amber-800">
-                  {t("deleteWarning")}
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              {t("cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteConfirm}
-              disabled={isDeleting}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("deleting")}
-                </>
-              ) : (
-                <>
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  {t("deleteCategory")}
-                </>
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        )}
+        <div className="pn-alert">{t("deleteWarning")}</div>
+      </ConfirmDialog>
     </div>
   );
 }
-

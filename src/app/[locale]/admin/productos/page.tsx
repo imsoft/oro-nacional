@@ -4,19 +4,9 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { Plus, Pencil, Trash2, Search, Loader2, FileSpreadsheet } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Plus, Pencil, Trash2, Search, FileSpreadsheet } from "lucide-react";
+import { PanelLoading, Pill } from "@/components/admin/panel/ui";
+import { ConfirmDialog, EmptyState, PanelHead, StatTile } from "@/components/admin/panel/kit";
 import { getAllProducts, hardDeleteProduct } from "@/lib/supabase/products";
 import type { ProductListItem } from "@/types/product";
 import { useMemo } from "react";
@@ -135,257 +125,153 @@ export default function ProductsAdmin() {
   }, [products]);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
+    return <PanelLoading text="Cargando productos…" />;
   }
 
+  // Existencia total: suma de las tallas si las hay; si no, la del producto
+  const totalStockOf = (product: ProductListItem) =>
+    product.sizes && product.sizes.length > 0
+      ? product.sizes.reduce((sum, size) => sum + size.stock, 0)
+      : product.stock;
+
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {t('subtitle')}
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Button variant="outline" asChild>
-            <Link href="/admin/productos/importar">
-              <FileSpreadsheet className="mr-2 h-5 w-5" />
+    <div className="c-productos pn-stack">
+      <PanelHead
+        title={t('title')}
+        sub={t('subtitle')}
+        actions={
+          <>
+            <Link href="/admin/productos/importar" className="btn btn-line">
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               Importar desde Excel
             </Link>
-          </Button>
-          <Button
-            className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-            asChild
-          >
-            <Link href="/admin/productos/nuevo">
-              <Plus className="mr-2 h-5 w-5" />
+            <Link href="/admin/productos/nuevo" className="btn btn-pri">
+              <Plus className="h-4 w-4" aria-hidden="true" />
               {t('newProduct')}
             </Link>
-          </Button>
-        </div>
+          </>
+        }
+      />
+
+      <div className="pn-stats">
+        <StatTile label={t('totalProducts')} value={stats.totalProducts} />
+        <StatTile
+          label={t('inventoryValue')}
+          value={<>${stats.inventoryValue.toLocaleString("es-MX")}</>}
+          tone="gold"
+        />
+        <StatTile label={t('lowStock')} value={stats.lowStock} tone={stats.lowStock > 0 ? "bad" : undefined} />
       </div>
 
-      {/* Search */}
-      <div className="mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
+      <div className="pn-bar">
+        <label className="pn-inicon" style={{ flex: "1 1 280px", maxWidth: 420 }}>
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <input
+            className="in"
+            type="search"
             placeholder={t('searchPlaceholder')}
+            aria-label={t('searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
           />
-        </div>
+        </label>
+        <span className="pn-muted" style={{ fontSize: 12.5 }}>
+          {filteredProducts.length} {filteredProducts.length === 1 ? "producto" : "productos"}
+        </span>
       </div>
 
-      {/* Products Table */}
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-muted">
+      {filteredProducts.length === 0 ? (
+        <div className="card">
+          <EmptyState title={searchTerm ? t('noProductsFound') : t('noProducts')} />
+        </div>
+      ) : (
+        <div className="card pn-tablewrap">
+          <table className="pn-table pn-cards">
+            <thead>
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('productColumn')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('category')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('stock')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('material')}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('status')}
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t('actionsColumn')}
-                </th>
+                <th scope="col">{t('productColumn')}</th>
+                <th scope="col">{t('category')}</th>
+                <th scope="col">{t('stock')}</th>
+                <th scope="col">{t('material')}</th>
+                <th scope="col">{t('status')}</th>
+                <th scope="col" className="num">{t('actionsColumn')}</th>
               </tr>
             </thead>
-            <tbody className="bg-card divide-y divide-border">
-              {filteredProducts.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
-                    {searchTerm
-                      ? t('noProductsFound')
-                      : t('noProducts')}
-                  </td>
-                </tr>
-              ) : (
-                filteredProducts.map((product) => (
-                <tr key={product.id} className="hover:bg-muted/50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="h-12 w-12 flex-shrink-0 rounded-lg overflow-hidden bg-muted relative">
-                        {product.primary_image ? (
-                          <Image
-                            src={product.primary_image}
-                            alt={product.name}
-                            fill
-                            className="object-cover"
-                          />
-                        ) : (
-                          <div className="h-12 w-12 flex items-center justify-center text-muted-foreground text-xs">
-                            {t('noImage')}
-                          </div>
-                        )}
-                      </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-foreground">
-                          {product.name}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="text-sm text-muted-foreground">
-                      {product.category_name || t('noCategory')}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    {(() => {
-                      // Calculate total stock from all sizes if sizes exist, otherwise use product.stock
-                      const totalStock = product.sizes && product.sizes.length > 0
-                        ? product.sizes.reduce((sum, size) => sum + size.stock, 0)
-                        : product.stock;
-
-                      return (
-                        <span
-                          className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                            totalStock < 10
-                              ? "bg-red-100 text-red-800"
-                              : "bg-green-100 text-green-800"
-                          }`}
-                        >
-                          {totalStock} {totalStock === 1 ? t('unit') : t('units')}
+            <tbody>
+              {filteredProducts.map((product) => {
+                const totalStock = totalStockOf(product);
+                return (
+                  <tr key={product.id}>
+                    <td className="pn-cardtitle">
+                      <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                        <span className="pn-tile" style={{ position: "relative", width: 44, height: 44, flex: "0 0 44px" }}>
+                          {product.primary_image ? (
+                            <Image src={product.primary_image} alt={product.name} fill className="object-cover" sizes="44px" />
+                          ) : (
+                            <span style={{ fontSize: 9.5, textAlign: "center", lineHeight: 1.1 }}>{t('noImage')}</span>
+                          )}
                         </span>
-                      );
-                    })()}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
-                    {product.material}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                        product.is_active !== false
-                          ? "bg-green-100 text-green-800"
-                          : "bg-gray-100 text-gray-800"
-                      }`}
-                    >
-                      {product.is_active !== false ? t('active') : t('inactive')}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                        asChild
-                      >
-                        <Link href={`/admin/productos/${product.id}/editar`}>
-                          <Pencil className="h-4 w-4" />
+                        <span className="pn-strong" style={{ minWidth: 0 }}>{product.name}</span>
+                      </span>
+                    </td>
+                    <td data-label={t('category')}>
+                      <span className="pn-muted">{product.category_name || t('noCategory')}</span>
+                    </td>
+                    <td data-label={t('stock')}>
+                      <Pill tone={totalStock < 10 ? "bad" : "ok"}>
+                        {totalStock} {totalStock === 1 ? t('unit') : t('units')}
+                      </Pill>
+                    </td>
+                    <td data-label={t('material')}>
+                      <span className="pn-muted">{product.material}</span>
+                    </td>
+                    <td data-label={t('status')}>
+                      <Pill tone={product.is_active !== false ? "ok" : "mute"}>
+                        {product.is_active !== false ? t('active') : t('inactive')}
+                      </Pill>
+                    </td>
+                    <td className="pn-cardactions">
+                      <span className="pn-actions end">
+                        <Link
+                          href={`/admin/productos/${product.id}/editar`}
+                          className="btn btn-line btn-icon"
+                          aria-label={`Editar ${product.name}`}
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
                         </Link>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => handleDeleteClick(product)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-              )}
+                        <button
+                          type="button"
+                          className="btn btn-red btn-icon"
+                          aria-label={`Eliminar ${product.name}`}
+                          onClick={() => handleDeleteClick(product)}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-      </div>
+      )}
 
-      {/* Stats */}
-      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-3">
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t('totalProducts')}</div>
-          <div className="mt-2 text-3xl font-bold text-foreground">
-            {stats.totalProducts}
-          </div>
-        </div>
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t('inventoryValue')}</div>
-          <div className="mt-2 text-3xl font-bold text-[#D4AF37]">
-            $
-            {stats.inventoryValue.toLocaleString("es-MX")}
-          </div>
-        </div>
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t('lowStock')}</div>
-          <div className="mt-2 text-3xl font-bold text-red-600">
-            {stats.lowStock}
-          </div>
-        </div>
-      </div>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
-                <Trash2 className="h-5 w-5 text-red-600" />
-              </div>
-              {t('deleteProduct')}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 pt-3">
-              <p>
-                {t('deleteConfirm')}{" "}
-                <span className="font-semibold text-foreground">
-                  {productToDelete?.name}
-                </span>
-                ?
-              </p>
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                <p className="text-sm text-amber-800">
-                  {t('deleteWarning')}
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              {t('cancel')}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteConfirm}
-              disabled={isDeleting}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('deleting')}
-                </>
-              ) : (
-                <>
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  {t('deleteProduct')}
-                </>
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={t('deleteProduct')}
+        confirmLabel={t('deleteProduct')}
+        cancelLabel={t('cancel')}
+        busy={isDeleting}
+        busyLabel={t('deleting')}
+        onConfirm={handleDeleteConfirm}
+      >
+        <p>
+          {t('deleteConfirm')} <strong>{productToDelete?.name}</strong>?
+        </p>
+        <div className="pn-alert">{t('deleteWarning')}</div>
+      </ConfirmDialog>
     </div>
   );
 }

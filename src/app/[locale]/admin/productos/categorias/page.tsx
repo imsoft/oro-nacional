@@ -2,19 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Pencil, Trash2, Search, Loader2, GripVertical, Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Plus, Pencil, Trash2, Search, GripVertical, Save } from "lucide-react";
+import { PanelLoading } from "@/components/admin/panel/ui";
+import { ConfirmDialog, EmptyState, PanelHead, Spinner, StatTile } from "@/components/admin/panel/kit";
 import {
   DndContext,
   closestCenter,
@@ -90,70 +80,56 @@ function SortableCategoryRow({
   };
 
   return (
-    <tr
-      ref={setNodeRef}
-      style={style}
-      className={`hover:bg-muted/50 ${isDragging ? "bg-muted shadow-lg" : ""}`}
-    >
-      <td className="px-3 py-4 w-10">
+    <tr ref={setNodeRef} style={style} className={isDragging ? "pn-dragging" : undefined}>
+      <td className="pn-cardactions pn-handlecell">
         {!isDragDisabled && (
-          <div
+          <span
             {...attributes}
             {...listeners}
-            className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground transition-colors p-1 rounded"
+            className="pn-handle"
             title="Arrastrar para reordenar"
+            aria-label={`Mover ${category.name.es}`}
           >
-            <GripVertical className="h-5 w-5" />
-          </div>
+            <GripVertical className="h-4 w-4" aria-hidden="true" />
+          </span>
         )}
       </td>
-      <td className="px-6 py-4 whitespace-nowrap">
-        <div>
-          <div className="text-sm font-medium text-foreground">
-            {category.name.es}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {category.name.en}
-          </div>
-        </div>
+      <td className="pn-cardtitle">
+        <span>
+          <span className="pn-strong">{category.name.es}</span>
+          <span className="pn-cellsub">{category.name.en}</span>
+        </span>
       </td>
-      <td className="px-6 py-4 whitespace-nowrap">
-        <div>
-          <div className="text-sm text-muted-foreground">
-            {category.slug.es}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {category.slug.en}
-          </div>
-        </div>
+      <td data-label="Slug">
+        <span>
+          <span className="pn-code">{category.slug.es}</span>
+          <span className="pn-cellsub pn-code">{category.slug.en}</span>
+        </span>
       </td>
-      <td className="px-6 py-4">
-        <div className="text-sm text-muted-foreground max-w-md truncate">
+      <td data-label="Descripción">
+        <span className="pn-muted pn-trunc" style={{ maxWidth: 420 }}>
           {category.description?.es || "Sin descripción"}
-        </div>
+        </span>
       </td>
-      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+      <td className="pn-cardactions">
+        <span className="pn-actions end">
+          <Link
+            href={`/admin/productos/categorias/${category.id}/editar`}
+            className="btn btn-line btn-icon"
+            aria-label={`Editar ${category.name.es}`}
             onClick={onEditClick}
-            asChild
           >
-            <Link href={`/admin/productos/categorias/${category.id}/editar`}>
-              <Pencil className="h-4 w-4" />
-            </Link>
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <button
+            type="button"
+            className="btn btn-red btn-icon"
+            aria-label={`Eliminar ${category.name.es}`}
             onClick={onDeleteClick}
           >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </span>
       </td>
     </tr>
   );
@@ -287,197 +263,126 @@ export default function ProductCategoriesAdmin() {
     : categories;
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
-      </div>
-    );
+    return <PanelLoading text="Cargando categorías…" />;
   }
 
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">{t("title")}</h1>
-          <p className="mt-2 text-muted-foreground">{t("subtitle")}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {hasUnsavedOrder && !isSearching && (
-            <Button
-              onClick={handleSaveOrder}
-              disabled={isSavingOrder}
-              className="bg-green-600 hover:bg-green-700 text-white"
-            >
-              {isSavingOrder ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Guardando...
-                </>
-              ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" />
-                  Guardar orden
-                </>
-              )}
-            </Button>
-          )}
-          <Button
-            className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-            asChild
-          >
-            <Link href="/admin/productos/categorias/nuevo">
-              <Plus className="mr-2 h-5 w-5" />
+    <div className="c-productos pn-stack">
+      <PanelHead
+        title={t("title")}
+        sub={t("subtitle")}
+        actions={
+          <>
+            {hasUnsavedOrder && !isSearching && (
+              <button type="button" className="btn btn-gold" onClick={handleSaveOrder} disabled={isSavingOrder}>
+                {isSavingOrder ? <Spinner /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                {isSavingOrder ? "Guardando..." : "Guardar orden"}
+              </button>
+            )}
+            <Link href="/admin/productos/categorias/nuevo" className="btn btn-pri">
+              <Plus className="h-4 w-4" aria-hidden="true" />
               {t("newCategory")}
             </Link>
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {/* Search */}
-      <div className="mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
+      <div className="pn-bar">
+        <label className="pn-inicon" style={{ flex: "1 1 280px", maxWidth: 420 }}>
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <input
+            className="in"
+            type="search"
             placeholder={t("searchPlaceholder")}
+            aria-label={t("searchPlaceholder")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
           />
-        </div>
-        {!isSearching && categories.length > 1 && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Arrastra las filas para cambiar el orden en que se muestran las categorías a los clientes.
-          </p>
-        )}
-        {isSearching && (
-          <p className="mt-2 text-xs text-amber-600">
-            El reordenamiento está desactivado mientras buscas. Borra la búsqueda para poder arrastrar.
-          </p>
-        )}
+        </label>
+        <StatTile label={t("totalCategories")} value={categories.length} />
       </div>
+      {!isSearching && categories.length > 1 && (
+        <p className="pn-note">
+          Arrastra las filas para cambiar el orden en que se muestran las categorías a los clientes.
+        </p>
+      )}
+      {isSearching && (
+        <p className="pn-alert">
+          El reordenamiento está desactivado mientras buscas. Borra la búsqueda para poder arrastrar.
+        </p>
+      )}
 
-      {/* Categories Table */}
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-muted">
+      {/* DndContext fuera de <table>: su región para lectores de pantalla es un <div> */}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="card pn-tablewrap">
+          <table className="pn-table pn-cards">
+            <thead>
               <tr>
-                <th className="px-3 py-3 w-10" />
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("nameColumn")}
+                <th scope="col" style={{ width: 44 }}>
+                  <span className="sr-only">Orden</span>
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("slugColumn")}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("descriptionColumn")}
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("actionsColumn")}
-                </th>
+                <th scope="col">{t("nameColumn")}</th>
+                <th scope="col">{t("slugColumn")}</th>
+                <th scope="col">{t("descriptionColumn")}</th>
+                <th scope="col" className="num">{t("actionsColumn")}</th>
               </tr>
             </thead>
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
+            <SortableContext
+              items={categories.map((c) => c.id)}
+              strategy={verticalListSortingStrategy}
             >
-              <SortableContext
-                items={categories.map((c) => c.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <tbody className="bg-card divide-y divide-border">
-                  {filteredCategories.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
-                        {searchTerm
-                          ? t("noCategoriesFound")
-                          : t("noCategories")}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredCategories.map((category) => (
-                      <SortableCategoryRow
-                        key={category.id}
-                        category={category}
-                        isDragDisabled={isSearching}
-                        onEditClick={() => {}}
-                        onDeleteClick={() => handleDeleteClick(category)}
-                      />
-                    ))
-                  )}
-                </tbody>
-              </SortableContext>
-            </DndContext>
+              <tbody>
+                {filteredCategories.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="pn-wide">
+                      <EmptyState title={searchTerm ? t("noCategoriesFound") : t("noCategories")} />
+                    </td>
+                  </tr>
+                ) : (
+                  filteredCategories.map((category) => (
+                    <SortableCategoryRow
+                      key={category.id}
+                      category={category}
+                      isDragDisabled={isSearching}
+                      onEditClick={() => {}}
+                      onDeleteClick={() => handleDeleteClick(category)}
+                    />
+                  ))
+                )}
+              </tbody>
+            </SortableContext>
           </table>
         </div>
-      </div>
+      </DndContext>
 
-      {/* Stats */}
-      <div className="mt-8">
-        <div className="rounded-lg bg-card border border-border p-6">
-          <div className="text-sm text-muted-foreground">{t("totalCategories")}</div>
-          <div className="mt-2 text-3xl font-bold text-foreground">
-            {categories.length}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={t("deleteCategory")}
+        confirmLabel={t("deleteCategory")}
+        cancelLabel={t("cancel")}
+        busy={isDeleting}
+        busyLabel={t("deleting")}
+        onConfirm={handleDeleteConfirm}
+      >
+        <p>
+          {t("deleteConfirm")}{" "}
+          <strong>
+            {categoryToDelete?.name.es} / {categoryToDelete?.name.en}
+          </strong>
+          ?
+        </p>
+        {error && (
+          <div className="pn-alert bad" role="alert" style={{ marginBottom: 8 }}>
+            {error}
           </div>
-        </div>
-      </div>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
-                <Trash2 className="h-5 w-5 text-red-600" />
-              </div>
-              {t("deleteCategory")}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 pt-3">
-              <p>
-                {t("deleteConfirm")}{" "}
-                <span className="font-semibold text-foreground">
-                  {categoryToDelete?.name.es} / {categoryToDelete?.name.en}
-                </span>
-                ?
-              </p>
-              {error && (
-                <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                  <p className="text-sm text-red-800">{error}</p>
-                </div>
-              )}
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                <p className="text-sm text-amber-800">
-                  {t("deleteWarning")}
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              {t("cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteConfirm}
-              disabled={isDeleting}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("deleting")}
-                </>
-              ) : (
-                <>
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  {t("deleteCategory")}
-                </>
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        )}
+        <div className="pn-alert">{t("deleteWarning")}</div>
+      </ConfirmDialog>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowLeft, Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Spinner, PanelHead } from "@/components/admin/panel/kit";
 import {
   MultilingualInput,
   MultilingualForm,
@@ -73,33 +73,28 @@ export default function NewBlogCategoryPage() {
   };
 
   return (
-    <div className="max-w-4xl">
-      {/* Header */}
-      <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => router.back()}
-          className="mb-4 -ml-2"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {t("back")}
-        </Button>
-        <h1 className="text-3xl font-bold text-foreground">{t("newCategory")}</h1>
-        <p className="mt-2 text-muted-foreground">
-          {t("newCategorySubtitle")}
-        </p>
-      </div>
+    <div className="c-contenido pn-stack" style={{ maxWidth: 820 }}>
+      <PanelHead
+        back={
+          <button type="button" onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t("back")}
+          </button>
+        }
+        title={t("newCategory")}
+        sub={t("newCategorySubtitle")}
+      />
 
       <MultilingualForm onSubmit={handleSubmit}>
         <MultilingualCard title={t("basicInfo")}>
-          <div className="space-y-4">
+          <div className="pn-stack">
             <MultilingualInput
               label={t("categoryName")}
               value={formData.name}
               onChange={(value) => updateField("name", value)}
-              placeholder={{ 
-                es: "Ej: Cuidados", 
-                en: "Ex: Care" 
+              placeholder={{
+                es: "Ej: Cuidados",
+                en: "Ex: Care"
               }}
               required
             />
@@ -108,45 +103,31 @@ export default function NewBlogCategoryPage() {
               label={t("description")}
               value={formData.description}
               onChange={(value) => updateField("description", value)}
-              placeholder={{ 
-                es: "Descripción de la categoría...", 
-                en: "Category description..." 
+              placeholder={{
+                es: "Descripción de la categoría...",
+                en: "Category description..."
               }}
               type="textarea"
             />
           </div>
         </MultilingualCard>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-4">
-          <Button
+        {/* Acciones */}
+        <div className="pn-formfoot">
+          <button
             type="button"
-            variant="outline"
+            className="btn btn-line"
             onClick={() => router.back()}
             disabled={isLoading}
           >
             {t("cancel")}
-          </Button>
-          <Button
-            type="submit"
-            className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Save className="mr-2 h-4 w-4 animate-spin" />
-                {t("saving")}
-              </>
-            ) : (
-              <>
-                <Save className="mr-2 h-4 w-4" />
-                {t("saveCategory")}
-              </>
-            )}
-          </Button>
+          </button>
+          <button type="submit" className="btn btn-pri" disabled={isLoading}>
+            {isLoading ? <Spinner /> : <Save className="h-4 w-4" aria-hidden="true" />}
+            {isLoading ? t("saving") : t("saveCategory")}
+          </button>
         </div>
       </MultilingualForm>
     </div>
   );
 }
-
