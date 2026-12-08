@@ -1,41 +1,53 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
-import { Search, Home, ShoppingBag } from "lucide-react";
 import Navbar from "@/components/shared/navbar";
 import Footer from "@/components/shared/footer";
-import { Button } from "@/components/ui/button";
 
+/** Página 404 con el lenguaje del rediseño 2026 (estilos en on-info.css). */
 export default async function NotFound() {
   const t = await getTranslations("notFound");
+  const tFooter = await getTranslations("site.footer");
+
+  const links = [
+    { href: "/catalog", label: tFooter("catalog") },
+    { href: "/about", label: tFooter("about") },
+    { href: "/shipping", label: tFooter("shipping") },
+    { href: "/faq", label: tFooter("faq") },
+    { href: "/contact", label: tFooter("contact") },
+  ];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <>
       <Navbar />
-      <main className="flex-1 flex items-center justify-center px-6 pt-16 pb-24">
-        <div className="text-center max-w-md">
-          <div className="mx-auto w-24 h-24 rounded-full bg-[#D4AF37]/10 flex items-center justify-center mb-6">
-            <Search className="h-12 w-12 text-[#D4AF37]" />
+      <main className="on-site on-info">
+        <div className="wrap in-head nf">
+          <div className="nf-code" aria-hidden="true">
+            <span className="gt">404</span>
           </div>
-          <p className="text-sm font-semibold tracking-widest text-[#D4AF37] mb-2">404</p>
-          <h1 className="text-3xl font-semibold text-foreground mb-4">{t("title")}</h1>
-          <p className="text-muted-foreground mb-8">{t("description")}</p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button asChild size="lg" className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]">
-              <Link href="/">
-                <Home className="mr-2 h-5 w-5" />
-                {t("goHome")}
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/catalog">
-                <ShoppingBag className="mr-2 h-5 w-5" />
-                {t("viewCatalog")}
-              </Link>
-            </Button>
+          <div className="eyebrow">{t("eyebrow")}</div>
+          <h1>{t("title")}</h1>
+          <p className="in-lead">{t("description")}</p>
+          <div className="in-btns nf-btns">
+            <Link href="/" className="btn btn-gold">
+              {t("goHome")}
+            </Link>
+            <Link href="/catalog" className="btn btn-ghost">
+              {t("viewCatalog")}
+            </Link>
           </div>
+          <nav className="nf-links" aria-labelledby="nf-links-t">
+            <h2 id="nf-links-t">{t("helpTitle")}</h2>
+            <ul>
+              {links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href}>{link.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </main>
       <Footer />
-    </div>
+    </>
   );
 }

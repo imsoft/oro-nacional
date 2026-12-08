@@ -1,54 +1,52 @@
+import { SITE_CONTACT } from "@/lib/site-contact";
+
 // Categorías y preguntas del FAQ (claves de traducción bajo el namespace `faq`).
 // Se comparte entre la página (contenido visible) y el layout (schema FAQPage)
 // para que el JSON-LD siempre coincida con lo que ve el usuario.
 export const faqCategories = [
   {
+    id: "broqueles",
     titleKey: "categories.products",
-    questions: [
-      { key: "products.karat" },
-      { key: "products.solid" },
-      { key: "products.customize" },
-      { key: "products.stones" },
-      { key: "products.resize" },
-    ],
+    questions: ["products.gold", "products.maker", "products.size", "products.upcoming"],
   },
   {
+    id: "compra-y-pago",
     titleKey: "categories.purchase",
     questions: [
-      { key: "purchase.payment" },
-      { key: "purchase.installments" },
-      { key: "purchase.secure" },
-      { key: "purchase.layaway" },
-      { key: "purchase.invoice" },
+      "purchase.discount",
+      "purchase.packages",
+      "purchase.minimum",
+      "purchase.payment",
+      "purchase.installments",
+      "purchase.secure",
     ],
   },
   {
+    id: "envios",
     titleKey: "categories.shipping",
-    questions: [
-      { key: "shipping.cost" },
-      { key: "shipping.time" },
-      { key: "shipping.tracking" },
-      { key: "shipping.insured" },
-      { key: "shipping.pickup" },
-    ],
+    questions: ["shipping.coverage", "shipping.cost", "shipping.tracking", "shipping.store"],
   },
   {
-    titleKey: "categories.returns",
-    questions: [
-      { key: "returns.return" },
-      { key: "returns.exchange" },
-      { key: "returns.size" },
-      { key: "returns.engraved" },
-    ],
+    id: "problemas",
+    titleKey: "categories.changes",
+    questions: ["changes.damaged", "changes.change"],
   },
   {
+    id: "oro-nacional",
     titleKey: "categories.about",
-    questions: [
-      { key: "about.location" },
-      { key: "about.experience" },
-      { key: "about.manufacturer" },
-      { key: "about.buyGold" },
-      { key: "about.contact" },
-    ],
+    questions: ["about.location", "about.contact", "about.wholesale"],
   },
 ] as const;
+
+/**
+ * Valores que se insertan en las respuestas. El contacto sale siempre de
+ * src/lib/site-contact.ts; el horario, del texto del pie (site.footer.hours).
+ */
+export function faqValues(hours: string) {
+  return {
+    address: SITE_CONTACT.fullAddress,
+    phone: SITE_CONTACT.phoneDisplay,
+    email: SITE_CONTACT.email,
+    hours,
+  };
+}

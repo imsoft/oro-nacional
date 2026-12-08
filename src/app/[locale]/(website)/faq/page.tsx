@@ -1,106 +1,75 @@
-"use client";
-
-import { HelpCircle, Search } from "lucide-react";
-import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/routing';
+import { getTranslations } from "next-intl/server";
 import Navbar from "@/components/shared/navbar";
 import Footer from "@/components/shared/footer";
-import { SITE_CONTACT } from "@/lib/site-contact";
-import { faqCategories } from "./faq-data";
+import { InfoCta, InfoHeader } from "@/components/info/info-parts";
+import { toSiteLocale } from "@/lib/seo";
+import { faqCategories, faqValues } from "./faq-data";
 
-const FAQPage = () => {
-  const t = useTranslations('faq');
+type Params = Promise<{ locale: string }>;
+
+/**
+ * Preguntas frecuentes con el lenguaje del rediseño 2026. Las respuestas
+ * van en <details>: siempre están en el HTML (coinciden con el FAQPage del
+ * layout) y el acordeón funciona sin JavaScript.
+ */
+const FAQPage = async ({ params }: { params: Params }) => {
+  const locale = toSiteLocale((await params).locale);
+  const t = await getTranslations({ locale, namespace: "faq" });
+  const tFooter = await getTranslations({ locale, namespace: "site.footer" });
+  const values = faqValues(tFooter("hours"));
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Navbar />
+      <main className="on-site on-info">
+        <InfoHeader locale={locale} current="faq" eyebrow={t("eyebrow")} title={t("title")} lead={t("subtitle")} />
 
-      {/* Hero */}
-      <section className="relative bg-gradient-to-b from-muted/50 to-background py-16 lg:py-20 pt-12 lg:pt-16">
-        <div className="mx-auto max-w-4xl px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#D4AF37]/10 mb-6">
-            <HelpCircle className="h-8 w-8 text-[#D4AF37]" />
-          </div>
-          <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-            {t('title')}
-          </h1>
-          <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-            {t('subtitle')}
-          </p>
-
-          {/* Buscador (decorativo por ahora) */}
-          <div className="mt-8 max-w-md mx-auto">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder={t('searchPlaceholder')}
-                className="w-full pl-10 pr-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Contenido principal - FAQ por categorías */}
-      <section className="py-16 lg:py-24">
-        <div className="mx-auto max-w-4xl px-6 lg:px-8">
-          <div className="space-y-12">
-            {faqCategories.map((category, categoryIndex) => (
-              <div key={categoryIndex}>
-                <h2 className="text-2xl font-semibold text-foreground mb-6 flex items-center gap-3">
-                  <span className="w-1 h-8 bg-[#D4AF37] rounded-full"></span>
+        <nav className="wrap in-sec in-jump" aria-label={t("jump")}>
+          <ul>
+            {faqCategories.map((category) => (
+              <li key={category.id}>
+                <a href={`#${category.id}`}>
                   {t(category.titleKey)}
-                </h2>
-                <div className="space-y-4">
-                  {category.questions.map((item, itemIndex) => (
-                    <div
-                      key={itemIndex}
-                      className="rounded-lg bg-card p-6 shadow-sm hover:shadow-md transition-shadow"
-                    >
-                      <h3 className="font-semibold text-foreground mb-2 flex items-start gap-2">
-                        <HelpCircle className="h-5 w-5 text-[#D4AF37] mt-0.5 flex-shrink-0" />
-                        <span>{t(`questions.${item.key}.q`)}</span>
-                      </h3>
-                      <p className="text-sm text-muted-foreground ml-7">
-                        {t(`questions.${item.key}.a`)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                </a>
+              </li>
             ))}
-          </div>
+          </ul>
+        </nav>
 
-          {/* No encontraste tu respuesta */}
-          <div className="mt-16 rounded-2xl bg-gradient-to-br from-[#D4AF37]/10 to-[#D4AF37]/5 p-8 lg:p-12 border border-[#D4AF37]/20 text-center">
-            <h2 className="text-2xl font-semibold text-foreground mb-4">
-              {t('notFoundTitle')}
-            </h2>
-            <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
-              {t('notFoundDesc')}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/contact"
-                className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a] font-medium transition-colors"
-              >
-                {t('contactForm')}
-              </Link>
-              <a
-                href={SITE_CONTACT.phoneHref}
-                className="inline-flex items-center justify-center px-6 py-3 rounded-lg border-2 border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#1a1a1a] font-medium transition-colors"
-              >
-                <span className="mr-2">📞</span>
-                {t('callUs')}
-              </a>
+        {faqCategories.map((category) => (
+          <section
+            key={category.id}
+            className="wrap in-sec"
+            id={category.id}
+            aria-labelledby={`${category.id}-t`}
+          >
+            <div className="in-box">
+              <h2 id={`${category.id}-t`} className="h2 in-cat">
+                {t(category.titleKey)}
+              </h2>
+              <div className="in-faq">
+                {category.questions.map((key) => (
+                  <details key={key}>
+                    <summary>
+                      <h3 className="in-q">{t(`questions.${key}.q`)}</h3>
+                    </summary>
+                    <p className="in-faq-a">{t(`questions.${key}.a`, values)}</p>
+                  </details>
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
+        ))}
 
+        <InfoCta
+          title={t("cta.title")}
+          text={t("cta.text")}
+          whatsappLabel={t("cta.whatsapp")}
+          contactLabel={t("cta.contact")}
+        />
+      </main>
       <Footer />
-    </div>
+    </>
   );
 };
 

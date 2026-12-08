@@ -3,16 +3,13 @@
 import { useState } from "react";
 import { Link } from "@/i18n/routing";
 import { useLocale, useTranslations } from "next-intl";
-import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
-import Navbar from "@/components/shared/navbar";
-import Footer from "@/components/shared/footer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { CheckCircle2 } from "lucide-react";
+import { AccountHead, AccountPage, Field, Notice } from "@/components/account/account-parts";
 import { supabase } from "@/lib/supabase/client";
 
 const ResetPasswordPage = () => {
   const t = useTranslations('auth.resetPassword');
+  const tAuth = useTranslations('auth');
   const locale = useLocale();
   const [email, setEmail] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -73,184 +70,93 @@ const ResetPasswordPage = () => {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <Navbar />
+      <AccountPage>
+        <div className="acc-icon">
+          <CheckCircle2 size={28} aria-hidden="true" />
+        </div>
+        <AccountHead eyebrow={tAuth("eyebrow")} title={t("sentTitle")} lead={t("sentSubtitle")} />
 
-        <main className="flex-1 flex items-center justify-center px-6 py-12 pt-12">
-          <div className="w-full max-w-md">
-            {/* Success State */}
-            <div className="text-center mb-8">
-              <div className="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-6">
-                <CheckCircle2 className="h-8 w-8 text-green-600" />
-              </div>
-              <h1 className="text-3xl font-semibold text-foreground mb-2">
-                {t('sentTitle')}
-              </h1>
-              <p className="text-muted-foreground">
-                {t('sentSubtitle')}
+        <div className="acc-card">
+          <div className="acc-stack">
+            <p className="acc-lead">
+              {t.rich("sentMessage", {
+                email,
+                highlight: (chunks) => <strong>{chunks}</strong>,
+              })}
+            </p>
+            <Notice tone="info">
+              <p>
+                <strong>{t("noteLabel")}</strong> {t("noteExpiry")}
               </p>
-            </div>
-
-            <div className="rounded-2xl bg-card p-8 shadow-lg">
-              <p className="text-muted-foreground text-center mb-6">
-                {t.rich('sentMessage', {
-                  email,
-                  highlight: (chunks) => (
-                    <span className="font-medium text-foreground">{chunks}</span>
-                  ),
-                })}
-              </p>
-
-              <div className="p-4 rounded-lg bg-muted mb-6">
-                <p className="text-sm text-muted-foreground mb-2">
-                  <strong className="text-foreground">{t('noteLabel')}</strong> {t('noteExpiry')}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {t('noteSpam')}
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <Button
-                  asChild
-                  size="lg"
-                  className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-                >
-                  <Link href="/login">{t('backToLoginButton')}</Link>
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="w-full"
-                  onClick={() => {
-                    setIsSubmitted(false);
-                    setEmail("");
-                  }}
-                >
-                  {t('sendAgain')}
-                </Button>
-              </div>
-            </div>
+              <p>{t("noteSpam")}</p>
+            </Notice>
+            <Link href="/login" className="btn btn-gold acc-block">
+              {t("backToLoginButton")}
+            </Link>
+            <button
+              type="button"
+              className="btn btn-ghost acc-block"
+              onClick={() => {
+                setIsSubmitted(false);
+                setEmail("");
+              }}
+            >
+              {t("sendAgain")}
+            </button>
           </div>
-        </main>
-
-        <Footer />
-      </div>
+        </div>
+      </AccountPage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Navbar />
+    <AccountPage>
+      <AccountHead
+        back={{ href: "/login", label: t("backToLogin") }}
+        eyebrow={tAuth("eyebrow")}
+        title={t("title")}
+        lead={t("subtitle")}
+      />
 
-      <main className="flex-1 flex items-center justify-center px-6 py-12 pt-12">
-        <div className="w-full max-w-md">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <Link
-              href="/login"
-              className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t('backToLogin')}
-            </Link>
-            <h1 className="text-3xl font-semibold text-foreground mb-2">
-              {t('title')}
-            </h1>
-            <p className="text-muted-foreground">
-              {t('subtitle')}
-            </p>
-          </div>
+      <div className="acc-card">
+        <form onSubmit={handleSubmit} className="acc-form" noValidate>
+          <Field
+            id="email"
+            label={t("email")}
+            type="email"
+            autoComplete="email"
+            placeholder={t("emailPlaceholder")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={isLoading}
+            autoFocus
+            hint={t("info")}
+          />
 
-          {/* Formulario */}
-          <div className="rounded-2xl bg-card p-8 shadow-lg">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="email">{t('email')}</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder={t('emailPlaceholder')}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10"
-                    disabled={isLoading}
-                    autoFocus
-                  />
-                </div>
-              </div>
+          {error && (
+            <Notice tone="bad">
+              <p>{error}</p>
+            </Notice>
+          )}
 
-              {/* Error message */}
-              {error && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-200">
-                  <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
-                  <p className="text-sm text-red-600">{error}</p>
-                </div>
-              )}
+          <button type="submit" className="btn btn-gold acc-block" disabled={isLoading} aria-busy={isLoading || undefined}>
+            {isLoading ? t("sending") : t("submit")}
+          </button>
+        </form>
 
-              {/* Info */}
-              <div className="p-4 rounded-lg bg-muted">
-                <p className="text-sm text-muted-foreground">
-                  {t('info')}
-                </p>
-              </div>
+        <p className="acc-sep">{t("noAccount")}</p>
+        <Link href="/register" className="btn btn-ghost acc-block">
+          {t("createAccount")}
+        </Link>
+      </div>
 
-              {/* Submit button */}
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-                disabled={isLoading}
-              >
-                {isLoading ? t('sending') : t('submit')}
-              </Button>
-            </form>
-
-            {/* Divider */}
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border"></div>
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                  {t('noAccount')}
-                </span>
-              </div>
-            </div>
-
-            {/* Register link */}
-            <div className="text-center">
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="w-full border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#1a1a1a]"
-              >
-                <Link href="/register">{t('createAccount')}</Link>
-              </Button>
-            </div>
-          </div>
-
-          {/* Help */}
-          <div className="mt-8 text-center">
-            <p className="text-sm text-muted-foreground mb-2">
-              {t('needHelp')}
-            </p>
-            <Link
-              href="/contact"
-              className="text-sm font-medium text-[#D4AF37] hover:text-[#B8941E] transition-colors"
-            >
-              {t('contactUs')}
-            </Link>
-          </div>
-        </div>
-      </main>
-
-      <Footer />
-    </div>
+      <div className="acc-help">
+        <p>{t("needHelp")}</p>
+        <Link href="/contact" className="acc-link">
+          {t("contactUs")}
+        </Link>
+      </div>
+    </AccountPage>
   );
 };
 

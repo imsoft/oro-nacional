@@ -287,127 +287,116 @@
     "tiktok": "TikTok"
   },
   "faq": {
-    "title": "Frequently Asked Questions",
-    "subtitle": "Find quick answers to the most common questions about our products, shipping and more.",
-    "searchPlaceholder": "Search question...",
-    "notFoundTitle": "Didn't Find Your Answer?",
-    "notFoundDesc": "Our team is ready to help you. Contact us by phone or email and we'll respond shortly.",
-    "contactForm": "Contact Form",
-    "callUs": "Call Us",
+    "meta": {
+      "title": "FAQ about our 10K gold stud earrings | Oro Nacional",
+      "description": "Answers about our 10K gold stud earrings: pair discounts, boxed packages, payment methods, installments with interest, shipping across Mexico and our store."
+    },
+    "breadcrumb": "FAQ",
+    "home": "Home",
+    "eyebrow": "Frequently asked questions",
+    "title": "We answer your questions",
+    "subtitle": "What people ask us most about our stud earrings, pair discounts, payments and shipping.",
+    "jump": "Question sections",
     "categories": {
-      "products": "About Our Products",
-      "purchase": "Purchase and Payment",
-      "shipping": "Shipping and Delivery",
-      "returns": "Returns and Exchanges",
-      "about": "About Oro Nacional"
+      "products": "Stud earrings",
+      "purchase": "Buying and payment",
+      "shipping": "Shipping",
+      "changes": "Problems with your order",
+      "about": "Oro Nacional"
     },
     "questions": {
       "products": {
-        "karat": {
-          "q": "What karat gold do you work with?",
-          "a": "We primarily work with 10k, 14k, and 18k gold. 10k gold is more durable and affordable, ideal for daily wear. 14k offers an excellent balance between durability and purity. 18k has higher pure gold content and a more intense color, perfect for special pieces."
+        "gold": {
+          "q": "What gold are the stud earrings made of?",
+          "a": "They are all 10K gold and carry our hallmark registration GV-332, granted by Mexico's Ministry of Economy."
         },
-        "solid": {
-          "q": "Are all your pieces solid gold?",
-          "a": "Yes, all our pieces are solid gold, never gold-filled, plated, or vermeil. Each piece is marked with its corresponding karat and comes with an authenticity certificate."
+        "maker": {
+          "q": "Do you make them yourselves?",
+          "a": "Yes. We have been making jewelry in Guadalajara since 1990, and we make our stud earrings in our own workshop."
         },
-        "customize": {
-          "q": "Can I customize a piece of jewelry?",
-          "a": "Absolutely! We offer personalized engraving services and also completely custom designs. Our master jewelers can create the piece of your dreams. Schedule an appointment to discuss your project."
+        "size": {
+          "q": "How do I know the size of each model?",
+          "a": "In the catalog every model shows its size, and you can preview it to scale on an ear before you choose."
         },
-        "stones": {
-          "q": "Are the stones natural?",
-          "a": "Yes, we work exclusively with natural stones and authentic diamonds. Each piece with diamonds larger than 0.30ct includes a gemological certificate from an independent laboratory (GIA, IGI, or equivalent)."
-        },
-        "resize": {
-          "q": "Do you do ring resizing?",
-          "a": "Yes, we perform ring resizing. The first resize within 30 days of purchase is free. Subsequent resizes cost from $300 MXN depending on the piece."
+        "upcoming": {
+          "q": "When will the upcoming models be released?",
+          "a": "We don't have a confirmed date yet. You can see them in the Upcoming models tab of the catalog and leave your WhatsApp number under “Notify me” so we can message you when they're out."
         }
       },
       "purchase": {
+        "discount": {
+          "q": "How do pair discounts work?",
+          "a": "Pairs of any model add up. From 10 pairs we take a discount off the retail price: 15% for 10 to 19 pairs, 22% for 20 to 29, 26% for 30 to 59, 32% for 60 to 89 and 37% from 90 pairs."
+        },
+        "packages": {
+          "q": "Do you sell ready-made packages?",
+          "a": "Yes: ready-made packages of 15, 20, 30, 60 and 90 pairs, all with a box. In the catalog you can open the PDF with the models in each package."
+        },
+        "minimum": {
+          "q": "Is there a minimum order?",
+          "a": "No. You can build your own order with any models you like; volume discounts start at 10 pairs."
+        },
         "payment": {
           "q": "What payment methods do you accept?",
-          "a": "We accept all credit and debit cards (Visa, Mastercard, American Express). We also offer installments with interest on purchases over $3,000 MXN with participating cards."
+          "a": "We accept credit or debit cards and bank transfer. At our store in Guadalajara you can also pay in cash and get an extra discount."
         },
         "installments": {
-          "q": "Can I pay in installments?",
-          "a": "Yes, we offer 3, 6, and 12-month installments with interest on purchases over $3,000 MXN with participating Visa, Mastercard, and American Express cards. The financing cost is added to the price and payment is made through a payment link; request it on WhatsApp."
+          "q": "Can I pay in monthly installments?",
+          "a": "Yes, in 3, 6 or 12 monthly installments with interest, with Mexican credit cards. You pay through a payment link we send you; ask for it on WhatsApp."
         },
         "secure": {
-          "q": "Is it safe to shop online?",
-          "a": "Absolutely. All transactions are protected with 256-bit SSL encryption. We do not store card information. We process payments through certified and secure platforms."
-        },
-        "layaway": {
-          "q": "Can I put a piece on layaway?",
-          "a": "Yes, we offer a layaway system. With a 30% down payment, you can reserve your piece for up to 60 days. The remaining balance can be paid in bi-weekly or monthly installments. Contact us by phone or visit us in store."
-        },
-        "invoice": {
-          "q": "Do you provide invoices?",
-          "a": "Yes, we issue electronic invoices (CFDI) for all purchases. Just provide your tax information at the time of purchase or request it within 5 days by sending your information via email."
+          "q": "Is it safe to pay by card on the site?",
+          "a": "Yes. Card payments are processed by Stripe over an encrypted connection; we never store your card details."
         }
       },
       "shipping": {
-        "cost": {
-          "q": "Do shipments have a cost?",
-          "a": "No, all our shipments within Mexico are completely FREE, with no minimum purchase. We also offer express shipping (1-2 days) for an additional $200 MXN for urgent deliveries."
+        "coverage": {
+          "q": "Do you ship anywhere in Mexico?",
+          "a": "Yes. We ship by courier to all 32 states of Mexico, and every shipment is insured."
         },
-        "time": {
-          "q": "How long does it take for my order to arrive?",
-          "a": "Free standard shipping takes 3 to 5 business days. Guadalajara and metropolitan area: 2-3 days. Neighboring states: 3-4 days. Rest of the country: 4-5 days. Express shipping arrives in 1-2 business days."
+        "cost": {
+          "q": "How much does shipping cost?",
+          "a": "The cost is calculated when you check out, and you see it before you pay."
         },
         "tracking": {
           "q": "Can I track my order?",
-          "a": "Yes, once your order is shipped, you will receive an email with your tracking number (guide) so you can follow your package in real time to your door."
+          "a": "Yes. We email you every time your order status changes and, once it ships, we share the courier's tracking number."
         },
-        "insured": {
-          "q": "Are shipments insured?",
-          "a": "Yes, all our shipments are fully insured against loss, theft, or damage during transport. In the unlikely event of an incident, we will replace your jewelry at no additional cost to you."
-        },
-        "pickup": {
-          "q": "Can I pick up in store?",
-          "a": "Yes, we offer the option to pick up at our store in Guadalajara at no cost. Select this option when completing your purchase and we will notify you when your order is ready (usually the same day or the next)."
+        "store": {
+          "q": "Can I buy directly at the store?",
+          "a": "Yes, at {address}. Pay in cash at the store and we give you an extra discount."
         }
       },
-      "returns": {
-        "return": {
-          "q": "Can I return a piece of jewelry?",
-          "a": "Yes, we accept returns within 30 days of purchase if the jewelry has not been used, modified, or engraved. It must be in its original packaging with all tags. Refunds are processed within 5-10 business days."
+      "changes": {
+        "damaged": {
+          "q": "What if my order arrives with a problem?",
+          "a": "If it arrives damaged, incomplete or with a different model than the one you ordered, message us as soon as possible with photos and your order number. We'll review it with you and find a solution."
         },
-        "exchange": {
-          "q": "Can I exchange my jewelry for another piece?",
-          "a": "Yes, we accept exchanges for another piece of equal or greater value within 30 days. If the new piece has a lower value, we issue a credit note valid for 6 months. Exchanges are unlimited during this period."
-        },
-        "size": {
-          "q": "What if the size doesn't fit?",
-          "a": "The first size adjustment is free if requested within 30 days of purchase. You can bring the ring to our store or send it securely. The adjustment takes 5-7 business days."
-        },
-        "engraved": {
-          "q": "Can engraved pieces be returned?",
-          "a": "Personalized pieces with engraving are considered special orders and CANNOT be returned, they can only be exchanged for manufacturing defects. Please verify the spelling before confirming the engraving."
+        "change": {
+          "q": "Can I exchange a model after buying?",
+          "a": "Message us with your order number before wearing the earrings and we'll review your case."
         }
       },
       "about": {
         "location": {
-          "q": "Where is your physical store located?",
-          "a": "Our store is located in Guadalajara, Jalisco. You can visit us Monday through Saturday from 10:00 AM to 7:00 PM. Find our exact address and map in the Contact section."
-        },
-        "experience": {
-          "q": "Do you have experience in jewelry?",
-          "a": "Oro Nacional is a family jewelry business with over 25 years of experience. Our master jewelers have international certifications and master both traditional and modern fine jewelry techniques."
-        },
-        "manufacturer": {
-          "q": "Are you manufacturers or just sellers?",
-          "a": "We are manufacturers. We design and manufacture our own pieces in our workshop in Guadalajara. This allows us to offer competitive prices, exceptional quality, and complete personalization."
-        },
-        "buyGold": {
-          "q": "Do you buy used gold?",
-          "a": "Yes, we buy gold of any karat (10k, 14k, 18k, 24k) in any condition. We appraise it on the spot according to the international gold price. We also accept used gold as partial payment for a new piece."
+          "q": "Where is your store?",
+          "a": "At {address}. Hours: {hours}."
         },
         "contact": {
-          "q": "How can I contact you?",
-          "a": "You can contact us by phone, email, or visit us in store. Find all our contact information in the Contact section. We respond to messages Monday through Saturday from 9 AM to 8 PM."
+          "q": "How can I reach you?",
+          "a": "By phone or WhatsApp at {phone}, by email at {email} or through the contact form. We reply within 24 business hours at the latest."
+        },
+        "wholesale": {
+          "q": "Do you sell to businesses and jewelry stores?",
+          "a": "Yes. Our pair discounts and ready-made packages are designed for stocking jewelry stores and display cases: the more pairs, the lower the price per pair."
         }
       }
+    },
+    "cta": {
+      "title": "Didn't find your answer?",
+      "text": "Message us and we'll reply within 24 business hours at the latest.",
+      "whatsapp": "Message us on WhatsApp",
+      "contact": "Go to contact"
     }
   },
   "blog": {
@@ -435,57 +424,93 @@
     "relatedArticles": "Related Articles"
   },
   "shipping": {
-    "title": "Shipping Policy",
-    "subtitle": "Secure, insured shipping throughout Mexico. Your jewelry will arrive in perfect condition, right at your door.",
-    "freeTitle": "Free Shipping Throughout Mexico",
-    "freeDescription": "On every purchase, with no minimum. We want you to enjoy your jewelry without any extra worries.",
-    "deliveryTitle": "Delivery Times",
-    "standardTitle": "Standard Shipping (Free)",
-    "standardTime": "<strong>3 to 5 business days</strong> from order confirmation.",
-    "standardItems": [
-      "Guadalajara Metropolitan Area: 2-3 days",
-      "Jalisco and neighboring states: 3-4 days",
-      "Rest of Mexico: 4-5 days"
-    ],
-    "expressTitle": "Express Shipping (+$200 MXN)",
-    "expressTime": "<strong>1 to 2 business days</strong> for when you need your jewelry urgently.",
-    "expressItems": [
-      "Guadalajara: Next business day delivery",
-      "Major cities: 1-2 days",
-      "Remote areas: Not available"
-    ],
-    "coverageTitle": "Shipping Coverage",
-    "coverageDescription": "We ship to all 32 states of Mexico through certified, reliable carriers.",
-    "coverageOthers": "And all the rest...",
-    "securityTitle": "Security and Tracking",
-    "insuredTitle": "Insured Shipping",
-    "insuredDescription": "All our shipments are fully insured against loss, theft or damage during transport. In the unlikely event of an incident, we will replace your jewelry at no additional cost.",
-    "trackingTitle": "Tracking Number",
-    "trackingDescription": "Once your order has shipped, you will receive an email with your tracking number so you can follow your package in real time all the way to your door.",
-    "packagingTitle": "Premium Packaging",
-    "packagingIntro": "Every piece is shipped in elegant packaging that includes:",
-    "packagingItems": [
-      "Premium gift box with the Oro Nacional logo",
-      "Certificate of authenticity and warranty",
-      "Care guide for your jewelry",
-      "Microfiber cleaning cloth",
-      "Discreet, secure outer packaging"
-    ],
-    "faqTitle": "Shipping FAQ",
-    "faqItems": [
-      {
-        "q": "Can I pick up my order in store?",
-        "a": "Yes, we offer free pickup at our store in Guadalajara. Select this option when completing your purchase."
-      },
-      {
-        "q": "Is a signature required on delivery?",
-        "a": "Yes, for security reasons all shipments require the signature of the recipient or an authorized person."
-      },
-      {
-        "q": "Do you ship to home addresses?",
-        "a": "Yes, we ship to both home addresses and offices. Just make sure to provide an address where someone can receive the package."
-      }
-    ]
+    "meta": {
+      "title": "Shipping across Mexico for 10K gold stud earrings | Oro Nacional",
+      "description": "We ship 10K gold stud earrings to every state in Mexico, insured and with a tracking number. The shipping cost is calculated when you check out."
+    },
+    "breadcrumb": "Shipping",
+    "eyebrow": "Shipping",
+    "title": "We ship your stud earrings anywhere in Mexico",
+    "subtitle": "From our store in Guadalajara we send your order to any state in Mexico, insured and with a tracking number so you always know where it is.",
+    "how": {
+      "eyebrow": "How we ship",
+      "title": "What to know about your shipment",
+      "coverageTitle": "Nationwide coverage",
+      "coverageText": "We ship by courier to all 32 states of Mexico: to homes, offices and businesses.",
+      "costTitle": "Shipping cost",
+      "costText": "The shipping cost is calculated when you check out and added to the total before you pay.",
+      "insuredTitle": "Insured shipping",
+      "insuredText": "Your order is insured from the moment it leaves our store until it reaches your address.",
+      "trackingTitle": "Tracking number",
+      "trackingText": "We email you when your order ships and share the courier's tracking number so you can follow it."
+    },
+    "steps": {
+      "eyebrow": "Step by step",
+      "title": "How your order ships",
+      "items": [
+        {
+          "title": "We confirm your payment",
+          "text": "We start preparing your order as soon as the payment is confirmed."
+        },
+        {
+          "title": "We prepare and pack it",
+          "text": "We check every pair and pack it with care. Ready-made packages ship in their box."
+        },
+        {
+          "title": "It leaves with the courier",
+          "text": "We email you every time your order status changes, with the tracking number."
+        },
+        {
+          "title": "It arrives at your door",
+          "text": "Delivery time depends on the courier and the destination. If you need it by a certain date, ask us before you buy."
+        }
+      ]
+    },
+    "packaging": {
+      "eyebrow": "Packaging",
+      "title": "Carefully packed, from start to finish",
+      "items": [
+        "Every order is packed with care and includes a thank-you card.",
+        "Ready-made packages of 15, 20, 30, 60 and 90 pairs come with a box.",
+        "Check your package when it arrives; if you notice any damage, send us photos the same day."
+      ]
+    },
+    "store": {
+      "eyebrow": "In Guadalajara?",
+      "title": "You can also buy in store",
+      "text": "Visit us in San Juan de Dios, in downtown Guadalajara. Pay in cash at the store and we give you an extra discount.",
+      "address": "Address",
+      "hours": "Hours",
+      "maps": "Get directions"
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Common shipping questions",
+      "items": [
+        {
+          "q": "How much does shipping cost?",
+          "a": "The cost is calculated when you check out, and you see it before you pay."
+        },
+        {
+          "q": "When does my order ship?",
+          "a": "We prepare it as soon as your payment is confirmed. If you need your order by a certain date, message us on WhatsApp before you buy and we'll tell you if we can make it."
+        },
+        {
+          "q": "How do I know where my package is?",
+          "a": "We email you every time your order status changes. If you have an account, you can also check it in My orders."
+        },
+        {
+          "q": "What if my package arrives damaged?",
+          "a": "Message us the same day on WhatsApp or by email with photos of the package and your order number, and we'll sort it out with you."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Questions about your shipment?",
+      "text": "Send us your order number or postal code and we'll help you.",
+      "whatsapp": "Message us on WhatsApp",
+      "contact": "Go to contact"
+    }
   },
   "privacy": {
     "backHome": "Back to home",
@@ -586,36 +611,36 @@
   },
   "auth": {
     "login": {
-      "title": "Sign In",
-      "subtitle": "Access your account",
+      "title": "Sign in",
+      "subtitle": "Sign in to see your orders and shipping details.",
       "email": "Email address",
       "emailPlaceholder": "your@email.com",
       "password": "Password",
       "passwordPlaceholder": "••••••••",
       "rememberMe": "Remember me",
       "forgotPassword": "Forgot your password?",
-      "loginButton": "Sign In",
-      "loggingIn": "Signing in...",
+      "loginButton": "Sign in",
+      "loggingIn": "Signing in…",
       "noAccount": "Don't have an account?",
-      "signUp": "Sign up here",
+      "signUp": "Create an account",
       "orContinueWith": "Or continue with",
       "googleLogin": "Continue with Google",
       "successMessage": "Welcome back!",
       "errorMessage": "Invalid credentials",
-      "accountBenefits": "By creating an account, you enjoy:",
-      "benefit1": "Real-time order tracking",
-      "benefit2": "Purchase history and favorites",
-      "benefit3": "Exclusive offers and special discounts",
-      "benefit4": "Faster checkout process",
-      "allFieldsRequired": "All fields are required",
-      "invalidEmail": "Please enter a valid email",
-      "loginError": "Error signing in. Please try again."
+      "accountBenefits": "With your account you can:",
+      "benefit1": "Follow the status of your orders",
+      "benefit2": "See your purchase history and favorites",
+      "benefit3": "Save your shipping address",
+      "benefit4": "Check out faster",
+      "allFieldsRequired": "Enter your email and password.",
+      "invalidEmail": "Check your email address: it looks incomplete.",
+      "loginError": "We couldn't sign you in. Please try again."
     },
     "register": {
-      "title": "Create Account",
-      "subtitle": "Join Oro Nacional",
+      "title": "Create an account",
+      "subtitle": "Sign up to track your orders and check out faster.",
       "name": "Full name",
-      "namePlaceholder": "John Doe",
+      "namePlaceholder": "Jane Smith",
       "email": "Email address",
       "emailPlaceholder": "your@email.com",
       "password": "Password",
@@ -628,31 +653,31 @@
       "and": "and the",
       "privacyPolicy": "privacy policy",
       "privacyLink": "privacy policy",
-      "registerButton": "Create Account",
-      "registering": "Creating account...",
-      "creatingAccount": "Creating account...",
+      "registerButton": "Create account",
+      "registering": "Creating account…",
+      "creatingAccount": "Creating account…",
       "haveAccount": "Already have an account?",
       "alreadyHaveAccount": "Already have an account?",
       "signIn": "Sign in here",
-      "login": "Sign In",
+      "login": "Sign in",
       "orContinueWith": "Or continue with",
       "googleRegister": "Sign up with Google",
       "successMessage": "Account created successfully!",
       "errorMessage": "Error creating account",
       "passwordMismatch": "Passwords don't match",
-      "whyCreateAccount": "Why create an account?",
-      "benefit1Title": "Order Tracking",
-      "benefit1Desc": "Track your orders in real time from your account",
-      "benefit2Title": "Purchase History",
-      "benefit2Desc": "Access your complete purchase history and favorites",
-      "benefit3Title": "Exclusive Offers",
-      "benefit3Desc": "Receive special offers and discounts for members only",
-      "allFieldsRequired": "All fields are required",
+      "whyCreateAccount": "What is your account for?",
+      "benefit1Title": "Order tracking",
+      "benefit1Desc": "Check the status of your orders from your account.",
+      "benefit2Title": "Purchase history",
+      "benefit2Desc": "Keep your past purchases and favorites at hand.",
+      "benefit3Title": "Saved details",
+      "benefit3Desc": "Save your shipping address to check out faster.",
+      "allFieldsRequired": "Please fill in all fields.",
       "nameMinLength": "Name must be at least 3 characters",
-      "invalidEmail": "Please enter a valid email",
+      "invalidEmail": "Check your email address: it looks incomplete.",
       "passwordMinLength": "Password must be at least 6 characters",
       "passwordsDontMatch": "Passwords don't match",
-      "registerError": "Error creating account. Please try again.",
+      "registerError": "We couldn't create your account. Please try again.",
       "passwordLabel": "Strength",
       "characters": "characters",
       "passwordWeak": "Weak",
@@ -666,87 +691,100 @@
       "resent": "Email resent. Check your inbox.",
       "resendFailed": "Could not resend the email. Please try again.",
       "tooManyRequests": "Too many attempts. Please wait a few minutes before trying again.",
-      "resending": "Resending...",
+      "resending": "Resending…",
       "resendButton": "Resend confirmation email",
       "checkEmailTitle": "Check your email",
       "sentTo": "We sent a confirmation link to:",
       "clickLink": "Click the link in the email to activate your account.",
       "checkSpam": "If you don't see it, check your Spam or Junk folder.",
       "linkExpires": "The link expires in 24 hours.",
-      "goToLogin": "Go to login"
+      "goToLogin": "Go to sign in"
     },
     "resetPassword": {
-      "backToLogin": "Back to login",
-      "title": "Reset Password",
-      "subtitle": "Enter your email to receive instructions",
-      "email": "Email",
+      "backToLogin": "Back to sign in",
+      "title": "Reset your password",
+      "subtitle": "Enter your email and we'll send you instructions.",
+      "email": "Email address",
       "emailPlaceholder": "you@email.com",
-      "emailRequired": "Please enter your email address",
-      "invalidEmail": "Please enter a valid email",
+      "emailRequired": "Enter your email address.",
+      "invalidEmail": "Check your email address: it looks incomplete.",
       "info": "We will send you an email with a link to reset your password. Be sure to check your spam folder if you can't find it in your inbox.",
-      "submit": "Send Recovery Link",
-      "sending": "Sending...",
+      "submit": "Send reset link",
+      "sending": "Sending…",
       "noAccount": "Don't have an account?",
       "createAccount": "Create an account",
       "needHelp": "Need help?",
       "contactUs": "Contact us",
       "sentTitle": "Check your email",
-      "sentSubtitle": "Check your inbox",
+      "sentSubtitle": "Look in your inbox",
       "sentMessage": "If an account exists for <highlight>{email}</highlight>, you will receive an email with a link to reset your password.",
       "noteLabel": "Note:",
       "noteExpiry": "For security, the link expires after a short time.",
       "noteSpam": "If you don't receive the email within a few minutes, check your spam folder.",
-      "backToLoginButton": "Back to Login",
+      "backToLoginButton": "Back to sign in",
       "sendAgain": "Send again",
       "tooManyRequests": "Too many attempts. Please wait a few minutes before trying again.",
       "genericError": "We couldn't process your request. Please try again."
     },
     "updatePassword": {
-      "title": "New Password",
+      "title": "New password",
       "subtitle": "Choose a new password for your account",
-      "verifying": "Verifying link...",
+      "verifying": "Verifying link…",
       "newPassword": "New password",
       "confirmPassword": "Confirm new password",
       "minChars": "Minimum 6 characters",
-      "submit": "Save Password",
-      "updating": "Saving...",
+      "submit": "Save password",
+      "updating": "Saving…",
       "invalidLinkTitle": "Invalid or expired link",
       "invalidLinkMessage": "The password reset link is invalid or has expired. Please request a new one.",
       "requestNewLink": "Request a new link",
-      "backToLogin": "Back to login",
-      "allFieldsRequired": "All fields are required",
+      "backToLogin": "Back to sign in",
+      "allFieldsRequired": "Please fill in all fields.",
       "passwordMinLength": "Password must be at least 6 characters",
       "passwordsDontMatch": "Passwords do not match",
       "samePassword": "The new password must be different from the current one",
       "weakPassword": "The password does not meet the security requirements. Choose a stronger one.",
       "genericError": "The password could not be updated. Please try again.",
-      "success": "Your password was updated successfully. Log in with your new password.",
+      "success": "Your password was updated. Sign in with your new password.",
       "currentPasswordRequired": "Enter your current password",
       "currentPasswordIncorrect": "The current password is incorrect",
-      "sessionExpired": "Your session expired. Please log in again."
-    }
+      "sessionExpired": "Your session expired. Please sign in again."
+    },
+    "meta": {
+      "loginTitle": "Sign in to your account | Oro Nacional",
+      "loginDescription": "Sign in to your Oro Nacional account to see your 10K gold stud earring orders, shipping details and favorites.",
+      "registerTitle": "Create a customer account | Oro Nacional",
+      "registerDescription": "Create your Oro Nacional account to track your 10K gold stud earring orders and save your shipping address.",
+      "resetTitle": "Reset your password | Oro Nacional",
+      "resetDescription": "Enter your email and we'll send you a link to create a new password for your Oro Nacional account.",
+      "updateTitle": "Choose a new password | Oro Nacional",
+      "updateDescription": "Create a new password for your Oro Nacional account, then sign in again with it."
+    },
+    "eyebrow": "My account",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "profile": {
-    "title": "My Profile",
-    "subtitle": "Manage your personal information and preferences",
-    "personalInfo": "Personal Information",
+    "title": "My profile",
+    "subtitle": "Manage your contact details, shipping address and password.",
+    "personalInfo": "Personal information",
     "personalInfoDesc": "Update your contact information",
-    "shippingAddress": "Shipping Address",
+    "shippingAddress": "Shipping address",
     "shippingAddressDesc": "Save your address for faster shipping",
-    "changePassword": "Change Password",
+    "changePassword": "Change password",
     "changePasswordDesc": "Update your password securely",
     "name": "Full name",
     "email": "Email address",
-    "emailDisabled": "Email address cannot be modified",
+    "emailDisabled": "Your email address can't be changed",
     "phone": "Phone",
     "phonePlaceholder": "+52 33 1234 5678",
     "street": "Street and number",
-    "streetPlaceholder": "123 Main St",
+    "streetPlaceholder": "Av. Juárez 123",
     "city": "City",
     "cityPlaceholder": "Guadalajara",
     "state": "State",
     "statePlaceholder": "Jalisco",
-    "zipCode": "ZIP Code",
+    "zipCode": "Postal code",
     "zipCodePlaceholder": "44100",
     "country": "Country",
     "currentPassword": "Current password",
@@ -754,43 +792,85 @@
     "newPassword": "New password",
     "newPasswordHelp": "Minimum 6 characters",
     "confirmPassword": "Confirm new password",
-    "saveChanges": "Save Changes",
-    "saving": "Saving...",
-    "saveAddress": "Save Address",
-    "updatePassword": "Change Password",
-    "updating": "Updating...",
-    "successUpdate": "Information updated successfully",
-    "successAddress": "Address saved successfully",
-    "successPassword": "Password updated successfully",
-    "errorUpdate": "Error updating information",
+    "saveChanges": "Save changes",
+    "saving": "Saving…",
+    "saveAddress": "Save address",
+    "updatePassword": "Change password",
+    "updating": "Updating…",
+    "successUpdate": "Your information was updated",
+    "successAddress": "Your address was saved",
+    "successPassword": "Your password was updated",
+    "errorUpdate": "We couldn't update your information",
     "passwordMismatch": "Passwords don't match",
     "passwordMinLength": "Password must be at least 6 characters",
-    "personalInfoUpdated": "Personal information updated successfully",
-    "errorUpdatingInfo": "Error updating information",
-    "addressSaved": "Address saved successfully",
-    "errorSavingAddress": "Error saving address",
+    "personalInfoUpdated": "Your personal information was updated",
+    "errorUpdatingInfo": "We couldn't update your information",
+    "addressSaved": "Your address was saved",
+    "errorSavingAddress": "We couldn't save your address",
     "passwordsDontMatch": "Passwords don't match",
-    "passwordUpdated": "Password updated successfully",
-    "errorUpdatingPassword": "Error updating password",
+    "passwordUpdated": "Your password was updated",
+    "errorUpdatingPassword": "We couldn't update your password",
     "updateContactInfo": "Update your contact information",
     "saveAddressForFasterShipping": "Save your address for faster shipping",
     "updatePasswordSecurely": "Update your password securely",
-    "emailCannotBeChanged": "Email address cannot be modified",
+    "emailCannotBeChanged": "Your email address can't be changed",
     "passwordMinChars": "Minimum 6 characters",
-    "changePasswordButton": "Change Password"
+    "changePasswordButton": "Change password",
+    "eyebrow": "My account",
+    "sections": "Profile sections",
+    "loading": "Loading your information…",
+    "orders": {
+      "title": "My orders",
+      "welcome": "Hi, {name}",
+      "backHome": "Back to home",
+      "loading": "Loading your orders…",
+      "emptyTitle": "You don't have any orders yet",
+      "emptyText": "Your first purchase will show up here. In the meantime, take a look at our 10K gold stud earrings.",
+      "goCatalog": "View the catalog",
+      "order": "Order {number}",
+      "placedOn": "Placed on {date}",
+      "total": "Total",
+      "subtotal": "Subtotal",
+      "items": "Items ({count})",
+      "noImage": "No image",
+      "quantity": "Quantity: {count}",
+      "more": "{count, plural, one {+# more item} other {+# more items}}",
+      "details": "View details",
+      "detailsTitle": "Order {number} details",
+      "detailsDesc": "Full information about your order",
+      "status": "Order status",
+      "shippingAddress": "Shipping address",
+      "products": "Items",
+      "statuses": {
+        "Pendiente": "Pending",
+        "Procesando": "Processing",
+        "Enviado": "Shipped",
+        "Entregado": "Delivered",
+        "Cancelado": "Cancelled"
+      }
+    },
+    "meta": {
+      "profileTitle": "My profile: contact and shipping details | Oro Nacional",
+      "profileDescription": "Manage your contact details, shipping address and password in your Oro Nacional account.",
+      "ordersTitle": "My 10K gold stud earring orders | Oro Nacional",
+      "ordersDescription": "Check the status and details of your 10K gold stud earring orders in your Oro Nacional account."
+    }
   },
   "favorites": {
-    "title": "My Favorites",
+    "title": "My favorites",
     "subtitle": "favorite products",
-    "noFavorites": "You don't have any favorite products yet",
-    "noFavoritesDesc": "Explore our catalog and mark your favorite products by clicking the heart icon",
+    "noFavorites": "You don't have any favorites yet",
+    "noFavoritesDesc": "When you save a product as a favorite, it will show up here. In the meantime, take a look at our 10K gold stud earrings.",
     "itemCount": "{count} {count, plural, one {favorite product} other {favorite products}}",
-    "exploreCatalog": "Explore Catalog",
-    "addToCart": "Add",
+    "exploreCatalog": "View the catalog",
+    "addToCart": "Add to cart",
     "remove": "Remove",
-    "keepShopping": "Keep Shopping",
-    "viewCart": "View Cart",
-    "removeFromFavorites": "Remove from favorites"
+    "keepShopping": "Keep browsing",
+    "viewCart": "View cart",
+    "removeFromFavorites": "Remove from favorites",
+    "eyebrow": "My account",
+    "metaTitle": "My saved favorite products | Oro Nacional",
+    "metaDescription": "The products you saved as favorites at Oro Nacional, ready to add to your cart whenever you like."
   },
   "cart": {
     "title": "Shopping Cart",
@@ -1616,10 +1696,14 @@
     }
   },
   "notFound": {
+    "metaTitle": "Page not found | Oro Nacional 10K gold",
+    "metaDescription": "The page you are looking for doesn't exist or has moved. Go back home or browse the Oro Nacional catalog of 10K gold stud earrings.",
+    "eyebrow": "Error 404",
     "title": "Page not found",
-    "description": "The page you are looking for does not exist or was moved. Check the address or go back home.",
-    "goHome": "Go home",
-    "viewCatalog": "View catalog"
+    "description": "The page you are looking for doesn't exist or has moved. Check the address or continue from here.",
+    "goHome": "Go to home",
+    "viewCatalog": "View catalog",
+    "helpTitle": "You might also need"
   },
   "site": {
     "announcement": "More pairs, lower price per pair · From 10 pairs, 15% off",
@@ -2293,6 +2377,73 @@
       "s5Text": "Oro Nacional may update these Terms of Use at any time and will announce the changes on the website. Continued use of the site means you accept the changes.",
       "s6Title": "6. Governing law",
       "s6Text": "This Legal Notice is governed by Mexican law. Any dispute related to the use of the site will fall under the jurisdiction of the courts of Guadalajara, Jalisco, Mexico."
+    }
+  },
+  "care": {
+    "meta": {
+      "title": "How to care for your 10K gold stud earrings | Oro Nacional",
+      "description": "How to clean, store and care for your 10K gold stud earrings so they keep their shine, whether you wear them every day or keep them on display."
+    },
+    "breadcrumb": "Care",
+    "eyebrow": "Care",
+    "title": "Care for your 10K gold stud earrings",
+    "subtitle": "10K gold is durable and made for everyday wear. With these simple steps your stud earrings keep their shine for years.",
+    "clean": {
+      "eyebrow": "Cleaning at home",
+      "title": "How to clean them",
+      "intro": "Clean them every two to four weeks, or whenever they start to look dull.",
+      "steps": [
+        {
+          "title": "Use warm water",
+          "text": "Mix warm water with a few drops of mild dish soap. Don't use bleach or harsh cleaners."
+        },
+        {
+          "title": "Soak and brush",
+          "text": "Let them soak for a few minutes, then gently brush the front, the post and the back with a soft toothbrush."
+        },
+        {
+          "title": "Rinse carefully",
+          "text": "Rinse them over a bowl or with the drain closed, so no piece gets lost."
+        },
+        {
+          "title": "Dry them well",
+          "text": "Dry them with a soft, lint-free cloth and let them dry completely before storing them."
+        }
+      ]
+    },
+    "habits": {
+      "eyebrow": "Make them last",
+      "title": "What to avoid and what to do",
+      "avoidTitle": "Avoid",
+      "avoid": [
+        "Chlorine from pools and hot tubs, and household cleaning products.",
+        "Perfume, lotion or hairspray on your earrings: put them on afterwards.",
+        "Abrasive cleaners, toothpaste or scouring pads that can scratch the gold.",
+        "Sleeping, swimming or working out while wearing them."
+      ],
+      "doTitle": "Do this",
+      "do": [
+        "Store each pair separately, in its pouch or box, so they don't scratch.",
+        "Make sure the back fits snugly on the post; if it gets loose, replace it so you don't lose the earring.",
+        "Clean the post and the back often, especially if you wear them every day.",
+        "Take them off before showering or washing with strong soaps."
+      ]
+    },
+    "special": {
+      "eyebrow": "Tips",
+      "title": "Stones and display",
+      "stonesTitle": "If your model has a stone",
+      "stonesText": "Don't leave it soaking for long and clean it only with a soft brush. Avoid home ultrasonic cleaners: they can loosen the stone.",
+      "shopTitle": "If you sell them in your store",
+      "shopText": "Keep the earrings in their box or display case, away from humidity and direct sunlight. Wipe them with a soft cloth before handing them over so they shine.",
+      "storageTitle": "When you store them",
+      "storageText": "Choose a cool, dry place; the bathroom isn't ideal because of the humidity. Close each pouch well so you don't lose the backs."
+    },
+    "cta": {
+      "title": "Have a question about your earrings?",
+      "text": "Message us and we'll tell you how to care for your model.",
+      "whatsapp": "Message us on WhatsApp",
+      "contact": "Go to contact"
     }
   }
 }

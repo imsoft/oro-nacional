@@ -1,0 +1,125 @@
+/*
+ * Envíos, cuidados y preguntas frecuentes con el lenguaje del rediseño 2026.
+ *
+ * Estas páginas no vienen en el diseño del cliente: se arman con las mismas
+ * piezas de Legal.dc.html (encabezado, pestañas, cajas con filete) y de
+ * Contacto.dc.html (tarjetas con icono, acordeón de preguntas). Todo vive
+ * bajo .on-info, que va junto a .on-site en la raíz de la página (.wrap,
+ * .eyebrow, .h2 y .btn vienen de on-site.css).
+ */
+
+@layer components {
+  .on-info .btn { border: 0; box-sizing: border-box; }
+  .on-info .btn-ghost { border: 1px solid #1B1515; }
+  .on-info a:focus-visible,
+  .on-info button:focus-visible,
+  .on-info summary:focus-visible { outline: 2px solid #7E6637; outline-offset: 3px; }
+
+  /* ---------- Encabezado y pestañas (Legal.dc.html) ---------- */
+  .on-info .in-head { padding-top: 64px; padding-bottom: 40px; }
+  .on-info .in-head .eyebrow { margin-bottom: 14px; }
+  .on-info .in-head h1 { margin: 0 0 20px; max-width: 900px; font-weight: 800; font-size: 56px; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+  .on-info .in-lead { margin: 0; max-width: 680px; font-size: 18px; color: #5E564B; }
+  .on-info .in-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .on-info .in-tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border: 1px solid #D8D1C2; background: #fff; font-weight: 600; font-size: 14px; color: #1B1515; box-sizing: border-box; }
+  .on-info .in-tab:hover { background: #F7F5F0; }
+  .on-info .in-tab[aria-current="page"] { background: linear-gradient(135deg, #DCCBA0 0%, #BDA46F 55%, #A38A56 100%); border-color: #BDA46F; }
+
+  /* ---------- Secciones ---------- */
+  .on-info .in-sec { padding-top: 24px; padding-bottom: 48px; scroll-margin-top: 90px; }
+  .on-info .in-box { border-top: 1px solid #E7E2D8; padding-top: 40px; }
+  .on-info .in-box > .h2 { margin: 10px 0 16px; }
+  .on-info .in-intro { margin: 0 0 28px; max-width: 720px; color: #5E564B; }
+  .on-info .in-text p { margin: 0 0 12px; max-width: 760px; color: #4A433A; }
+  .on-info .in-a { color: #7E6637; border-bottom: 1px solid #C5AB78; overflow-wrap: anywhere; }
+  .on-info .in-a:hover { color: #1B1515; }
+
+  /* ---------- Tarjetas con icono (Contacto.dc.html: .ct-card, .whyi) ---------- */
+  .on-info .in-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+  .on-info .in-card { box-sizing: border-box; min-width: 0; background: #fff; border: 1px solid #E7E2D8; border-top: 3px solid #C5AB78; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+  .on-info .in-ic { width: 46px; height: 46px; border-radius: 50%; background: #F4F1EB; border: 1px solid #E7E2D8; color: #A38A56; display: flex; align-items: center; justify-content: center; flex: 0 0 46px; }
+  .on-info .in-card h3 { margin: 4px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+  .on-info .in-card p { margin: 0; color: #5E564B; }
+
+  /* ---------- Pasos numerados ---------- */
+  .on-info .in-steps { list-style: none; margin: 0; padding: 0; counter-reset: in-step; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+  .on-info .in-steps > li { counter-increment: in-step; box-sizing: border-box; min-width: 0; padding: 26px 24px; background: #F7F5F0; border: 1px solid #E7E2D8; }
+  .on-info .in-steps > li::before { content: counter(in-step, decimal-leading-zero); display: block; margin-bottom: 14px; font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -.02em; color: #A38A56; }
+  .on-info .in-steps h3 { margin: 0 0 6px; font-size: 18px; font-weight: 700; line-height: 1.3; }
+  .on-info .in-steps p { margin: 0; color: #5E564B; }
+
+  /* ---------- Listas con viñeta dorada ---------- */
+  .on-info .in-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .on-info .in-list li { position: relative; padding-left: 22px; color: #4A433A; }
+  .on-info .in-list li::before { content: ''; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; border-radius: 50%; background: #C5AB78; }
+  .on-info .in-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .on-info .in-panel { box-sizing: border-box; min-width: 0; padding: 28px; border: 1px solid #E7E2D8; background: #fff; }
+  .on-info .in-panel h3 { margin: 0 0 14px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .on-info .in-panel.warn { border-top: 3px solid #8C1D18; }
+  .on-info .in-panel.good { border-top: 3px solid #C5AB78; }
+
+  /* ---------- Tienda (dato de contacto con icono) ---------- */
+  .on-info .in-store { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: flex-start; padding: 28px; background: #F7F5F0; border: 1px solid #E7E2D8; }
+  .on-info .in-store-it { flex: 1 1 260px; min-width: 0; display: flex; gap: 16px; align-items: flex-start; }
+  .on-info .in-store-it > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .on-info .in-store .eyebrow { font-size: 11px; }
+  .on-info .in-store .eyebrow::before { display: none; }
+  .on-info .in-v { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+  .on-info .in-store .in-a { align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; margin-top: 2px; border-bottom: 0; font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-color: #C5AB78; text-underline-offset: 4px; }
+
+  /* ---------- Índice de secciones del FAQ ---------- */
+  .on-info .in-jump { padding-top: 0; padding-bottom: 16px; }
+  .on-info .in-jump ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 28px; }
+  .on-info .in-jump a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 15px; color: #7E6637; border-bottom: 1px solid transparent; }
+  .on-info .in-jump a:hover { border-bottom-color: #C5AB78; color: #1B1515; }
+
+  /* ---------- Preguntas (acordeón de Contacto.dc.html con <details>) ---------- */
+  .on-info .in-faq { border-top: 2px solid #C5AB78; }
+  .on-info .in-faq details { border-bottom: 1px solid #E7E2D8; }
+  .on-info .in-faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 68px; padding: 12px 8px; box-sizing: border-box; }
+  .on-info .in-faq summary::-webkit-details-marker { display: none; }
+  .on-info .in-faq summary::after { content: '+'; flex: none; font-size: 28px; font-weight: 300; line-height: 1; color: #7E6637; }
+  .on-info .in-faq details[open] > summary::after { content: '–'; }
+  .on-info .in-faq summary:hover { background: #F7F5F0; }
+  .on-info .in-q { margin: 0; font-weight: 600; font-size: 19px; letter-spacing: -.01em; line-height: 1.35; }
+  .on-info .in-faq-a { margin: 0; padding: 0 8px 24px; max-width: 760px; color: #5E564B; }
+
+  /* ---------- Llamado final ---------- */
+  .on-info .in-cta { margin-top: 24px; margin-bottom: 96px; padding: 44px 48px; background: #F7F5F0; border: 1px solid #E7E2D8; border-top: 3px solid #C5AB78; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; box-sizing: border-box; }
+  .on-info .in-cta > div { flex: 1 1 360px; min-width: 0; }
+  .on-info .in-cta h2 { margin: 0 0 8px; font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+  .on-info .in-cta p { margin: 0; color: #5E564B; max-width: 560px; }
+  .on-info .in-btns { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  /* ---------- Página 404 ---------- */
+  .on-info .nf { padding-top: 72px; padding-bottom: 104px; }
+  .on-info .nf-code { margin-bottom: 8px; font-weight: 800; font-size: 120px; line-height: 1; letter-spacing: -.05em; }
+  .on-info .nf-btns { margin-top: 32px; }
+  .on-info .nf-links { margin-top: 48px; padding-top: 28px; border-top: 1px solid #E7E2D8; max-width: 760px; }
+  .on-info .nf-links h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #7E6637; }
+  .on-info .nf-links ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 28px; }
+  .on-info .nf-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: #1B1515; border-bottom: 1px solid transparent; }
+  .on-info .nf-links a:hover { color: #7E6637; border-bottom-color: #C5AB78; }
+
+  /* ---------- Responsivo (mismos cortes que Legal y Contacto) ---------- */
+  @media (max-width: 600px) {
+    .on-info .in-head h1 { font-size: 42px; line-height: 1.05; }
+    .on-info .in-cta { padding: 32px 24px; }
+  }
+  @media (max-width: 460px) {
+    .on-info .in-head { padding-top: 48px; }
+    .on-info .in-head h1 { font-size: 34px; }
+    .on-info .nf { padding-top: 48px; padding-bottom: 72px; }
+    .on-info .nf-code { font-size: 88px; }
+    .on-info .in-box > .h2 { font-size: 30px; }
+    .on-info .in-tab { padding: 0 16px; }
+    .on-info .in-card,
+    .on-info .in-panel { padding: 24px 20px; }
+    .on-info .in-store { padding: 24px 20px; }
+    .on-info .in-q { font-size: 17px; }
+    .on-info .in-faq summary { gap: 16px; }
+    .on-info .in-cta h2 { font-size: 26px; }
+    .on-info .in-btns,
+    .on-info .in-btns .btn { width: 100%; }
+  }
+}

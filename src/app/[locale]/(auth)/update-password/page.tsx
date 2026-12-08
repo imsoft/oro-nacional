@@ -3,18 +3,15 @@
 import { useEffect, useState } from "react";
 import { useRouter, Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
-import { Lock, AlertCircle, Loader2, Eye, EyeOff, ArrowLeft } from "lucide-react";
-import Navbar from "@/components/shared/navbar";
-import Footer from "@/components/shared/footer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { AccountHead, AccountPage, Notice, PasswordField } from "@/components/account/account-parts";
 import { supabase } from "@/lib/supabase/client";
 
 type RecoveryStatus = "checking" | "ready" | "invalid";
 
 const UpdatePasswordPage = () => {
   const t = useTranslations("auth.updatePassword");
+  const tAuth = useTranslations("auth");
   const router = useRouter();
 
   const [status, setStatus] = useState<RecoveryStatus>("checking");
@@ -117,148 +114,87 @@ const UpdatePasswordPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Navbar />
-
-      <main className="flex-1 flex items-center justify-center px-6 pt-16 pb-16">
-        <div className="w-full max-w-md">
-          {status === "checking" && (
-            <div className="text-center">
-              <Loader2 className="h-10 w-10 animate-spin text-[#D4AF37] mx-auto mb-4" />
-              <p className="text-muted-foreground">{t("verifying")}</p>
-            </div>
-          )}
-
-          {status === "invalid" && (
-            <>
-              <div className="text-center mb-8">
-                <div className="mx-auto w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-6">
-                  <AlertCircle className="h-8 w-8 text-red-600" />
-                </div>
-                <h1 className="text-3xl font-semibold text-foreground mb-2">
-                  {t("invalidLinkTitle")}
-                </h1>
-                <p className="text-muted-foreground">{t("invalidLinkMessage")}</p>
-              </div>
-
-              <div className="space-y-3">
-                <Button
-                  asChild
-                  size="lg"
-                  className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-                >
-                  <Link href="/reset-password">{t("requestNewLink")}</Link>
-                </Button>
-                <Button asChild variant="ghost" size="lg" className="w-full">
-                  <Link href="/login">{t("backToLogin")}</Link>
-                </Button>
-              </div>
-            </>
-          )}
-
-          {status === "ready" && (
-            <>
-              {/* Header */}
-              <div className="text-center mb-8">
-                <Link
-                  href="/login"
-                  className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
-                >
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  {t("backToLogin")}
-                </Link>
-                <h1 className="text-3xl font-semibold text-foreground mb-2">
-                  {t("title")}
-                </h1>
-                <p className="text-muted-foreground">{t("subtitle")}</p>
-              </div>
-
-              {/* Formulario */}
-              <div className="rounded-2xl bg-card p-8 shadow-lg">
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* New password */}
-                  <div className="space-y-2">
-                    <Label htmlFor="password">{t("newPassword")}</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                      <Input
-                        id="password"
-                        type={showPassword ? "text" : "password"}
-                        placeholder="••••••••"
-                        autoComplete="new-password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="pl-10 pr-10"
-                        disabled={isLoading}
-                        autoFocus
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                        disabled={isLoading}
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-5 w-5" />
-                        ) : (
-                          <Eye className="h-5 w-5" />
-                        )}
-                      </button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{t("minChars")}</p>
-                  </div>
-
-                  {/* Confirm password */}
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">{t("confirmPassword")}</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                      <Input
-                        id="confirmPassword"
-                        type={showPassword ? "text" : "password"}
-                        placeholder="••••••••"
-                        autoComplete="new-password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="pl-10"
-                        disabled={isLoading}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Error message */}
-                  {error && (
-                    <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-200">
-                      <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
-                      <p className="text-sm text-red-600">{error}</p>
-                    </div>
-                  )}
-
-                  {/* Submit button */}
-                  <Button
-                    type="submit"
-                    size="lg"
-                    className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        {t("updating")}
-                      </>
-                    ) : (
-                      t("submit")
-                    )}
-                  </Button>
-                </form>
-              </div>
-            </>
-          )}
+    <AccountPage>
+      {status === "checking" && (
+        <div className="acc-loading" role="status">
+          <Loader2 size={36} className="animate-spin" aria-hidden="true" />
+          <p>{t("verifying")}</p>
         </div>
-      </main>
+      )}
 
-      <Footer />
-    </div>
+      {status === "invalid" && (
+        <>
+          <div className="acc-icon bad">
+            <AlertCircle size={28} aria-hidden="true" />
+          </div>
+          <AccountHead eyebrow={tAuth("eyebrow")} title={t("invalidLinkTitle")} lead={t("invalidLinkMessage")} />
+          <div className="acc-stack">
+            <Link href="/reset-password" className="btn btn-gold acc-block">
+              {t("requestNewLink")}
+            </Link>
+            <Link href="/login" className="btn btn-ghost acc-block">
+              {t("backToLogin")}
+            </Link>
+          </div>
+        </>
+      )}
+
+      {status === "ready" && (
+        <>
+          <AccountHead
+            back={{ href: "/login", label: t("backToLogin") }}
+            eyebrow={tAuth("eyebrow")}
+            title={t("title")}
+            lead={t("subtitle")}
+          />
+
+          <div className="acc-card">
+            <form onSubmit={handleSubmit} className="acc-form" noValidate>
+              <PasswordField
+                id="password"
+                label={t("newPassword")}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
+                autoFocus
+                hint={t("minChars")}
+                visible={showPassword}
+                onToggle={() => setShowPassword(!showPassword)}
+              />
+
+              {/* El mismo botón muestra u oculta las dos contraseñas */}
+              <PasswordField
+                id="confirmPassword"
+                label={t("confirmPassword")}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                disabled={isLoading}
+                visible={showPassword}
+              />
+
+              {error && (
+                <Notice tone="bad">
+                  <p>{error}</p>
+                </Notice>
+              )}
+
+              <button type="submit" className="btn btn-gold acc-block" disabled={isLoading} aria-busy={isLoading || undefined}>
+                {isLoading ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                    {t("updating")}
+                  </>
+                ) : (
+                  t("submit")
+                )}
+              </button>
+            </form>
+          </div>
+        </>
+      )}
+    </AccountPage>
   );
 };
 

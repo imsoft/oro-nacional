@@ -4,15 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from "@/stores/auth-store";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Lock, MapPin, Mail, Phone, Save, Loader2, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import Navbar from "@/components/shared/navbar";
-import Footer from "@/components/shared/footer";
+import * as Tabs from "@radix-ui/react-tabs";
+import { User, Lock, MapPin, Loader2 } from "lucide-react";
+import { AccountHead, AccountPage, Field, Notice, PasswordField } from "@/components/account/account-parts";
 import {
   getUserProfile,
   getDefaultAddress,
@@ -222,333 +216,196 @@ const ProfilePage = () => {
 
   if (!hasCheckedSession || isLoadingData) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="py-12 pt-12">
-          <div className="mx-auto max-w-4xl px-6 lg:px-8">
-            <div className="flex justify-center items-center min-h-[400px]">
-              <Loader2 className="h-12 w-12 animate-spin text-[#D4AF37]" />
-            </div>
-          </div>
+      <AccountPage width="mid">
+        <div className="acc-loading" role="status">
+          <Loader2 size={40} className="animate-spin" aria-hidden="true" />
+          <p>{t("loading")}</p>
         </div>
-        <Footer />
-      </div>
+      </AccountPage>
     );
   }
 
+  const saveLabel = (label: string, busy: string) =>
+    isLoading ? (
+      <>
+        <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+        {busy}
+      </>
+    ) : (
+      label
+    );
+
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="py-12 pt-12">
-      <div className="mx-auto max-w-4xl px-6 lg:px-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-semibold text-foreground">{t('title')}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {t('subtitle')}
-          </p>
+    <AccountPage width="mid">
+      <AccountHead eyebrow={t("eyebrow")} title={t("title")} lead={t("subtitle")} />
+
+      {message && (
+        <div className="acc-msg">
+          <Notice tone={message.type === "error" ? "bad" : "ok"}>
+            <p>{message.text}</p>
+          </Notice>
         </div>
+      )}
 
-        {message && (
-          <Alert className={`mb-6 ${message.type === "error" ? "border-red-500" : "border-green-500"}`}>
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{message.text}</AlertDescription>
-          </Alert>
-        )}
+      <Tabs.Root defaultValue="personal">
+        <Tabs.List className="acc-tabs" aria-label={t("sections")}>
+          <Tabs.Trigger value="personal" className="acc-tab">
+            <User size={16} aria-hidden="true" />
+            {t("personalInfo")}
+          </Tabs.Trigger>
+          <Tabs.Trigger value="address" className="acc-tab">
+            <MapPin size={16} aria-hidden="true" />
+            {t("shippingAddress")}
+          </Tabs.Trigger>
+          <Tabs.Trigger value="password" className="acc-tab">
+            <Lock size={16} aria-hidden="true" />
+            {t("changePassword")}
+          </Tabs.Trigger>
+        </Tabs.List>
 
-        <Tabs defaultValue="personal" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="personal">{t('personalInfo')}</TabsTrigger>
-            <TabsTrigger value="address">{t('shippingAddress')}</TabsTrigger>
-            <TabsTrigger value="password">{t('changePassword')}</TabsTrigger>
-          </TabsList>
+        {/* Información personal */}
+        <Tabs.Content value="personal" className="acc-card">
+          <h2>{t("personalInfo")}</h2>
+          <p className="acc-desc">{t("updateContactInfo")}</p>
+          <form onSubmit={handleSavePersonalInfo} className="acc-form">
+            <Field
+              id="name"
+              label={t("name")}
+              type="text"
+              autoComplete="name"
+              value={personalInfo.name}
+              onChange={(e) => setPersonalInfo({ ...personalInfo, name: e.target.value })}
+              required
+            />
+            <Field
+              id="email"
+              label={t("email")}
+              type="email"
+              value={personalInfo.email}
+              disabled
+              hint={t("emailCannotBeChanged")}
+            />
+            <Field
+              id="phone"
+              label={t("phone")}
+              type="tel"
+              autoComplete="tel"
+              placeholder={t("phonePlaceholder")}
+              value={personalInfo.phone}
+              onChange={(e) => setPersonalInfo({ ...personalInfo, phone: e.target.value })}
+            />
+            <button type="submit" className="btn btn-gold acc-block" disabled={isLoading} aria-busy={isLoading || undefined}>
+              {saveLabel(t("saveChanges"), t("saving"))}
+            </button>
+          </form>
+        </Tabs.Content>
 
-          {/* Información Personal */}
-          <TabsContent value="personal">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <User className="h-5 w-5" />
-                  {t('personalInfo')}
-                </CardTitle>
-                <CardDescription>
-                  {t('updateContactInfo')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSavePersonalInfo} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">{t('name')}</Label>
-                    <Input
-                      id="name"
-                      type="text"
-                      value={personalInfo.name}
-                      onChange={(e) =>
-                        setPersonalInfo({ ...personalInfo, name: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
+        {/* Dirección de envío */}
+        <Tabs.Content value="address" className="acc-card">
+          <h2>{t("shippingAddress")}</h2>
+          <p className="acc-desc">{t("saveAddressForFasterShipping")}</p>
+          <form onSubmit={handleSaveAddress} className="acc-form">
+            <Field
+              id="street"
+              label={t("street")}
+              type="text"
+              autoComplete="street-address"
+              placeholder={t("streetPlaceholder")}
+              value={address.street}
+              onChange={(e) => setAddress({ ...address, street: e.target.value })}
+              required
+            />
+            <div className="acc-row2">
+              <Field
+                id="city"
+                label={t("city")}
+                type="text"
+                autoComplete="address-level2"
+                placeholder={t("cityPlaceholder")}
+                value={address.city}
+                onChange={(e) => setAddress({ ...address, city: e.target.value })}
+                required
+              />
+              <Field
+                id="state"
+                label={t("state")}
+                type="text"
+                autoComplete="address-level1"
+                placeholder={t("statePlaceholder")}
+                value={address.state}
+                onChange={(e) => setAddress({ ...address, state: e.target.value })}
+                required
+              />
+            </div>
+            <div className="acc-row2">
+              <Field
+                id="zipCode"
+                label={t("zipCode")}
+                type="text"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                placeholder={t("zipCodePlaceholder")}
+                value={address.zipCode}
+                onChange={(e) => setAddress({ ...address, zipCode: e.target.value })}
+                required
+              />
+              <Field
+                id="country"
+                label={t("country")}
+                type="text"
+                autoComplete="country-name"
+                value={address.country}
+                onChange={(e) => setAddress({ ...address, country: e.target.value })}
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-gold acc-block" disabled={isLoading} aria-busy={isLoading || undefined}>
+              {saveLabel(t("saveAddress"), t("saving"))}
+            </button>
+          </form>
+        </Tabs.Content>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="email" className="flex items-center gap-2">
-                      <Mail className="h-4 w-4" />
-                      {t('email')}
-                    </Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={personalInfo.email}
-                      disabled
-                      className="bg-muted"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {t('emailCannotBeChanged')}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="phone" className="flex items-center gap-2">
-                      <Phone className="h-4 w-4" />
-                      {t('phone')}
-                    </Label>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="+52 33 1234 5678"
-                      value={personalInfo.phone}
-                      onChange={(e) =>
-                        setPersonalInfo({ ...personalInfo, phone: e.target.value })
-                      }
-                    />
-                  </div>
-
-                  <Button
-                    type="submit"
-                    className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t('saving')}
-                      </>
-                    ) : (
-                      <>
-                        <Save className="mr-2 h-4 w-4" />
-                        {t('saveChanges')}
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Dirección de Envío */}
-          <TabsContent value="address">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5" />
-                  {t('shippingAddress')}
-                </CardTitle>
-                <CardDescription>
-                  {t('saveAddressForFasterShipping')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSaveAddress} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="street">{t('street')}</Label>
-                    <Input
-                      id="street"
-                      type="text"
-                      placeholder={t('streetPlaceholder')}
-                      value={address.street}
-                      onChange={(e) =>
-                        setAddress({ ...address, street: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="city">{t('city')}</Label>
-                      <Input
-                        id="city"
-                        type="text"
-                        placeholder={t('cityPlaceholder')}
-                        value={address.city}
-                        onChange={(e) =>
-                          setAddress({ ...address, city: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="state">{t('state')}</Label>
-                      <Input
-                        id="state"
-                        type="text"
-                        placeholder={t('statePlaceholder')}
-                        value={address.state}
-                        onChange={(e) =>
-                          setAddress({ ...address, state: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="zipCode">{t('zipCode')}</Label>
-                      <Input
-                        id="zipCode"
-                        type="text"
-                        placeholder="44100"
-                        value={address.zipCode}
-                        onChange={(e) =>
-                          setAddress({ ...address, zipCode: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="country">{t('country')}</Label>
-                      <Input
-                        id="country"
-                        type="text"
-                        value={address.country}
-                        onChange={(e) =>
-                          setAddress({ ...address, country: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t('saving')}
-                      </>
-                    ) : (
-                      <>
-                        <Save className="mr-2 h-4 w-4" />
-                        {t('saveAddress')}
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Cambiar Contraseña */}
-          <TabsContent value="password">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Lock className="h-5 w-5" />
-                  {t('changePassword')}
-                </CardTitle>
-                <CardDescription>
-                  {t('updatePasswordSecurely')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleChangePassword} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="currentPassword">{t('currentPassword')}</Label>
-                    <Input
-                      id="currentPassword"
-                      type="password"
-                      value={passwordForm.currentPassword}
-                      onChange={(e) =>
-                        setPasswordForm({
-                          ...passwordForm,
-                          currentPassword: e.target.value,
-                        })
-                      }
-                      required
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {t('currentPasswordHelp')}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="newPassword">{t('newPassword')}</Label>
-                    <Input
-                      id="newPassword"
-                      type="password"
-                      value={passwordForm.newPassword}
-                      onChange={(e) =>
-                        setPasswordForm({
-                          ...passwordForm,
-                          newPassword: e.target.value,
-                        })
-                      }
-                      required
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {t('passwordMinChars')}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">
-                      {t('confirmPassword')}
-                    </Label>
-                    <Input
-                      id="confirmPassword"
-                      type="password"
-                      value={passwordForm.confirmPassword}
-                      onChange={(e) =>
-                        setPasswordForm({
-                          ...passwordForm,
-                          confirmPassword: e.target.value,
-                        })
-                      }
-                      required
-                    />
-                  </div>
-
-                  <Button
-                    type="submit"
-                    className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t('updating')}
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="mr-2 h-4 w-4" />
-                        {t('changePasswordButton')}
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </div>
-      </div>
-      <Footer />
-    </div>
+        {/* Cambiar contraseña */}
+        <Tabs.Content value="password" className="acc-card">
+          <h2>{t("changePassword")}</h2>
+          <p className="acc-desc">{t("updatePasswordSecurely")}</p>
+          <form onSubmit={handleChangePassword} className="acc-form">
+            <PasswordField
+              id="currentPassword"
+              label={t("currentPassword")}
+              autoComplete="current-password"
+              visible={false}
+              value={passwordForm.currentPassword}
+              onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+              hint={t("currentPasswordHelp")}
+              required
+            />
+            <PasswordField
+              id="newPassword"
+              label={t("newPassword")}
+              autoComplete="new-password"
+              visible={false}
+              value={passwordForm.newPassword}
+              onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+              hint={t("passwordMinChars")}
+              required
+            />
+            <PasswordField
+              id="confirmPassword"
+              label={t("confirmPassword")}
+              autoComplete="new-password"
+              visible={false}
+              value={passwordForm.confirmPassword}
+              onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+              required
+            />
+            <button type="submit" className="btn btn-gold acc-block" disabled={isLoading} aria-busy={isLoading || undefined}>
+              {saveLabel(t("changePasswordButton"), t("updating"))}
+            </button>
+          </form>
+        </Tabs.Content>
+      </Tabs.Root>
+    </AccountPage>
   );
 };
 

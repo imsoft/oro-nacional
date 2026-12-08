@@ -10,6 +10,8 @@
 @import "../styles/on-legal.css";
 /* Panel de administración (Panel.dc.html), encerrado en .on-panel */
 @import "../styles/on-panel.css";
+@import "../styles/on-info.css";
+@import "../styles/on-account.css";
 
 @custom-variant dark (&:is(.dark *));
 

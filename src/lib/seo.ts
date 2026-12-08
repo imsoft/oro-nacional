@@ -72,3 +72,62 @@ export function buildAlternates(
     },
   };
 }
+
+/** Imagen para compartir por defecto (la misma del layout raíz). */
+export const DEFAULT_OG_IMAGE = "/rediseno/og-catalogo.jpg";
+
+export function defaultOgImages(locale: string) {
+  return [
+    {
+      url: DEFAULT_OG_IMAGE,
+      width: 1200,
+      height: 630,
+      alt:
+        toSiteLocale(locale) === "en"
+          ? "Oro Nacional 10K gold stud earring packages"
+          : "Paquetes de broqueles de oro 10K de Oro Nacional",
+    },
+  ];
+}
+
+/**
+ * Metadatos completos de una página: título, descripción, canonical con
+ * hreflang, Open Graph y Twitter. Next reemplaza (no combina) los objetos
+ * `openGraph` y `twitter` del layout raíz, así que aquí se repiten la imagen
+ * y los datos comunes para que no se pierdan.
+ */
+export function buildPageMetadata({
+  path,
+  locale,
+  title,
+  description,
+  robots,
+}: {
+  path: string;
+  locale: string;
+  title: string;
+  description: string;
+  robots?: Metadata["robots"];
+}): Metadata {
+  return {
+    title: { absolute: title },
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      locale: ogLocale(locale),
+      url: localizedUrl(path, locale),
+      siteName: "Oro Nacional",
+      images: defaultOgImages(locale),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [DEFAULT_OG_IMAGE],
+    },
+    alternates: buildAlternates(path, locale),
+    ...(robots ? { robots } : {}),
+  };
+}

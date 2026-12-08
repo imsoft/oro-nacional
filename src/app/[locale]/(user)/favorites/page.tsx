@@ -4,11 +4,9 @@ import { Link } from "@/i18n/routing";
 import Image from "next/image";
 import { useTranslations } from 'next-intl';
 import { useFavoritesStore } from "@/stores/favorites-store";
-import { Button } from "@/components/ui/button";
 import { Heart, ShoppingCart, Trash2 } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
-import Navbar from "@/components/shared/navbar";
-import Footer from "@/components/shared/footer";
+import { AccountHead, AccountPage } from "@/components/account/account-parts";
 
 const FavoritesPage = () => {
   const t = useTranslations('favorites');
@@ -28,136 +26,82 @@ const FavoritesPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="py-12 pt-12">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-semibold text-foreground flex items-center gap-2">
-            <Heart className="h-8 w-8 text-[#D4AF37]" />
-            {t('title')}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {items.length === 0
-              ? t('noFavorites')
-              : t('itemCount', { count: items.length })}
-          </p>
-        </div>
+    <AccountPage width="wide">
+      <AccountHead
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        lead={items.length === 0 ? undefined : t("itemCount", { count: items.length })}
+      />
 
-        {items.length === 0 ? (
-          <div className="text-center py-16">
-            <Heart className="mx-auto h-24 w-24 text-muted-foreground/20" />
-            <h3 className="mt-4 text-lg font-semibold text-foreground">
-              {t('noFavorites')}
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground max-w-md mx-auto">
-              {t('noFavoritesDesc')}
-            </p>
-            <Button asChild className="mt-6 bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]">
-              <Link href="/catalog">{t('exploreCatalog')}</Link>
-            </Button>
+      {items.length === 0 ? (
+        <div className="acc-empty">
+          <div className="acc-icon">
+            <Heart size={28} aria-hidden="true" />
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <h2>{t("noFavorites")}</h2>
+          <p>{t("noFavoritesDesc")}</p>
+          <Link href="/catalog" className="btn btn-gold">
+            {t("exploreCatalog")}
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="acc-favs">
             {items.map((item) => (
-              <div
-                key={item.id}
-                className="group relative flex flex-col overflow-hidden rounded-2xl bg-card shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
-              >
-                {/* Imagen */}
-                <div className="relative aspect-square overflow-hidden bg-muted">
-                  <Link href={`/product/${item.slug}`}>
-                    <Image
-                      alt={item.name}
-                      src={item.image}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
+              <article key={item.id} className="acc-fav">
+                <div className="acc-fav-img">
+                  <Link href={`/product/${item.slug}`} tabIndex={-1} aria-hidden="true">
+                    <Image alt="" src={item.image} fill sizes="(max-width: 600px) 100vw, 320px" style={{ objectFit: "cover" }} />
                   </Link>
-
-                  {/* Botón eliminar de favoritos */}
                   <button
+                    type="button"
                     onClick={() => removeFavorite(item.id)}
-                    className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm transition-all duration-300 hover:bg-white hover:scale-110"
-                    aria-label={t('removeFromFavorites')}
+                    className="acc-fav-rm"
+                    aria-label={t("removeFromFavorites")}
                   >
-                    <Heart className="h-5 w-5 text-red-500 fill-red-500" />
+                    <Heart size={20} fill="currentColor" aria-hidden="true" />
                   </button>
-
-                  {/* Badge de material */}
-                  <div className="absolute bottom-4 left-4">
-                    <span className="inline-flex items-center rounded-full bg-[#D4AF37] px-3 py-1 text-xs font-medium text-[#1a1a1a]">
-                      {item.material}
-                    </span>
-                  </div>
                 </div>
 
-                {/* Información */}
-                <div className="flex flex-1 flex-col p-6">
-                  <div className="mb-2">
-                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      {item.category}
-                    </span>
-                  </div>
-
-                  <Link href={`/product/${item.slug}`}>
-                    <h3 className="text-lg font-semibold text-foreground group-hover:text-[#D4AF37] transition-colors">
-                      {item.name}
-                    </h3>
-                  </Link>
-
-                  <p className="mt-2 text-sm text-muted-foreground line-clamp-2">
-                    {item.description}
-                  </p>
-
-                  <div className="mt-auto pt-4">
-                    <p className="text-2xl font-semibold text-foreground mb-3">
-                      {item.price}
-                    </p>
-
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={() => handleAddToCart(item)}
-                        className="flex-1 bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a] transition-all duration-300"
-                        size="sm"
-                      >
-                        <ShoppingCart className="mr-2 h-4 w-4" />
-                        {t('addToCart')}
-                      </Button>
-
-                      <Button
-                        onClick={() => removeFavorite(item.id)}
-                        variant="outline"
-                        size="sm"
-                        className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                <div className="acc-fav-body">
+                  {item.category && <span className="acc-fav-cat">{item.category}</span>}
+                  <h2>
+                    <Link href={`/product/${item.slug}`}>{item.name}</Link>
+                  </h2>
+                  {item.material && <p className="acc-fav-m">{item.material}</p>}
+                  {item.description && <p className="acc-fav-d">{item.description}</p>}
+                  <p className="acc-fav-p">{item.price}</p>
+                  <div className="acc-fav-a">
+                    <button type="button" onClick={() => handleAddToCart(item)} className="btn btn-gold">
+                      <ShoppingCart size={16} aria-hidden="true" />
+                      {t("addToCart")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeFavorite(item.id)}
+                      className="btn acc-del"
+                      aria-label={`${t("remove")}: ${item.name}`}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
-        )}
 
-        {items.length > 0 && (
-          <div className="mt-12 flex justify-center gap-4">
-            <Button asChild variant="outline" size="lg">
-              <Link href="/catalog">{t('keepShopping')}</Link>
-            </Button>
-            <Button asChild size="lg" className="bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]">
-              <Link href="/cart">
-                <ShoppingCart className="mr-2 h-5 w-5" />
-                {t('viewCart')}
-              </Link>
-            </Button>
+          <div className="acc-fav-more">
+            <Link href="/catalog" className="btn btn-ghost">
+              {t("keepShopping")}
+            </Link>
+            <Link href="/cart" className="btn btn-gold">
+              <ShoppingCart size={18} aria-hidden="true" />
+              {t("viewCart")}
+            </Link>
           </div>
-        )}
-        </div>
-      </div>
-      <Footer />
-    </div>
+        </>
+      )}
+    </AccountPage>
   );
 };
 

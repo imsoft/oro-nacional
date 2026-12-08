@@ -3,16 +3,13 @@
 import { useState } from "react";
 import { useRouter, Link } from "@/i18n/routing";
 import { useLocale, useTranslations } from 'next-intl';
-import { Mail, Lock, User, AlertCircle, Loader2, CheckCircle2, Eye, EyeOff, Send } from "lucide-react";
-import Navbar from "@/components/shared/navbar";
-import Footer from "@/components/shared/footer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Mail, Loader2, CheckCircle2, Send } from "lucide-react";
+import { AccountHead, AccountPage, Field, Notice, PasswordField } from "@/components/account/account-parts";
 import { useAuthStore } from "@/stores/auth-store";
 
 const RegisterPage = () => {
   const t = useTranslations('auth.register');
+  const tAuth = useTranslations('auth');
   const tVerification = useTranslations('auth.verification');
   const locale = useLocale() === "en" ? "en" : "es";
   const router = useRouter();
@@ -108,7 +105,7 @@ const RegisterPage = () => {
 
   // Validación de fortaleza de contraseña
   const getPasswordStrength = () => {
-    if (!password) return { strength: 0, text: "", color: "" };
+    if (!password) return { strength: 0, text: "" };
 
     let strength = 0;
     if (password.length >= 6) strength++;
@@ -117,321 +114,197 @@ const RegisterPage = () => {
     if (/\d/.test(password)) strength++;
     if (/[^a-zA-Z0-9]/.test(password)) strength++;
 
-    if (strength <= 2) return { strength, text: t('passwordWeak'), color: "text-red-600" };
-    if (strength <= 3) return { strength, text: t('passwordMedium'), color: "text-yellow-600" };
-    return { strength, text: t('passwordStrong'), color: "text-green-600" };
+    if (strength <= 2) return { strength, text: t('passwordWeak') };
+    if (strength <= 3) return { strength, text: t('passwordMedium') };
+    return { strength, text: t('passwordStrong') };
   };
 
   const passwordStrength = getPasswordStrength();
 
   if (emailSent) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <Navbar />
-        <main className="flex-1 flex items-center justify-center px-6 py-12 pt-12">
-          <div className="w-full max-w-md text-center">
-            <div className="flex justify-center mb-6">
-              <div className="rounded-full bg-[#D4AF37]/10 p-6">
-                <Mail className="h-12 w-12 text-[#D4AF37]" />
-              </div>
-            </div>
-            <h1 className="text-3xl font-semibold text-foreground mb-3">
-              {tVerification('checkEmailTitle')}
-            </h1>
-            <p className="text-muted-foreground mb-2">
-              {tVerification('sentTo')}
-            </p>
-            <p className="text-foreground font-semibold text-lg mb-6">
-              {registeredEmail}
-            </p>
-            <div className="rounded-2xl bg-card p-8 shadow-lg text-left mb-6">
-              <div className="flex items-start gap-3 mb-4">
-                <CheckCircle2 className="h-5 w-5 text-[#D4AF37] mt-0.5 shrink-0" />
-                <p className="text-sm text-muted-foreground">
-                  {tVerification('clickLink')}
-                </p>
-              </div>
-              <div className="flex items-start gap-3 mb-4">
-                <CheckCircle2 className="h-5 w-5 text-[#D4AF37] mt-0.5 shrink-0" />
-                <p className="text-sm text-muted-foreground">
-                  {tVerification('checkSpam')}
-                </p>
-              </div>
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="h-5 w-5 text-[#D4AF37] mt-0.5 shrink-0" />
-                <p className="text-sm text-muted-foreground">
-                  {tVerification('linkExpires')}
-                </p>
-              </div>
-            </div>
+      <AccountPage>
+        <div className="acc-icon">
+          <Mail size={28} aria-hidden="true" />
+        </div>
+        <AccountHead
+          eyebrow={tAuth("eyebrow")}
+          title={tVerification("checkEmailTitle")}
+          lead={
+            <>
+              {tVerification("sentTo")}
+              <strong className="acc-email">{registeredEmail}</strong>
+            </>
+          }
+        />
 
+        <div className="acc-card">
+          <ul className="acc-checks">
+            <li>
+              <CheckCircle2 size={18} aria-hidden="true" />
+              {tVerification("clickLink")}
+            </li>
+            <li>
+              <CheckCircle2 size={18} aria-hidden="true" />
+              {tVerification("checkSpam")}
+            </li>
+            <li>
+              <CheckCircle2 size={18} aria-hidden="true" />
+              {tVerification("linkExpires")}
+            </li>
+          </ul>
+
+          <div className="acc-stack">
             {resendMessage && (
-              <p className="text-sm text-green-600 mb-4">{resendMessage}</p>
+              <Notice tone="ok">
+                <p>{resendMessage}</p>
+              </Notice>
             )}
-
-            <Button
-              onClick={handleResend}
-              disabled={isResending}
-              variant="outline"
-              className="w-full border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#1a1a1a] mb-4"
-            >
+            <button type="button" onClick={handleResend} disabled={isResending} className="btn btn-gold acc-block">
               {isResending ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{tVerification('resending')}</>
+                <>
+                  <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                  {tVerification("resending")}
+                </>
               ) : (
-                <><Send className="mr-2 h-4 w-4" />{tVerification('resendButton')}</>
+                <>
+                  <Send size={18} aria-hidden="true" />
+                  {tVerification("resendButton")}
+                </>
               )}
-            </Button>
-
-            <Button asChild variant="ghost" className="w-full text-muted-foreground">
-              <Link href="/login">{tVerification('goToLogin')}</Link>
-            </Button>
+            </button>
+            <Link href="/login" className="btn btn-ghost acc-block">
+              {tVerification("goToLogin")}
+            </Link>
           </div>
-        </main>
-        <Footer />
-      </div>
+        </div>
+      </AccountPage>
     );
   }
 
+  const strengthClass =
+    passwordStrength.strength <= 2 ? "weak" : passwordStrength.strength <= 3 ? "medium" : "strong";
+
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Navbar />
+    <AccountPage>
+      <AccountHead eyebrow={tAuth("eyebrow")} title={t("title")} lead={t("subtitle")} />
 
-      <main className="flex-1 flex items-center justify-center px-6 py-12 pt-12">
-        <div className="w-full max-w-md">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-semibold text-foreground mb-2">
-              {t('title')}
-            </h1>
-            <p className="text-muted-foreground">
-              {t('subtitle')}
-            </p>
-          </div>
+      <div className="acc-card">
+        <form onSubmit={handleSubmit} className="acc-form" noValidate>
+          <Field
+            id="name"
+            label={t("name")}
+            type="text"
+            autoComplete="name"
+            placeholder={t("namePlaceholder")}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            disabled={isLoading}
+          />
 
-          {/* Formulario */}
-          <div className="rounded-2xl bg-card p-8 shadow-lg">
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Name */}
-              <div className="space-y-2">
-                <Label htmlFor="name">{t('name')}</Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                    id="name"
-                    type="text"
-                    placeholder={t('namePlaceholder')}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="pl-10"
-                    disabled={isLoading}
-                  />
-                </div>
-              </div>
+          <Field
+            id="email"
+            label={t("email")}
+            type="email"
+            autoComplete="email"
+            placeholder={t("emailPlaceholder")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={isLoading}
+          />
 
-              {/* Email */}
-              <div className="space-y-2">
-                <Label htmlFor="email">{t('email')}</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder={t('emailPlaceholder')}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10"
-                    disabled={isLoading}
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div className="space-y-2">
-                <Label htmlFor="password">{t('password')}</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10 pr-10"
-                    disabled={isLoading}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    disabled={isLoading}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
-                </div>
-                {password && (
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={passwordStrength.color}>
-                      {t('passwordLabel')}: {passwordStrength.text}
-                    </span>
-                    <span className="text-muted-foreground">
-                      {password.length}/8+ {t('characters')}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Confirm Password */}
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword">{t('confirmPassword')}</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                    id="confirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="pl-10 pr-10"
-                    disabled={isLoading}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    disabled={isLoading}
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      confirmPassword && password === confirmPassword ? (
-                        <CheckCircle2 className="h-5 w-5 text-green-600" />
-                      ) : (
-                        <Eye className="h-5 w-5" />
-                      )
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Error message */}
-              {error && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-200">
-                  <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
-                  <p className="text-sm text-red-600">{error}</p>
-                </div>
-              )}
-
-              {/* Terms */}
-              <div className="text-xs text-muted-foreground">
-                {t('termsText')}{" "}
-                <Link href="/terms" className="text-[#D4AF37] hover:underline">
-                  {t('termsAndConditions')}
-                </Link>{" "}
-                {t('and')}{" "}
-                <Link href="/privacy" className="text-[#D4AF37] hover:underline">
-                  {t('privacyPolicy')}
-                </Link>
-              </div>
-
-              {/* Submit button */}
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a]"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    {t('creatingAccount')}
-                  </>
-                ) : (
-                  t('registerButton')
-                )}
-              </Button>
-            </form>
-
-            {/* Divider */}
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border"></div>
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                  {t('alreadyHaveAccount')}
+          <PasswordField
+            id="password"
+            label={t("password")}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={isLoading}
+            visible={showPassword}
+            onToggle={() => setShowPassword(!showPassword)}
+          >
+            {password && (
+              <div className="acc-strength" aria-live="polite">
+                <span>
+                  {t("passwordLabel")}: <span className={strengthClass}>{passwordStrength.text}</span>
+                </span>
+                <span>
+                  {password.length}/8+ {t("characters")}
                 </span>
               </div>
-            </div>
+            )}
+          </PasswordField>
 
-            {/* Login link */}
-            <div className="text-center">
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="w-full border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#1a1a1a]"
-              >
-                <Link href="/login">{t('login')}</Link>
-              </Button>
-            </div>
-          </div>
+          <PasswordField
+            id="confirmPassword"
+            label={t("confirmPassword")}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            disabled={isLoading}
+            visible={showConfirmPassword}
+            onToggle={() => setShowConfirmPassword(!showConfirmPassword)}
+            toggleIcon={
+              !showConfirmPassword && confirmPassword && password === confirmPassword ? (
+                <CheckCircle2 size={20} color="#2F5A2F" aria-hidden="true" />
+              ) : undefined
+            }
+          />
 
-          {/* Benefits */}
-          <div className="mt-8 rounded-lg bg-card/50 p-6">
-            <p className="text-center text-sm font-semibold text-foreground mb-4">
-              {t('whyCreateAccount')}
-            </p>
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="rounded-full bg-[#D4AF37]/10 p-1 mt-0.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#D4AF37]" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {t('benefit1Title')}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('benefit1Desc')}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="rounded-full bg-[#D4AF37]/10 p-1 mt-0.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#D4AF37]" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {t('benefit2Title')}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('benefit2Desc')}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="rounded-full bg-[#D4AF37]/10 p-1 mt-0.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#D4AF37]" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {t('benefit3Title')}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('benefit3Desc')}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
+          {error && (
+            <Notice tone="bad">
+              <p>{error}</p>
+            </Notice>
+          )}
 
-      <Footer />
-    </div>
+          <p className="acc-legal">
+            {t("termsText")}{" "}
+            <Link href="/terms" className="acc-a">
+              {t("termsAndConditions")}
+            </Link>{" "}
+            {t("and")}{" "}
+            <Link href="/privacy" className="acc-a">
+              {t("privacyPolicy")}
+            </Link>
+            .
+          </p>
+
+          <button type="submit" className="btn btn-gold acc-block" disabled={isLoading} aria-busy={isLoading || undefined}>
+            {isLoading ? (
+              <>
+                <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                {t("creatingAccount")}
+              </>
+            ) : (
+              t("registerButton")
+            )}
+          </button>
+        </form>
+
+        <p className="acc-sep">{t("alreadyHaveAccount")}</p>
+        <Link href="/login" className="btn btn-ghost acc-block">
+          {t("login")}
+        </Link>
+      </div>
+
+      <section className="acc-perks" aria-labelledby="acc-perks-t">
+        <h2 id="acc-perks-t">{t("whyCreateAccount")}</h2>
+        <ul>
+          <li>
+            <strong>{t("benefit1Title")}</strong>
+            {t("benefit1Desc")}
+          </li>
+          <li>
+            <strong>{t("benefit2Title")}</strong>
+            {t("benefit2Desc")}
+          </li>
+          <li>
+            <strong>{t("benefit3Title")}</strong>
+            {t("benefit3Desc")}
+          </li>
+        </ul>
+      </section>
+    </AccountPage>
   );
 };
 

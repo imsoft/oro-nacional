@@ -1,0 +1,178 @@
+/*
+ * Cuenta del cliente con el lenguaje del rediseño 2026: iniciar sesión,
+ * registro, recuperar y cambiar contraseña, perfil, pedidos y favoritos.
+ *
+ * Estas pantallas no vienen en el diseño del cliente: los campos copian los
+ * de Contacto.dc.html (.fld), las tarjetas el filete dorado de .ct-card y las
+ * pestañas las de Legal.dc.html (.ltab). Todo vive bajo .on-account, que va
+ * junto a .on-site en la raíz de la página (.wrap, .eyebrow y .btn vienen de
+ * on-site.css).
+ */
+
+@layer components {
+  /* Formularios con anchos al 100 %: aquí sí conviene border-box. */
+  .on-account *,
+  .on-account *::before,
+  .on-account *::after { box-sizing: border-box; }
+  .on-account a:focus-visible,
+  .on-account button:focus-visible,
+  .on-account input:focus-visible { outline: 2px solid #7E6637; outline-offset: 3px; }
+
+  .on-account .btn { border: 0; gap: 8px; }
+  .on-account .btn-ghost { border: 1px solid #1B1515; background: #fff; }
+  .on-account .btn:disabled { opacity: .7; cursor: progress; }
+  .on-account .acc-block { width: 100%; }
+
+  /* ---------- Página ---------- */
+  .on-account .acc-main { padding-top: 56px; padding-bottom: 96px; }
+  .on-account .acc-main.narrow { max-width: 632px; }
+  .on-account .acc-main.mid { max-width: 992px; }
+  .on-account .acc-head { margin-bottom: 32px; }
+  .on-account .acc-head .eyebrow { margin-bottom: 12px; }
+  .on-account .acc-head h1 { margin: 0 0 12px; font-weight: 800; font-size: 44px; line-height: 1.06; letter-spacing: -.03em; text-wrap: balance; }
+  .on-account .acc-lead { margin: 0; max-width: 620px; font-size: 17px; color: #5E564B; overflow-wrap: anywhere; }
+  .on-account .acc-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #7E6637; }
+  .on-account .acc-back:hover { color: #1B1515; }
+
+  /* ---------- Tarjeta y formulario (Contacto.dc.html) ---------- */
+  .on-account .acc-card { background: #fff; border: 1px solid #E7E2D8; border-top: 3px solid #C5AB78; padding: 36px; }
+  .on-account .acc-card > h2 { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .on-account .acc-desc { margin: 0 0 24px; color: #5E564B; }
+  .on-account .acc-form { display: flex; flex-direction: column; gap: 20px; }
+  .on-account .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .on-account .fld label { font-size: 14px; font-weight: 600; }
+  .on-account .fld input { width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid #D8D1C2; border-radius: 0; background: #fff; color: #1B1515; font-family: inherit; font-size: 16px; }
+  .on-account .fld input:disabled { background: #F7F5F0; color: #6F675E; }
+  .on-account .fld input[aria-invalid="true"] { border-color: #B3261E; }
+  .on-account .acc-pw { position: relative; }
+  .on-account .acc-pw input { padding-right: 56px; }
+  .on-account .acc-eye { position: absolute; top: 0; right: 0; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border: 0; background: none; color: #6F675E; }
+  .on-account .acc-eye:hover { color: #1B1515; }
+  .on-account .acc-hint { margin: 0; font-size: 13px; color: #6F675E; }
+  .on-account .acc-strength { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #6F675E; }
+  .on-account .acc-strength .weak { color: #8C1D18; font-weight: 600; }
+  .on-account .acc-strength .medium { color: #7A5A00; font-weight: 600; }
+  .on-account .acc-strength .strong { color: #2F5A2F; font-weight: 600; }
+  .on-account .acc-row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+
+  /* ---------- Avisos ---------- */
+  .on-account .acc-alert { margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid; font-size: 15px; }
+  .on-account .acc-alert.ok { background: #F4F1EB; border-color: #C5AB78; color: #4A3B16; }
+  .on-account .acc-alert.bad { background: #FCEEEC; border-color: #B3261E; color: #8C1D18; }
+  .on-account .acc-alert.info { background: #F7F5F0; border-color: #E7E2D8; color: #4A433A; }
+  .on-account .acc-alert p { margin: 0; }
+  .on-account .acc-msg { margin-bottom: 24px; }
+  .on-account .acc-inline { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 40px; padding: 0; border: 0; background: none; font-weight: 600; font-size: 14px; color: #7E6637; text-decoration: underline; text-underline-offset: 3px; }
+  .on-account .acc-inline:hover { color: #1B1515; }
+
+  /* ---------- Enlaces y separadores ---------- */
+  .on-account .acc-end { display: flex; justify-content: flex-end; margin-top: -6px; }
+  .on-account .acc-link { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600; color: #7E6637; }
+  .on-account .acc-link:hover { color: #1B1515; text-decoration: underline; text-underline-offset: 3px; }
+  .on-account .acc-a { color: #7E6637; border-bottom: 1px solid #C5AB78; }
+  .on-account .acc-a:hover { color: #1B1515; }
+  .on-account .acc-legal { margin: 0; font-size: 13px; color: #6F675E; }
+  .on-account .acc-sep { display: flex; align-items: center; gap: 16px; margin: 28px 0 16px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #6F675E; text-align: center; }
+  .on-account .acc-sep::before,
+  .on-account .acc-sep::after { content: ''; flex: 1; height: 1px; background: #E7E2D8; }
+  .on-account .acc-stack { display: flex; flex-direction: column; gap: 12px; }
+  .on-account .acc-help { margin-top: 28px; text-align: center; color: #5E564B; font-size: 15px; }
+  .on-account .acc-help p { margin: 0; }
+
+  /* ---------- Beneficios de la cuenta ---------- */
+  .on-account .acc-perks { margin-top: 28px; padding: 28px; background: #F7F5F0; border: 1px solid #E7E2D8; }
+  .on-account .acc-perks h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; }
+  .on-account .acc-perks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .on-account .acc-perks li { position: relative; padding-left: 22px; color: #4A433A; font-size: 15px; }
+  .on-account .acc-perks li::before { content: ''; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; border-radius: 50%; background: #C5AB78; }
+  .on-account .acc-perks strong { display: block; color: #1B1515; }
+
+  /* ---------- Estados (correo enviado, enlace inválido, cargando) ---------- */
+  .on-account .acc-icon { width: 64px; height: 64px; border-radius: 50%; background: #F4F1EB; border: 1px solid #E7E2D8; color: #A38A56; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+  .on-account .acc-icon.bad { background: #FCEEEC; border-color: #E8C4C0; color: #8C1D18; }
+  .on-account .acc-email { display: block; margin-top: 6px; font-size: 18px; font-weight: 700; color: #1B1515; overflow-wrap: anywhere; }
+  .on-account .acc-checks { list-style: none; margin: 0 0 24px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .on-account .acc-checks li { display: flex; gap: 12px; align-items: flex-start; color: #4A433A; font-size: 15px; }
+  .on-account .acc-checks svg { flex: none; margin-top: 2px; color: #A38A56; }
+  .on-account .acc-loading { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 72px 0; color: #6F675E; }
+  .on-account .acc-loading svg { color: #A38A56; }
+
+  /* ---------- Pestañas del perfil (Legal.dc.html: .ltab) ---------- */
+  .on-account .acc-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+  .on-account .acc-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid #D8D1C2; background: #fff; color: #1B1515; font-weight: 600; font-size: 14px; }
+  .on-account .acc-tab:hover { background: #F7F5F0; }
+  .on-account .acc-tab[data-state="active"] { background: linear-gradient(135deg, #DCCBA0 0%, #BDA46F 55%, #A38A56 100%); border-color: #BDA46F; }
+  .on-account .acc-tab svg { color: currentColor; }
+
+  /* ---------- Mis pedidos ---------- */
+  .on-account .acc-orders { display: flex; flex-direction: column; gap: 20px; }
+  .on-account .acc-order { border: 1px solid #E7E2D8; background: #fff; padding: 28px; transition: border-color .2s; }
+  .on-account .acc-order:hover { border-color: #C5AB78; }
+  .on-account .acc-order-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 32px; padding-bottom: 20px; border-bottom: 1px solid #E7E2D8; }
+  .on-account .acc-order h2 { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .on-account .acc-muted { margin: 0; font-size: 14px; color: #6F675E; }
+  .on-account .acc-total { text-align: right; }
+  .on-account .acc-total strong { display: block; font-size: 24px; font-weight: 700; color: #1B1515; letter-spacing: -.01em; }
+  .on-account .acc-badge { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .on-account .acc-badge.s-pendiente { background: #FBF4DC; border-color: #C5AB78; color: #6B5420; }
+  .on-account .acc-badge.s-procesando { background: #F4F1EB; border-color: #A38A56; color: #5E4A22; }
+  .on-account .acc-badge.s-enviado { background: #EEF2F7; border-color: #9BB0C8; color: #2D4560; }
+  .on-account .acc-badge.s-entregado { background: #EEF5EE; border-color: #8DB38D; color: #2F5A2F; }
+  .on-account .acc-badge.s-cancelado { background: #FCEEEC; border-color: #D9A09B; color: #8C1D18; }
+  .on-account .acc-items-t { margin: 20px 0 14px; font-size: 14px; font-weight: 600; }
+  .on-account .acc-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .on-account .acc-item { display: flex; gap: 12px; min-width: 0; }
+  .on-account .acc-thumb { position: relative; flex: none; width: 64px; height: 64px; overflow: hidden; background: #F4F1EB; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #6F675E; text-align: center; }
+  .on-account .acc-item-b { min-width: 0; }
+  .on-account .acc-more { margin-top: 12px; }
+  .on-account .acc-item-n { margin: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .on-account .acc-actions { margin-top: 20px; display: flex; gap: 12px; }
+  .on-account .acc-actions .btn { min-height: 44px; padding: 0 20px; font-size: 14px; }
+
+  /* ---------- Vacío ---------- */
+  .on-account .acc-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 56px 24px; background: #F7F5F0; border: 1px solid #E7E2D8; }
+  .on-account .acc-empty h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .on-account .acc-empty p { margin: 0 0 12px; max-width: 460px; color: #5E564B; }
+  .on-account .acc-empty .acc-icon { margin-bottom: 8px; background: #fff; }
+
+  /* ---------- Favoritos ---------- */
+  .on-account .acc-favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+  .on-account .acc-fav { display: flex; flex-direction: column; min-width: 0; border: 1px solid #E7E2D8; background: #fff; transition: border-color .2s; }
+  .on-account .acc-fav:hover { border-color: #7E6637; }
+  .on-account .acc-fav-img { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: #F4F1EB; }
+  .on-account .acc-fav-rm { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #E7E2D8; background: rgba(255, 255, 255, .94); color: #8C1D18; display: flex; align-items: center; justify-content: center; }
+  .on-account .acc-fav-rm:hover { background: #fff; }
+  .on-account .acc-fav-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 20px; }
+  .on-account .acc-fav-cat { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #7E6637; }
+  .on-account .acc-fav h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+  .on-account .acc-fav h2 a:hover { color: #7E6637; }
+  .on-account .acc-fav-d { margin: 0; font-size: 14px; color: #5E564B; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .on-account .acc-fav-m { margin: 0; font-size: 13px; color: #6F675E; }
+  .on-account .acc-fav-p { margin: auto 0 0; padding-top: 10px; font-size: 22px; font-weight: 700; }
+  .on-account .acc-fav-a { display: flex; gap: 8px; margin-top: 10px; }
+  .on-account .acc-fav-a .btn { flex: 1; min-height: 44px; padding: 0 14px; font-size: 14px; }
+  .on-account .acc-fav-a .acc-del { flex: none; width: 44px; padding: 0; border: 1px solid #D9A09B; background: #fff; color: #8C1D18; }
+  .on-account .acc-fav-a .acc-del:hover { background: #FCEEEC; }
+  .on-account .acc-fav-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 40px; }
+
+  /* ---------- Responsivo (cortes de Legal y Contacto) ---------- */
+  @media (max-width: 600px) {
+    .on-account .acc-head h1 { font-size: 36px; }
+  }
+  @media (max-width: 460px) {
+    .on-account .acc-main { padding-top: 40px; padding-bottom: 72px; }
+    .on-account .acc-head h1 { font-size: 32px; }
+    .on-account .acc-card { padding: 28px 20px; }
+    .on-account .acc-perks { padding: 24px 20px; }
+    .on-account .acc-row2 { grid-template-columns: minmax(0, 1fr); }
+    .on-account .acc-order { padding: 22px 18px; }
+    .on-account .acc-total { text-align: left; }
+    .on-account .acc-tabs { gap: 8px; }
+    .on-account .acc-tab { flex: 1 1 auto; justify-content: center; padding: 0 14px; }
+    .on-account .acc-fav-more .btn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .on-account .acc-order,
+    .on-account .acc-fav { transition: none; }
+  }
+}

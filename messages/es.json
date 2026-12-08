@@ -287,127 +287,116 @@
     "tiktok": "TikTok"
   },
   "faq": {
-    "title": "Preguntas Frecuentes",
-    "subtitle": "Encuentra respuestas rápidas a las preguntas más comunes sobre nuestros productos, envíos y más.",
-    "searchPlaceholder": "Buscar pregunta...",
-    "notFoundTitle": "¿No Encontraste tu Respuesta?",
-    "notFoundDesc": "Nuestro equipo está listo para ayudarte. Contáctanos por teléfono o correo y te responderemos a la brevedad.",
-    "contactForm": "Formulario de Contacto",
-    "callUs": "Llamar",
+    "meta": {
+      "title": "Preguntas frecuentes sobre broqueles de oro 10K | Oro Nacional",
+      "description": "Dudas sobre los broqueles de oro 10K: descuentos por pares, paquetes con caja, formas de pago, meses con intereses, envíos a todo México y tienda."
+    },
+    "breadcrumb": "Preguntas frecuentes",
+    "home": "Inicio",
+    "eyebrow": "Preguntas frecuentes",
+    "title": "Resolvemos tus dudas",
+    "subtitle": "Lo que más nos preguntan sobre los broqueles, los descuentos por pares, los pagos y los envíos.",
+    "jump": "Secciones de preguntas",
     "categories": {
-      "products": "Sobre Nuestros Productos",
-      "purchase": "Compra y Pago",
-      "shipping": "Envíos y Entregas",
-      "returns": "Devoluciones y Cambios",
-      "about": "Sobre Oro Nacional"
+      "products": "Broqueles",
+      "purchase": "Compra y pago",
+      "shipping": "Envíos",
+      "changes": "Problemas con tu pedido",
+      "about": "Oro Nacional"
     },
     "questions": {
       "products": {
-        "karat": {
-          "q": "¿Qué quilataje de oro manejan?",
-          "a": "Trabajamos principalmente con oro de 10k, 14k y 18k. El oro de 10k es más duradero y accesible, ideal para uso diario. El 14k ofrece un excelente equilibrio entre durabilidad y pureza. El 18k tiene mayor contenido de oro puro y un color más intenso, perfecto para piezas especiales."
+        "gold": {
+          "q": "¿De qué oro son los broqueles?",
+          "a": "Todos son de oro 10K y llevan nuestro registro de contraste GV-332, otorgado por la Secretaría de Economía."
         },
-        "solid": {
-          "q": "¿Todas sus piezas son de oro macizo?",
-          "a": "Sí, todas nuestras piezas son de oro macizo (sólido), nunca oro laminado, enchapado o vermeil. Cada pieza está marcada con su quilataje correspondiente y viene con certificado de autenticidad."
+        "maker": {
+          "q": "¿Ustedes los fabrican?",
+          "a": "Sí. Somos fabricantes en Guadalajara desde 1990 y hacemos nuestros broqueles en nuestro taller."
         },
-        "customize": {
-          "q": "¿Puedo personalizar una joya?",
-          "a": "¡Por supuesto! Ofrecemos servicio de grabado personalizado y también diseños completamente a medida. Nuestros maestros joyeros pueden crear la pieza de tus sueños. Agenda una cita para discutir tu proyecto."
+        "size": {
+          "q": "¿Cómo sé de qué tamaño es cada modelo?",
+          "a": "En el catálogo cada modelo indica su medida, y puedes verlo a escala sobre una oreja antes de elegirlo."
         },
-        "stones": {
-          "q": "¿Las piedras son naturales?",
-          "a": "Sí, trabajamos exclusivamente con piedras naturales y diamantes auténticos. Cada pieza con diamantes mayores a 0.30ct incluye certificado gemológico de laboratorio independiente (GIA, IGI o equivalente)."
-        },
-        "resize": {
-          "q": "¿Hacen ajustes de talla?",
-          "a": "Sí, realizamos ajustes de talla en anillos. El primer ajuste dentro de los 30 días posteriores a la compra es gratuito. Ajustes posteriores tienen un costo desde $300 MXN dependiendo de la pieza."
+        "upcoming": {
+          "q": "¿Cuándo salen los próximos modelos?",
+          "a": "Aún no tenemos fecha confirmada. Puedes verlos en la pestaña Próximos modelos del catálogo y dejar tu WhatsApp en «Avísame» para que te escribamos cuando salgan."
         }
       },
       "purchase": {
+        "discount": {
+          "q": "¿Cómo funcionan los descuentos por pares?",
+          "a": "Los pares de cualquier modelo se suman. Desde 10 pares aplicamos un descuento sobre el precio de menudeo: 15% de 10 a 19 pares, 22% de 20 a 29, 26% de 30 a 59, 32% de 60 a 89 y 37% desde 90 pares."
+        },
+        "packages": {
+          "q": "¿Venden paquetes ya armados?",
+          "a": "Sí: paquetes listos de 15, 20, 30, 60 y 90 pares, todos con caja. En el catálogo puedes abrir el PDF con los modelos de cada paquete."
+        },
+        "minimum": {
+          "q": "¿Hay un mínimo de compra?",
+          "a": "No. Puedes armar un pedido libre con los modelos que quieras; el descuento por volumen empieza desde 10 pares."
+        },
         "payment": {
-          "q": "¿Qué métodos de pago aceptan?",
-          "a": "Aceptamos todas las tarjetas de crédito y débito (Visa, Mastercard, American Express). También ofrecemos pago a meses con intereses en compras mayores a $3,000 MXN con tarjetas participantes."
+          "q": "¿Qué formas de pago aceptan?",
+          "a": "Aceptamos tarjeta de crédito o débito y transferencia. En nuestra tienda de Guadalajara también puedes pagar en efectivo, con un descuento adicional."
         },
         "installments": {
           "q": "¿Puedo pagar a meses?",
-          "a": "Sí, ofrecemos pago a 3, 6 y 12 meses con intereses en compras mayores a $3,000 MXN con tarjetas Visa, Mastercard y American Express participantes. El costo del financiamiento se suma al precio y el pago se hace con un enlace de pago; pídelo por WhatsApp."
+          "a": "Sí, a 3, 6 o 12 meses con intereses, con tarjetas de crédito mexicanas. El pago se hace con un enlace de pago que te enviamos; pídelo por WhatsApp."
         },
         "secure": {
-          "q": "¿Es seguro comprar en línea?",
-          "a": "Absolutamente. Todas las transacciones están protegidas con encriptación SSL de 256 bits. No almacenamos información de tarjetas. Procesamos pagos a través de plataformas certificadas y seguras."
-        },
-        "layaway": {
-          "q": "¿Puedo apartar una joya?",
-          "a": "Sí, manejamos sistema de apartado. Con un anticipo del 30% puedes apartar tu joya hasta por 60 días. El saldo restante puede liquidarse en pagos quincenales o mensuales. Contáctanos por teléfono o visítanos en tienda."
-        },
-        "invoice": {
-          "q": "¿Dan factura?",
-          "a": "Sí, emitimos facturas electrónicas (CFDI) para todas las compras. Solo proporciona tus datos fiscales al momento de la compra o solicítala dentro de los 5 días posteriores enviando tu información por correo."
+          "q": "¿Es seguro pagar con tarjeta en el sitio?",
+          "a": "Sí. Los pagos con tarjeta los procesa Stripe con conexión cifrada; nosotros no guardamos los datos de tu tarjeta."
         }
       },
       "shipping": {
-        "cost": {
-          "q": "¿Los envíos tienen costo?",
-          "a": "No, todos nuestros envíos dentro de la República Mexicana son completamente GRATIS, sin mínimo de compra. También ofrecemos envío express (1-2 días) por $200 MXN adicionales para entregas urgentes."
+        "coverage": {
+          "q": "¿Envían a todo México?",
+          "a": "Sí. Enviamos por paquetería a los 32 estados de la República, con envío asegurado."
         },
-        "time": {
-          "q": "¿Cuánto tarda en llegar mi pedido?",
-          "a": "El envío estándar gratuito tarda de 3 a 5 días hábiles. Guadalajara y zona metropolitana: 2-3 días. Estados vecinos: 3-4 días. Resto del país: 4-5 días. El envío express llega en 1-2 días hábiles."
+        "cost": {
+          "q": "¿Cuánto cuesta el envío?",
+          "a": "El costo se calcula al finalizar tu pedido y lo ves antes de pagar."
         },
         "tracking": {
           "q": "¿Puedo rastrear mi pedido?",
-          "a": "Sí, una vez que tu pedido sea enviado, recibirás un correo electrónico con tu número de rastreo (guía) para que puedas seguir tu paquete en tiempo real hasta tu puerta."
+          "a": "Sí. Te avisamos por correo cada vez que tu pedido cambia de estado y, cuando sale, te compartimos la guía de la paquetería."
         },
-        "insured": {
-          "q": "¿Los envíos están asegurados?",
-          "a": "Sí, todos nuestros envíos están completamente asegurados contra pérdida, robo o daño durante el transporte. En el remoto caso de algún incidente, reponemos tu joya sin costo adicional para ti."
-        },
-        "pickup": {
-          "q": "¿Puedo recoger en tienda?",
-          "a": "Sí, ofrecemos la opción de recoger en nuestra tienda en Guadalajara sin costo. Selecciona esta opción al finalizar tu compra y te notificaremos cuando tu pedido esté listo (generalmente el mismo día o al siguiente)."
+        "store": {
+          "q": "¿Puedo comprar directo en la tienda?",
+          "a": "Sí, en {address}. Si pagas en efectivo en tienda, te aplicamos un descuento adicional."
         }
       },
-      "returns": {
-        "return": {
-          "q": "¿Puedo devolver una joya?",
-          "a": "Sí, aceptamos devoluciones dentro de los 30 días posteriores a la compra si la joya no ha sido usada, modificada o grabada. Debe estar en su empaque original con todas las etiquetas. El reembolso se procesa en 5-10 días hábiles."
+      "changes": {
+        "damaged": {
+          "q": "¿Qué pasa si mi pedido llega con un problema?",
+          "a": "Si llega dañado, incompleto o con un modelo distinto al que pediste, escríbenos lo antes posible con fotos y tu número de pedido. Lo revisamos contigo y te damos una solución."
         },
-        "exchange": {
-          "q": "¿Puedo cambiar mi joya por otra?",
-          "a": "Sí, aceptamos cambios por otra pieza de igual o mayor valor dentro de los 30 días. Si la nueva pieza tiene menor valor, emitimos una nota de crédito válida por 6 meses. Los cambios son ilimitados durante este período."
-        },
-        "size": {
-          "q": "¿Qué pasa si la talla no me queda?",
-          "a": "El primer ajuste de talla es gratuito si lo solicitas dentro de los 30 días posteriores a la compra. Puedes traer el anillo a nuestra tienda o enviarlo de forma segura. El ajuste toma 5-7 días hábiles."
-        },
-        "engraved": {
-          "q": "¿Las piezas con grabado se pueden devolver?",
-          "a": "Las piezas personalizadas con grabado son consideradas pedidos especiales y NO pueden devolverse, solo pueden cambiarse por defectos de manufactura. Verifica bien la ortografía antes de confirmar el grabado."
+        "change": {
+          "q": "¿Puedo cambiar un modelo después de comprar?",
+          "a": "Escríbenos antes de usar los broqueles, con tu número de pedido, y revisamos tu caso."
         }
       },
       "about": {
         "location": {
-          "q": "¿Dónde está ubicada su tienda física?",
-          "a": "Nuestra tienda está ubicada en Guadalajara, Jalisco. Puedes visitarnos de lunes a sábado de 10:00 AM a 7:00 PM. Encuentra nuestra dirección exacta y mapa en la sección de Contacto."
-        },
-        "experience": {
-          "q": "¿Tienen experiencia en joyería?",
-          "a": "Oro Nacional es una joyería familiar con más de 25 años de experiencia. Nuestros maestros joyeros cuentan con certificaciones internacionales y dominan técnicas tradicionales y modernas de la joyería fina."
-        },
-        "manufacturer": {
-          "q": "¿Son fabricantes o solo venden?",
-          "a": "Somos fabricantes. Diseñamos y fabricamos nuestras propias piezas en nuestro taller en Guadalajara. Esto nos permite ofrecer precios competitivos, calidad excepcional y personalización completa."
-        },
-        "buyGold": {
-          "q": "¿Compran oro usado?",
-          "a": "Sí, compramos oro de cualquier quilataje (10k, 14k, 18k, 24k) en cualquier condición. Lo tasamos en el momento según el precio internacional del oro. También aceptamos oro usado como parte de pago para una pieza nueva."
+          "q": "¿Dónde está su tienda?",
+          "a": "En {address}. Horario: {hours}."
         },
         "contact": {
-          "q": "¿Cómo puedo contactarlos?",
-          "a": "Puedes contactarnos por teléfono, correo electrónico o visitarnos en tienda. Encuentra todos nuestros datos de contacto en la sección de Contacto. Respondemos mensajes de lunes a sábado de 9 AM a 8 PM."
+          "q": "¿Cómo me comunico con ustedes?",
+          "a": "Por teléfono o WhatsApp al {phone}, por correo a {email} o con el formulario de contacto. Respondemos en un plazo máximo de 24 horas en días hábiles."
+        },
+        "wholesale": {
+          "q": "¿Venden a negocios y joyerías?",
+          "a": "Sí. Los descuentos por pares y los paquetes listos están pensados para surtir joyerías y vitrinas: entre más pares, menor precio por par."
         }
       }
+    },
+    "cta": {
+      "title": "¿No encontraste tu respuesta?",
+      "text": "Escríbenos y te respondemos en un plazo máximo de 24 horas en días hábiles.",
+      "whatsapp": "Escribir por WhatsApp",
+      "contact": "Ir a contacto"
     }
   },
   "blog": {
@@ -427,57 +416,93 @@
     "relatedArticles": "Artículos Relacionados"
   },
   "shipping": {
-    "title": "Política de Envíos",
-    "subtitle": "Envío seguro y asegurado a toda la República Mexicana. Tu joya llegará en perfectas condiciones directamente a tu puerta.",
-    "freeTitle": "Envío Gratis a Todo México",
-    "freeDescription": "En todas las compras, sin mínimo. Queremos que disfrutes tu joya sin preocupaciones adicionales.",
-    "deliveryTitle": "Tiempos de Entrega",
-    "standardTitle": "Envío Estándar (Gratis)",
-    "standardTime": "<strong>3 a 5 días hábiles</strong> a partir de la confirmación del pedido.",
-    "standardItems": [
-      "Zona Metropolitana de Guadalajara: 2-3 días",
-      "Jalisco y estados vecinos: 3-4 días",
-      "Resto de la República: 4-5 días"
-    ],
-    "expressTitle": "Envío Express (+$200 MXN)",
-    "expressTime": "<strong>1 a 2 días hábiles</strong> para cuando necesitas tu joya urgentemente.",
-    "expressItems": [
-      "Guadalajara: Entrega al siguiente día hábil",
-      "Principales ciudades: 1-2 días",
-      "Zonas remotas: No disponible"
-    ],
-    "coverageTitle": "Cobertura de Envíos",
-    "coverageDescription": "Realizamos envíos a los 32 estados de la República Mexicana a través de paqueterías certificadas y confiables.",
-    "coverageOthers": "Y todos los demás...",
-    "securityTitle": "Seguridad y Rastreo",
-    "insuredTitle": "Envío Asegurado",
-    "insuredDescription": "Todos nuestros envíos están completamente asegurados contra pérdida, robo o daño durante el transporte. En el remoto caso de algún incidente, reponemos tu joya sin costo adicional.",
-    "trackingTitle": "Número de Rastreo",
-    "trackingDescription": "Una vez que tu pedido sea enviado, recibirás un correo electrónico con tu número de rastreo para que puedas seguir tu paquete en tiempo real hasta tu puerta.",
-    "packagingTitle": "Empaque Premium",
-    "packagingIntro": "Cada joya se envía en un empaque elegante que incluye:",
-    "packagingItems": [
-      "Caja de regalo premium con logo de Oro Nacional",
-      "Certificado de autenticidad y garantía",
-      "Guía de cuidados para tu joya",
-      "Paño de limpieza de microfibra",
-      "Empaque exterior discreto y seguro"
-    ],
-    "faqTitle": "Preguntas Frecuentes sobre Envíos",
-    "faqItems": [
-      {
-        "q": "¿Puedo recoger mi pedido en tienda?",
-        "a": "Sí, ofrecemos la opción de recoger en nuestra tienda en Guadalajara sin costo. Selecciona esta opción al finalizar tu compra."
-      },
-      {
-        "q": "¿Requiere firma la entrega?",
-        "a": "Sí, por seguridad todos los envíos requieren firma del destinatario o persona autorizada."
-      },
-      {
-        "q": "¿Envían a domicilios particulares?",
-        "a": "Sí, enviamos tanto a domicilios particulares como a oficinas. Solo asegúrate de proporcionar una dirección donde alguien pueda recibir el paquete."
-      }
-    ]
+    "meta": {
+      "title": "Envíos a todo México de broqueles de oro 10K | Oro Nacional",
+      "description": "Enviamos broqueles de oro 10K a toda la República Mexicana, con envío asegurado y guía de rastreo. El costo se calcula al finalizar tu pedido."
+    },
+    "breadcrumb": "Envíos",
+    "eyebrow": "Envíos",
+    "title": "Enviamos tus broqueles a todo México",
+    "subtitle": "Desde nuestra tienda en Guadalajara mandamos tu pedido a cualquier estado de la República, asegurado y con guía para que sepas dónde va.",
+    "how": {
+      "eyebrow": "Cómo enviamos",
+      "title": "Lo que debes saber de tu envío",
+      "coverageTitle": "Cobertura nacional",
+      "coverageText": "Enviamos por paquetería a los 32 estados de la República Mexicana: a casas, oficinas y negocios.",
+      "costTitle": "Costo de envío",
+      "costText": "El costo de envío se calcula al finalizar tu pedido y se suma al total antes de que pagues.",
+      "insuredTitle": "Envío asegurado",
+      "insuredText": "Tu pedido viaja asegurado desde que sale de nuestra tienda hasta que llega a tu dirección.",
+      "trackingTitle": "Guía de rastreo",
+      "trackingText": "Te avisamos por correo cuando tu pedido sale y te compartimos la guía de la paquetería para seguirlo."
+    },
+    "steps": {
+      "eyebrow": "Paso a paso",
+      "title": "Así sale tu pedido",
+      "items": [
+        {
+          "title": "Confirmamos tu pago",
+          "text": "Tu pedido entra a preparación en cuanto se confirma el pago."
+        },
+        {
+          "title": "Lo preparamos y empacamos",
+          "text": "Revisamos cada par y lo empacamos con cuidado. Los paquetes listos van en su caja."
+        },
+        {
+          "title": "Sale con la paquetería",
+          "text": "Te escribimos cada vez que tu pedido cambia de estado, con la guía para rastrearlo."
+        },
+        {
+          "title": "Llega a tu puerta",
+          "text": "El tiempo de entrega depende de la paquetería y del destino. Si lo necesitas para una fecha, pregúntanos antes de comprar."
+        }
+      ]
+    },
+    "packaging": {
+      "eyebrow": "Empaque",
+      "title": "Bien empacado, de principio a fin",
+      "items": [
+        "Cada pedido se empaca con cuidado y lleva su tarjeta de agradecimiento.",
+        "Los paquetes listos de 15, 20, 30, 60 y 90 pares incluyen caja.",
+        "Al recibirlo, revisa tu paquete; si notas algún daño, escríbenos el mismo día con fotos."
+      ]
+    },
+    "store": {
+      "eyebrow": "¿Estás en Guadalajara?",
+      "title": "También puedes comprar en tienda",
+      "text": "Visítanos en San Juan de Dios, en el centro de Guadalajara. Si pagas en efectivo en tienda, te aplicamos un descuento adicional.",
+      "address": "Dirección",
+      "hours": "Horario",
+      "maps": "Cómo llegar"
+    },
+    "faq": {
+      "eyebrow": "Preguntas",
+      "title": "Dudas comunes sobre envíos",
+      "items": [
+        {
+          "q": "¿Cuánto cuesta el envío?",
+          "a": "El costo se calcula al finalizar tu pedido y lo ves antes de pagar."
+        },
+        {
+          "q": "¿Cuándo sale mi pedido?",
+          "a": "Lo preparamos en cuanto se confirma tu pago. Si necesitas tu pedido para una fecha, escríbenos por WhatsApp antes de comprar y te decimos si llegamos a tiempo."
+        },
+        {
+          "q": "¿Cómo sé dónde va mi paquete?",
+          "a": "Te avisamos por correo cada vez que tu pedido cambia de estado. Si tienes cuenta, también lo ves en Mis pedidos."
+        },
+        {
+          "q": "¿Qué hago si mi paquete llega dañado?",
+          "a": "Escríbenos el mismo día por WhatsApp o correo con fotos del paquete y tu número de pedido, y lo resolvemos contigo."
+        }
+      ]
+    },
+    "cta": {
+      "title": "¿Dudas sobre tu envío?",
+      "text": "Escríbenos con tu número de pedido o tu código postal y te ayudamos.",
+      "whatsapp": "Escribir por WhatsApp",
+      "contact": "Ir a contacto"
+    }
   },
   "privacy": {
     "backHome": "Volver al inicio",
@@ -578,34 +603,34 @@
   },
   "auth": {
     "login": {
-      "title": "Iniciar Sesión",
-      "subtitle": "Accede a tu cuenta",
+      "title": "Iniciar sesión",
+      "subtitle": "Entra a tu cuenta para ver tus pedidos y tus datos de envío.",
       "email": "Correo electrónico",
       "emailPlaceholder": "tu@email.com",
       "password": "Contraseña",
       "passwordPlaceholder": "••••••••",
       "rememberMe": "Recordarme",
       "forgotPassword": "¿Olvidaste tu contraseña?",
-      "loginButton": "Iniciar Sesión",
-      "loggingIn": "Iniciando sesión...",
+      "loginButton": "Iniciar sesión",
+      "loggingIn": "Iniciando sesión…",
       "noAccount": "¿No tienes cuenta?",
-      "signUp": "Regístrate aquí",
+      "signUp": "Crear una cuenta",
       "orContinueWith": "O continúa con",
       "googleLogin": "Continuar con Google",
       "successMessage": "¡Bienvenido de vuelta!",
       "errorMessage": "Credenciales inválidas",
-      "accountBenefits": "Al crear una cuenta, disfrutas de:",
-      "benefit1": "Seguimiento de pedidos en tiempo real",
-      "benefit2": "Historial de compras y favoritos",
-      "benefit3": "Ofertas exclusivas y descuentos especiales",
-      "benefit4": "Proceso de compra más rápido",
-      "allFieldsRequired": "Todos los campos son requeridos",
-      "invalidEmail": "Por favor ingresa un email válido",
-      "loginError": "Error al iniciar sesión. Por favor intenta de nuevo."
+      "accountBenefits": "Con tu cuenta puedes:",
+      "benefit1": "Seguir el estado de tus pedidos",
+      "benefit2": "Consultar tu historial de compras y tus favoritos",
+      "benefit3": "Guardar tu dirección de envío",
+      "benefit4": "Comprar más rápido",
+      "allFieldsRequired": "Escribe tu correo y tu contraseña.",
+      "invalidEmail": "Revisa tu correo: parece incompleto.",
+      "loginError": "No pudimos iniciar tu sesión. Inténtalo de nuevo."
     },
     "register": {
-      "title": "Crear Cuenta",
-      "subtitle": "Únete a Oro Nacional",
+      "title": "Crear cuenta",
+      "subtitle": "Regístrate para seguir tus pedidos y comprar más rápido.",
       "name": "Nombre completo",
       "namePlaceholder": "Juan Pérez",
       "email": "Correo electrónico",
@@ -620,31 +645,31 @@
       "and": "y la",
       "privacyPolicy": "política de privacidad",
       "privacyLink": "política de privacidad",
-      "registerButton": "Crear Cuenta",
-      "registering": "Creando cuenta...",
-      "creatingAccount": "Creando cuenta...",
+      "registerButton": "Crear cuenta",
+      "registering": "Creando cuenta…",
+      "creatingAccount": "Creando cuenta…",
       "haveAccount": "¿Ya tienes cuenta?",
       "alreadyHaveAccount": "¿Ya tienes cuenta?",
       "signIn": "Inicia sesión aquí",
-      "login": "Iniciar Sesión",
+      "login": "Iniciar sesión",
       "orContinueWith": "O continúa con",
       "googleRegister": "Registrarse con Google",
       "successMessage": "¡Cuenta creada exitosamente!",
       "errorMessage": "Error al crear la cuenta",
       "passwordMismatch": "Las contraseñas no coinciden",
-      "whyCreateAccount": "¿Por qué crear una cuenta?",
-      "benefit1Title": "Seguimiento de Pedidos",
-      "benefit1Desc": "Rastrea tus pedidos en tiempo real desde tu cuenta",
-      "benefit2Title": "Historial de Compras",
-      "benefit2Desc": "Accede a tu historial completo de compras y favoritos",
-      "benefit3Title": "Ofertas Exclusivas",
-      "benefit3Desc": "Recibe ofertas especiales y descuentos solo para miembros",
-      "allFieldsRequired": "Todos los campos son requeridos",
+      "whyCreateAccount": "¿Para qué sirve tu cuenta?",
+      "benefit1Title": "Seguimiento de pedidos",
+      "benefit1Desc": "Consulta el estado de tus pedidos desde tu cuenta.",
+      "benefit2Title": "Historial de compras",
+      "benefit2Desc": "Ten a la mano tus compras anteriores y tus favoritos.",
+      "benefit3Title": "Datos guardados",
+      "benefit3Desc": "Guarda tu dirección de envío para comprar más rápido.",
+      "allFieldsRequired": "Llena todos los campos.",
       "nameMinLength": "El nombre debe tener al menos 3 caracteres",
-      "invalidEmail": "Por favor ingresa un email válido",
+      "invalidEmail": "Revisa tu correo: parece incompleto.",
       "passwordMinLength": "La contraseña debe tener al menos 6 caracteres",
       "passwordsDontMatch": "Las contraseñas no coinciden",
-      "registerError": "Error al crear la cuenta. Por favor intenta de nuevo.",
+      "registerError": "No pudimos crear tu cuenta. Inténtalo de nuevo.",
       "passwordLabel": "Fortaleza",
       "characters": "caracteres",
       "passwordWeak": "Débil",
@@ -658,7 +683,7 @@
       "resent": "Correo reenviado. Revisa tu bandeja de entrada.",
       "resendFailed": "No se pudo reenviar. Intenta de nuevo.",
       "tooManyRequests": "Demasiados intentos. Espera unos minutos antes de volver a intentarlo.",
-      "resending": "Reenviando...",
+      "resending": "Reenviando…",
       "resendButton": "Reenviar correo de confirmación",
       "checkEmailTitle": "Revisa tu correo",
       "sentTo": "Enviamos un enlace de confirmación a:",
@@ -669,15 +694,15 @@
     },
     "resetPassword": {
       "backToLogin": "Volver al inicio de sesión",
-      "title": "Recuperar Contraseña",
-      "subtitle": "Ingresa tu correo para recibir instrucciones",
-      "email": "Correo Electrónico",
+      "title": "Recuperar contraseña",
+      "subtitle": "Escribe tu correo y te enviamos las instrucciones.",
+      "email": "Correo electrónico",
       "emailPlaceholder": "tu@email.com",
-      "emailRequired": "Por favor ingresa tu correo electrónico",
-      "invalidEmail": "Por favor ingresa un correo válido",
+      "emailRequired": "Escribe tu correo electrónico.",
+      "invalidEmail": "Revisa tu correo: parece incompleto.",
       "info": "Te enviaremos un correo electrónico con un enlace para restablecer tu contraseña. Asegúrate de revisar tu carpeta de spam si no lo encuentras en tu bandeja de entrada.",
-      "submit": "Enviar Enlace de Recuperación",
-      "sending": "Enviando...",
+      "submit": "Enviar enlace de recuperación",
+      "sending": "Enviando…",
       "noAccount": "¿No tienes cuenta?",
       "createAccount": "Crear una cuenta",
       "needHelp": "¿Necesitas ayuda?",
@@ -688,25 +713,25 @@
       "noteLabel": "Nota:",
       "noteExpiry": "Por seguridad, el enlace expira al poco tiempo.",
       "noteSpam": "Si no recibes el correo en unos minutos, revisa tu carpeta de spam.",
-      "backToLoginButton": "Volver al Inicio de Sesión",
+      "backToLoginButton": "Volver a iniciar sesión",
       "sendAgain": "Enviar de nuevo",
       "tooManyRequests": "Demasiados intentos. Espera unos minutos antes de volver a intentarlo.",
       "genericError": "No se pudo procesar la solicitud. Intenta de nuevo."
     },
     "updatePassword": {
-      "title": "Nueva Contraseña",
+      "title": "Nueva contraseña",
       "subtitle": "Elige una nueva contraseña para tu cuenta",
-      "verifying": "Verificando enlace...",
+      "verifying": "Verificando enlace…",
       "newPassword": "Nueva contraseña",
       "confirmPassword": "Confirmar nueva contraseña",
       "minChars": "Mínimo 6 caracteres",
-      "submit": "Guardar Contraseña",
-      "updating": "Guardando...",
+      "submit": "Guardar contraseña",
+      "updating": "Guardando…",
       "invalidLinkTitle": "Enlace inválido o expirado",
       "invalidLinkMessage": "El enlace para restablecer tu contraseña no es válido o ya expiró. Solicita uno nuevo.",
       "requestNewLink": "Solicitar un nuevo enlace",
       "backToLogin": "Volver al inicio de sesión",
-      "allFieldsRequired": "Todos los campos son requeridos",
+      "allFieldsRequired": "Llena todos los campos.",
       "passwordMinLength": "La contraseña debe tener al menos 6 caracteres",
       "passwordsDontMatch": "Las contraseñas no coinciden",
       "samePassword": "La nueva contraseña debe ser diferente a la actual",
@@ -716,16 +741,29 @@
       "currentPasswordRequired": "Ingresa tu contraseña actual",
       "currentPasswordIncorrect": "La contraseña actual es incorrecta",
       "sessionExpired": "Tu sesión expiró. Inicia sesión de nuevo."
-    }
+    },
+    "meta": {
+      "loginTitle": "Iniciar sesión en tu cuenta | Oro Nacional",
+      "loginDescription": "Entra a tu cuenta de Oro Nacional para ver tus pedidos de broqueles de oro 10K, tus datos de envío y tus favoritos.",
+      "registerTitle": "Crear una cuenta de cliente | Oro Nacional",
+      "registerDescription": "Crea tu cuenta en Oro Nacional para seguir tus pedidos de broqueles de oro 10K y guardar tu dirección de envío.",
+      "resetTitle": "Recuperar tu contraseña | Oro Nacional",
+      "resetDescription": "Escribe tu correo y te enviamos un enlace para crear una nueva contraseña de tu cuenta de Oro Nacional.",
+      "updateTitle": "Elegir una nueva contraseña | Oro Nacional",
+      "updateDescription": "Crea una nueva contraseña para tu cuenta de Oro Nacional y vuelve a iniciar sesión con ella."
+    },
+    "eyebrow": "Mi cuenta",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña"
   },
   "profile": {
-    "title": "Mi Perfil",
-    "subtitle": "Administra tu información personal y preferencias",
-    "personalInfo": "Información Personal",
+    "title": "Mi perfil",
+    "subtitle": "Administra tus datos de contacto, tu dirección de envío y tu contraseña.",
+    "personalInfo": "Información personal",
     "personalInfoDesc": "Actualiza tu información de contacto",
-    "shippingAddress": "Dirección de Envío",
+    "shippingAddress": "Dirección de envío",
     "shippingAddressDesc": "Guarda tu dirección para envíos más rápidos",
-    "changePassword": "Cambiar Contraseña",
+    "changePassword": "Cambiar contraseña",
     "changePasswordDesc": "Actualiza tu contraseña de forma segura",
     "name": "Nombre completo",
     "email": "Correo electrónico",
@@ -738,7 +776,7 @@
     "cityPlaceholder": "Guadalajara",
     "state": "Estado",
     "statePlaceholder": "Jalisco",
-    "zipCode": "Código Postal",
+    "zipCode": "Código postal",
     "zipCodePlaceholder": "44100",
     "country": "País",
     "currentPassword": "Contraseña actual",
@@ -746,11 +784,11 @@
     "newPassword": "Nueva contraseña",
     "newPasswordHelp": "Mínimo 6 caracteres",
     "confirmPassword": "Confirmar nueva contraseña",
-    "saveChanges": "Guardar Cambios",
-    "saving": "Guardando...",
-    "saveAddress": "Guardar Dirección",
-    "updatePassword": "Cambiar Contraseña",
-    "updating": "Actualizando...",
+    "saveChanges": "Guardar cambios",
+    "saving": "Guardando…",
+    "saveAddress": "Guardar dirección",
+    "updatePassword": "Cambiar contraseña",
+    "updating": "Actualizando…",
     "successUpdate": "Información actualizada correctamente",
     "successAddress": "Dirección guardada correctamente",
     "successPassword": "Contraseña actualizada correctamente",
@@ -769,20 +807,62 @@
     "updatePasswordSecurely": "Actualiza tu contraseña de forma segura",
     "emailCannotBeChanged": "El correo electrónico no se puede modificar",
     "passwordMinChars": "Mínimo 6 caracteres",
-    "changePasswordButton": "Cambiar Contraseña"
+    "changePasswordButton": "Cambiar contraseña",
+    "eyebrow": "Mi cuenta",
+    "sections": "Secciones del perfil",
+    "loading": "Cargando tu información…",
+    "orders": {
+      "title": "Mis pedidos",
+      "welcome": "Hola, {name}",
+      "backHome": "Volver al inicio",
+      "loading": "Cargando tus pedidos…",
+      "emptyTitle": "Aún no tienes pedidos",
+      "emptyText": "Cuando hagas tu primera compra, aparecerá aquí. Mientras tanto, conoce nuestros broqueles de oro 10K.",
+      "goCatalog": "Ver el catálogo",
+      "order": "Pedido {number}",
+      "placedOn": "Realizado el {date}",
+      "total": "Total",
+      "subtotal": "Subtotal",
+      "items": "Productos ({count})",
+      "noImage": "Sin imagen",
+      "quantity": "Cantidad: {count}",
+      "more": "{count, plural, one {+# producto más} other {+# productos más}}",
+      "details": "Ver detalles",
+      "detailsTitle": "Detalles del pedido {number}",
+      "detailsDesc": "Información completa de tu pedido",
+      "status": "Estado del pedido",
+      "shippingAddress": "Dirección de envío",
+      "products": "Productos",
+      "statuses": {
+        "Pendiente": "Pendiente",
+        "Procesando": "Procesando",
+        "Enviado": "Enviado",
+        "Entregado": "Entregado",
+        "Cancelado": "Cancelado"
+      }
+    },
+    "meta": {
+      "profileTitle": "Mi perfil: datos de contacto y envío | Oro Nacional",
+      "profileDescription": "Administra tus datos de contacto, tu dirección de envío y tu contraseña en tu cuenta de Oro Nacional.",
+      "ordersTitle": "Mis pedidos de broqueles de oro 10K | Oro Nacional",
+      "ordersDescription": "Consulta el estado y los detalles de tus pedidos de broqueles de oro 10K en tu cuenta de Oro Nacional."
+    }
   },
   "favorites": {
-    "title": "Mis Favoritos",
+    "title": "Mis favoritos",
     "subtitle": "productos favoritos",
-    "noFavorites": "No tienes productos favoritos aún",
-    "noFavoritesDesc": "Explora nuestro catálogo y marca tus productos favoritos haciendo clic en el ícono de corazón",
+    "noFavorites": "Aún no tienes favoritos",
+    "noFavoritesDesc": "Cuando guardes un producto como favorito, aparecerá aquí. Mientras tanto, conoce nuestros broqueles de oro 10K.",
     "itemCount": "{count} {count, plural, one {producto favorito} other {productos favoritos}}",
-    "exploreCatalog": "Explorar Catálogo",
-    "addToCart": "Agregar",
+    "exploreCatalog": "Ver el catálogo",
+    "addToCart": "Agregar al carrito",
     "remove": "Eliminar",
-    "keepShopping": "Seguir Explorando",
-    "viewCart": "Ver Carrito",
-    "removeFromFavorites": "Eliminar de favoritos"
+    "keepShopping": "Seguir explorando",
+    "viewCart": "Ver carrito",
+    "removeFromFavorites": "Eliminar de favoritos",
+    "eyebrow": "Mi cuenta",
+    "metaTitle": "Mis productos favoritos guardados | Oro Nacional",
+    "metaDescription": "Los productos que guardaste como favoritos en Oro Nacional, listos para agregarlos a tu carrito cuando quieras."
   },
   "cart": {
     "title": "Carrito de Compras",
@@ -1608,10 +1688,14 @@
     }
   },
   "notFound": {
+    "metaTitle": "Página no encontrada | Oro Nacional",
+    "metaDescription": "La página que buscas no existe o cambió de dirección. Vuelve al inicio o explora el catálogo de broqueles de oro 10K de Oro Nacional.",
+    "eyebrow": "Error 404",
     "title": "Página no encontrada",
-    "description": "La página que buscas no existe o fue movida. Revisa la dirección o vuelve al inicio.",
+    "description": "La página que buscas no existe o cambió de dirección. Revisa la dirección o sigue desde aquí.",
     "goHome": "Ir al inicio",
-    "viewCatalog": "Ver catálogo"
+    "viewCatalog": "Ver catálogo",
+    "helpTitle": "También te puede servir"
   },
   "site": {
     "announcement": "Más pares, menor precio por par · Desde 10 pares, 15% de descuento",
@@ -2285,6 +2369,73 @@
       "s5Text": "Oro Nacional podrá actualizar los presentes Términos de Uso en cualquier momento, notificando los cambios en el sitio web. El uso continuo del sitio implica la aceptación de las modificaciones.",
       "s6Title": "6. Legislación aplicable",
       "s6Text": "Este Aviso Legal se rige por las leyes mexicanas. Cualquier disputa relacionada con el uso del sitio será competencia de los tribunales de Guadalajara, Jalisco, México."
+    }
+  },
+  "care": {
+    "meta": {
+      "title": "Cómo cuidar tus broqueles de oro 10K | Oro Nacional",
+      "description": "Cómo limpiar, guardar y cuidar tus broqueles de oro 10K para que conserven su brillo, ya sea que los uses a diario o los tengas en vitrina."
+    },
+    "breadcrumb": "Cuidados",
+    "eyebrow": "Cuidados",
+    "title": "Cuida tus broqueles de oro 10K",
+    "subtitle": "El oro 10K es resistente y aguanta el uso diario. Con estos cuidados sencillos tus broqueles conservan su brillo por mucho tiempo.",
+    "clean": {
+      "eyebrow": "Limpieza en casa",
+      "title": "Cómo limpiarlos",
+      "intro": "Límpialos cada dos a cuatro semanas, o cuando notes que pierden brillo.",
+      "steps": [
+        {
+          "title": "Prepara agua tibia",
+          "text": "Mezcla agua tibia con unas gotas de jabón neutro, como el de trastes. No uses cloro ni limpiadores fuertes."
+        },
+        {
+          "title": "Remoja y cepilla",
+          "text": "Déjalos unos minutos en el agua y pasa un cepillo de cerdas suaves por el frente, el poste y el seguro."
+        },
+        {
+          "title": "Enjuaga con cuidado",
+          "text": "Enjuágalos sobre un recipiente o con el desagüe tapado, para que no se vaya ninguna pieza."
+        },
+        {
+          "title": "Sécalos bien",
+          "text": "Sécalos con un paño suave que no suelte pelusa y deja que se sequen por completo antes de guardarlos."
+        }
+      ]
+    },
+    "habits": {
+      "eyebrow": "Para que duren",
+      "title": "Qué evitar y qué sí hacer",
+      "avoidTitle": "Evita",
+      "avoid": [
+        "El cloro de albercas y jacuzzis, y los productos de limpieza del hogar.",
+        "Perfume, crema o spray para el cabello sobre los broqueles: póntelos después.",
+        "Limpiadores abrasivos, pasta de dientes o fibras que rayen el oro.",
+        "Dormir, nadar o hacer ejercicio con ellos puestos."
+      ],
+      "doTitle": "Haz esto",
+      "do": [
+        "Guarda cada par por separado, en su bolsita o en su caja, para que no se rayen.",
+        "Revisa que el seguro ajuste bien en el poste; si se afloja, cámbialo para no perder el broquel.",
+        "Limpia el poste y el seguro con frecuencia, sobre todo si los usas a diario.",
+        "Quítatelos antes de bañarte o de lavar con jabones fuertes."
+      ]
+    },
+    "special": {
+      "eyebrow": "Consejos",
+      "title": "Piedras y vitrina",
+      "stonesTitle": "Si tu modelo lleva piedra",
+      "stonesText": "No lo dejes remojando mucho tiempo y límpialo solo con el cepillo suave. Evita los limpiadores ultrasónicos caseros: pueden aflojar la piedra.",
+      "shopTitle": "Si los vendes en tu negocio",
+      "shopText": "Mantén los broqueles en su caja o exhibidor, lejos de la humedad y del sol directo. Pásales un paño suave antes de entregarlos para que lleguen con todo su brillo.",
+      "storageTitle": "Al guardarlos",
+      "storageText": "Elige un lugar seco y fresco; el baño no es ideal por la humedad. Cierra bien cada bolsita para no perder los seguros."
+    },
+    "cta": {
+      "title": "¿Tienes una duda sobre tus broqueles?",
+      "text": "Escríbenos y te decimos cómo cuidarlos según el modelo.",
+      "whatsapp": "Escribir por WhatsApp",
+      "contact": "Ir a contacto"
     }
   }
 }
