@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -123,6 +123,7 @@ Ver `.env.example`. Las principales:
 - Stripe: `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
 - Resend: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_ADMIN_EMAIL`.
 - Sitio y analítica: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`.
+- Modo edición (opcional): `EDIT_MODE_SECRET` firma la cookie `oro_edit_session` de «Editar en la página»; si falta, el secreto se deriva de `SUPABASE_SERVICE_ROLE_KEY`. Ver «Seguridad» en `docs/REDISENO.md`.
 
 En producción viven en Vercel. Nunca subas `.env` ni `.env.local`.
 

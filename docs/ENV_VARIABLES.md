@@ -47,6 +47,14 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_TU_CLAVE_PUBLICA_AQUI
 STRIPE_WEBHOOK_SECRET=whsec_TU_WEBHOOK_SECRET_AQUI
 
 # =============================================
+# Modo «Editar en la página» (OPCIONAL)
+# =============================================
+# Secreto (16 caracteres o más) que firma la cookie de la sesión de edición.
+# Si no se define, se deriva de SUPABASE_SERVICE_ROLE_KEY. Solo servidor:
+# nunca con prefijo NEXT_PUBLIC_. Cambiarlo cierra las sesiones de edición.
+# EDIT_MODE_SECRET=
+
+# =============================================
 # Market Ticker - Precios en Tiempo Real (OPCIONAL)
 # =============================================
 # API para obtener precios de metales preciosos
