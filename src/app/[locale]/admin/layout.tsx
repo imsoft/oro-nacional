@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import AdminShell from "./admin-shell";
-import { isEditMode } from "@/lib/site-content/server";
+import { isDraftModeCookieOn } from "@/lib/site-content/server";
 
 // El panel no se indexa; la verificación de sesión vive en AdminShell (cliente)
 export const metadata: Metadata = {
@@ -9,7 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Con «Editar en la página» activo, el panel muestra «Salir de la edición»
-  const editing = await isEditMode();
+  // Con la cookie de «Editar en la página», el panel muestra «Salir de la
+  // edición» (aunque la sesión firmada ya haya vencido, para poder borrarla).
+  // Solo cambia un botón: los borradores exigen la sesión firmada.
+  const editing = await isDraftModeCookieOn();
   return <AdminShell editing={editing}>{children}</AdminShell>;
 }
