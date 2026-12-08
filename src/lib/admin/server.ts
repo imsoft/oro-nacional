@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/payment-links/server";
 import { routing } from "@/i18n/routing";
+import { allCatalogPdfPaths } from "@/lib/broquel-catalog/pdfs";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/admin/server solo puede usarse en el servidor");
@@ -48,6 +49,15 @@ export function revalidateLocalized(paths: string[]) {
 
 /** Páginas que muestran el catálogo de broqueles. */
 export const CATALOG_PATHS = ["/", "/catalog"];
+
+/**
+ * Regenera los PDF del catálogo (catálogo digital, próximos y paquetes, en es
+ * y en) en el siguiente pedido. Se llama junto con CATALOG_PATHS cuando cambia
+ * algo visible del catálogo.
+ */
+export function revalidateCatalogPdfs() {
+  for (const path of allCatalogPdfPaths()) revalidatePath(path);
+}
 
 /** Páginas que muestran los datos legales de la empresa. */
 export const LEGAL_PATHS = ["/privacy", "/terms"];

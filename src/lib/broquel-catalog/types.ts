@@ -90,6 +90,7 @@ export interface BroquelPackage {
   /** Número de modelos distintos que trae */
   models: number;
   photo: string | null;
+  /** PDF fijo de respaldo; el enlace público es packagePdfUrl (pdfs.ts) */
   pdf: string;
   pdfFileName: string;
   /** Precio del paquete en MXN, reescalado con los parámetros actuales */

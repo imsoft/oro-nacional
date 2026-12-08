@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { guardAdmin, revalidateLocalized, CATALOG_PATHS } from "@/lib/admin/server";
+import { guardAdmin, revalidateLocalized, revalidateCatalogPdfs, CATALOG_PATHS } from "@/lib/admin/server";
 import { CATALOG_STATUSES, type CatalogModelPatch } from "@/lib/admin/types";
 
 export const dynamic = "force-dynamic";
@@ -105,7 +105,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 
   // Inventario y mínimo no se ven en el sitio; lo demás sí
   const onlyPrivate = Object.keys(patch).every((k) => k === "stock" || k === "stock_min");
-  if (!onlyPrivate) revalidateLocalized(CATALOG_PATHS);
+  if (!onlyPrivate) {
+    revalidateLocalized(CATALOG_PATHS);
+    revalidateCatalogPdfs();
+  }
 
   return NextResponse.json({ success: true, model: data });
 }

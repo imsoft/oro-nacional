@@ -22,6 +22,18 @@ const nextConfig: NextConfig = {
       "./public/rediseno/paquetes/*.jpg",
       "./public/rediseno/logo-oro-nacional-10k.png",
     ],
+    // PDFs del catálogo, próximos, paquetes y cotización: fotos, cajas, portada y logo
+    "/api/catalogo/pdf/\\[locale\\]/\\[doc\\]": [
+      "./public/rediseno/modelos/*.jpg",
+      "./public/rediseno/paquetes/*.jpg",
+      "./public/rediseno/inicio/portada-catalogo.jpg",
+      "./public/rediseno/logo-oro-nacional-10k.png",
+    ],
+    "/api/admin/catalog/opciones/pdf": [
+      "./public/rediseno/modelos/*.jpg",
+      "./public/rediseno/paquetes/*.jpg",
+      "./public/rediseno/logo-oro-nacional-10k.png",
+    ],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

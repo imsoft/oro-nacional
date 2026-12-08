@@ -1,7 +1,7 @@
 "use client";
 
-// Productos del panel (Panel.dc.html): catálogo de broqueles por modelo e
-// inventario. Lee y escribe por /api/admin/catalog, que verifica el rol en el
+// Productos del panel (Panel.dc.html): catálogo de broqueles por modelo,
+// inventario y PDFs y paquetes. Lee y escribe por /api/admin/catalog, que verifica el rol en el
 // servidor y regenera /catalog y el inicio cuando cambia algo visible.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -12,8 +12,9 @@ import { PanelError, PanelLoading, Pill, Switch, money, refreshPanelBadges } fro
 import { CatalogEditor } from "@/components/admin/panel/catalog-editor";
 import { AddModelCard } from "@/components/admin/panel/add-model-card";
 import { stockState } from "@/components/admin/panel/stock";
+import { PdfTab } from "@/components/admin/panel/pdf-tab";
 
-type Tab = "cat" | "inv";
+type Tab = "cat" | "inv" | "pdf";
 type Filter = "todos" | "disponible" | "temporada" | "proximo" | "oculto";
 
 const FILTERS: [Filter, string][] = [
@@ -145,6 +146,7 @@ export default function CatalogoAdmin() {
           [
             ["cat", "Catálogo"],
             ["inv", "Inventario"],
+            ["pdf", "PDFs y paquetes"],
           ] as [Tab, string][]
         ).map(([k, label]) => (
           <button
@@ -347,6 +349,8 @@ export default function CatalogoAdmin() {
           </p>
         </div>
       )}
+
+      {tab === "pdf" && <PdfTab models={models} families={data.families} />}
 
       {tab === "inv" && (
         <div className="pn-stack">

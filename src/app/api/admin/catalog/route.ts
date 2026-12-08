@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { guardAdmin, revalidateLocalized, CATALOG_PATHS } from "@/lib/admin/server";
+import { guardAdmin, revalidateLocalized, revalidateCatalogPdfs, CATALOG_PATHS } from "@/lib/admin/server";
 import { getBroquelPairPrices } from "@/lib/broquel-catalog/server";
 import type { BroquelCatalogRow, BroquelFamilyRow } from "@/lib/broquel-catalog/types";
 import type { AdminCatalogModel, AdminCatalogResponse, UnlinkedBroquelSubcategory } from "@/lib/admin/types";
@@ -130,6 +130,9 @@ export async function POST(request: Request) {
     );
   }
 
-  if (status !== "oculto") revalidateLocalized(CATALOG_PATHS);
+  if (status !== "oculto") {
+    revalidateLocalized(CATALOG_PATHS);
+    revalidateCatalogPdfs();
+  }
   return NextResponse.json({ success: true, code });
 }

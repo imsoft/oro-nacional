@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { guardAdmin, revalidateLocalized, CATALOG_PATHS, LEGAL_PATHS } from "@/lib/admin/server";
+import { guardAdmin, revalidateLocalized, revalidateCatalogPdfs, CATALOG_PATHS, LEGAL_PATHS } from "@/lib/admin/server";
 
 export const dynamic = "force-dynamic";
 
 const TARGETS: Record<string, string[]> = {
   legal: LEGAL_PATHS,
   catalog: CATALOG_PATHS,
+  // Solo los PDF del catálogo (botón «Regenerar PDFs» del panel)
+  pdfs: [],
 };
 
 /**
@@ -22,5 +24,6 @@ export async function POST(request: Request) {
   if (!paths) return NextResponse.json({ error: "Destino no válido" }, { status: 400 });
 
   revalidateLocalized(paths);
+  if (target === "catalog" || target === "pdfs") revalidateCatalogPdfs();
   return NextResponse.json({ success: true });
 }

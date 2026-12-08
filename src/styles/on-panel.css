@@ -160,6 +160,22 @@
   .on-panel .pn-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; min-height: 36px; }
   .on-panel .pn-check input { width: 16px; height: 16px; accent-color: #7E6637; }
 
+  /* PDFs y paquetes (Productos) */
+  .on-panel .pn-pdfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  .on-panel .pn-pdfcard { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+  .on-panel .pn-pdfa { display: flex; flex-wrap: wrap; gap: 6px; }
+  .on-panel .pn-thumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .on-panel .pn-thumbs .pn-tile { border-radius: 8px; font-size: 10px; }
+  .on-panel .pn-pkprev { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; background: #fff; border: 1px solid #E7E2D8; border-radius: 8px; }
+  .on-panel .pn-pkitem { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 72px; }
+  .on-panel .pn-pkitem strong { font-size: 11.5px; }
+  .on-panel .pn-pkitem span:not(.pn-tile) { font-size: 11.5px; font-weight: 700; color: #7E6637; }
+  .on-panel .pn-budget { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+  .on-panel .pn-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .on-panel .pn-opt { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #E7E2D8; border-radius: 12px; background: #fff; }
+  .on-panel .pn-opt-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 15px; }
+  .on-panel .pn-opt-h span { font-weight: 800; }
+
   @media (max-width: 980px) {
     .on-panel .adm { flex-direction: column; }
     .on-panel .main { width: 100%; }

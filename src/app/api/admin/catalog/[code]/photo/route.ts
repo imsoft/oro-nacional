@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { guardAdmin, revalidateLocalized, CATALOG_PATHS } from "@/lib/admin/server";
+import { guardAdmin, revalidateLocalized, revalidateCatalogPdfs, CATALOG_PATHS } from "@/lib/admin/server";
 
 export const dynamic = "force-dynamic";
 
@@ -63,5 +63,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
   }
 
   revalidateLocalized(CATALOG_PATHS);
+  revalidateCatalogPdfs();
   return NextResponse.json({ success: true, url: pub.publicUrl, ...update });
 }

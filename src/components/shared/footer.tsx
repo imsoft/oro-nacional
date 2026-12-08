@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
 import { SITE_CONTACT } from "@/lib/site-contact";
-import { DIGITAL_CATALOG_PDF } from "@/lib/broquel-catalog/pdfs";
+import { catalogPdfUrl } from "@/lib/broquel-catalog/pdfs";
 import { SITE_LOGO_HEIGHT, SITE_LOGO_SRC, SITE_LOGO_WIDTH } from "./site-nav";
 
 const ICON_PROPS = {
@@ -19,7 +19,10 @@ const ICON_PROPS = {
   "aria-hidden": true,
 };
 
-/** file: archivo estático (PDF), se abre en otra pestaña sin prefijo de idioma. */
+/**
+ * file: PDF del catálogo generado (pdfs.ts); `href` es el nombre del documento y
+ * se abre en otra pestaña en el idioma actual.
+ */
 type FooterLink = { key: string; href: string; file?: boolean };
 
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
@@ -30,7 +33,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { key: "upcoming", href: "/catalog?tab=proximos" },
       // Mientras el inicio nuevo (etapa 3) no tenga sus secciones, van al catálogo
       { key: "packages", href: "/catalog#paquetes" },
-      { key: "digitalCatalog", href: DIGITAL_CATALOG_PDF, file: true },
+      { key: "digitalCatalog", href: "catalogo-digital", file: true },
     ],
   },
   {
@@ -67,6 +70,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
  */
 const Footer = () => {
   const t = useTranslations("site");
+  const locale = useLocale();
   const pathname = usePathname();
   const year = new Date().getFullYear();
 
@@ -125,7 +129,7 @@ const Footer = () => {
             <h4>{t(`footer.${col.title}`)}</h4>
             {col.links.map((l) =>
               l.file ? (
-                <a key={l.key} href={l.href} target="_blank" rel="noopener">
+                <a key={l.key} href={catalogPdfUrl(l.href, locale)} target="_blank" rel="noopener">
                   {t(`footer.${l.key}`)}
                 </a>
               ) : (

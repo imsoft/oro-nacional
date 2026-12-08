@@ -6,7 +6,7 @@ import { Link } from "@/i18n/routing";
 import { useBroquelCartStore } from "@/stores/broquel-cart-store";
 import { formatMxn } from "@/lib/broquel-catalog/cart";
 import { PAIR_DISCOUNT_TIERS } from "@/lib/broquel-catalog/discounts";
-import { DIGITAL_CATALOG_PDF, UPCOMING_PDF } from "@/lib/broquel-catalog/pdfs";
+import { digitalCatalogPdfUrl, packagePdfUrl, upcomingPdfUrl } from "@/lib/broquel-catalog/pdfs";
 import type { BroquelCatalog, BroquelModel } from "@/lib/broquel-catalog/types";
 import { AvisameForm } from "@/components/broquel-catalog/avisame-form";
 import { ZoomViewer, type ZoomPhoto } from "@/components/broquel-catalog/zoom-viewer";
@@ -267,7 +267,7 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
                       <Link className="btn btn-gold" href="/catalog#paquetes" onClick={() => addPackage(String(p.pairs))}>
                         {t("packages.cta")}
                       </Link>
-                      <a className="pk-pdf" href={p.pdf} target="_blank" rel="noopener">
+                      <a className="pk-pdf" href={packagePdfUrl(p.pairs, locale)} target="_blank" rel="noopener">
                         {t("packages.pdf")}
                       </a>
                     </div>
@@ -351,7 +351,7 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
                 <span className="chipk">{t("downloads.catChip", { count: disponibles.length })}</span>
                 <h3>{t("downloads.catTitle")}</h3>
                 <p>{t("downloads.catText")}</p>
-                <a className="btn btn-gold" href={DIGITAL_CATALOG_PDF} target="_blank" rel="noopener">
+                <a className="btn btn-gold" href={digitalCatalogPdfUrl(locale)} target="_blank" rel="noopener">
                   {t("downloads.catCta")}
                 </a>
               </div>
@@ -365,7 +365,7 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
                     <strong>{t("downloads.pkName", { pairs: p.pairs })}</strong>
                     <span>{t("downloads.pkText", { models: p.models })}</span>
                   </div>
-                  <a href={p.pdf} target="_blank" rel="noopener" aria-label={`${t("downloads.pdf")} · ${t("downloads.pkName", { pairs: p.pairs })}`}>
+                  <a href={packagePdfUrl(p.pairs, locale)} target="_blank" rel="noopener" aria-label={`${t("downloads.pdf")} · ${t("downloads.pkName", { pairs: p.pairs })}`}>
                     {t("downloads.pdf")}
                   </a>
                 </div>
@@ -377,7 +377,7 @@ export function HomeView({ catalog }: { catalog: BroquelCatalog }) {
                     <strong>{t("downloads.winterName")}</strong>
                     <span>{t("downloads.winterText", { count: proximos.length })}</span>
                   </div>
-                  <a href={UPCOMING_PDF} target="_blank" rel="noopener" aria-label={`${t("downloads.pdf")} · ${t("downloads.winterName")}`}>
+                  <a href={upcomingPdfUrl(locale)} target="_blank" rel="noopener" aria-label={`${t("downloads.pdf")} · ${t("downloads.winterName")}`}>
                     {t("downloads.pdf")}
                   </a>
                 </div>

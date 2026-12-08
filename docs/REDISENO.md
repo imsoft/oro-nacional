@@ -60,7 +60,8 @@ Migración `supabase/migrations/060_broquel_catalog.sql` (la corre una persona e
 - **Encabezado:** en `/catalog` el botón «Carrito» abre el panel lateral; en las demás páginas lleva a `/catalog?carrito=1`. El contador cuenta pares. `?tab=proximos` abre la pestaña de próximos.
 - **«Avísame»:** `/api/catalog/avisame` guarda nombre y WhatsApp en `catalog_leads` (migración `061_catalog_leads.sql`, la corre una persona). Si repiten el teléfono se actualiza el mismo registro.
 - **Ajustes al diseño:** la barra «Tu paquete» se pega debajo del encabezado fijo (en el diseño quedaba tapada) y en móvil es compacta; la pestaña «Ver mi carrito» va abajo a la derecha en móvil para no tapar las tarjetas.
-- **Después de la etapa 2:** «Finalizar compra» lleva al checkout nuevo. Los PDF de catálogo digital, próximos y paquetes siguen siendo los archivos fijos del diseño; el PDF de cada pedido sí se genera.
+- **Después de la etapa 2:** «Finalizar compra» lleva al checkout nuevo.
+- **PDFs del catálogo:** se generan con los modelos del día en `/api/catalogo/pdf/{es|en}/{catalogo-digital|proximos|paquete-N}` (`src/lib/broquel-catalog/catalog-pdf.ts`, pdf-lib con fuentes estándar). Se guardan una hora (ISR) y el panel los regenera al cambiar el catálogo (`revalidateCatalogPdfs`). Los archivos fijos de `public/rediseno/pdf` quedan como respaldo si la generación falla. En Productos › «PDFs y paquetes» están los enlaces y las «3 opciones por presupuesto» con cotización en PDF.
 
 ## Etapa 2: pago
 

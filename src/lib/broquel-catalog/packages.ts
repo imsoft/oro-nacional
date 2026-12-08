@@ -10,13 +10,14 @@ export interface BroquelPackageDefinition {
   discount: number;
   models: number;
   photo: string | null;
+  /** PDF fijo del diseño: respaldo si no se puede generar el del día (ver pdfs.ts) */
   pdf: string;
   pdfFileName: string;
   /** Composición básica: clave del modelo → pares */
   contents: Record<string, number>;
 }
 
-// Fotos de las cajas en public/rediseno/paquetes; PDFs en public/rediseno/pdf.
+// Fotos de las cajas en public/rediseno/paquetes; PDFs fijos de respaldo en public/rediseno/pdf.
 export const BROQUEL_PACKAGES: readonly BroquelPackageDefinition[] = [
   {
     pairs: 15, basePrice: 4618.94, list: "Lista 5", discount: 15, models: 15, photo: "/rediseno/paquetes/15.jpg",

@@ -20,7 +20,7 @@ import { EarGradients, EarViewer } from "./ear-viewer";
 import { ZoomViewer, type ZoomPhoto } from "./zoom-viewer";
 import { CartDrawer, CartTab } from "./cart-drawer";
 import { AvisameForm } from "./avisame-form";
-import { DIGITAL_CATALOG_PDF, UPCOMING_PDF } from "@/lib/broquel-catalog/pdfs";
+import { digitalCatalogPdfUrl, packagePdfUrl, upcomingPdfUrl } from "@/lib/broquel-catalog/pdfs";
 
 type Vista = "disp" | "prox";
 
@@ -336,7 +336,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
             {t("packages.add")}
           </button>
           {cnt > 0 && <span className="pkin">{t("packages.inCart", { count: cnt })}</span>}
-          <a className="pklink" href={p.pdf} target="_blank" rel="noopener">
+          <a className="pklink" href={packagePdfUrl(p.pairs, locale)} target="_blank" rel="noopener">
             {t("packages.pdf", { option: t("packages.basic") })}
           </a>
         </div>
@@ -470,7 +470,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
               {t("tabs.upcoming")} <span>· {catalog.counts.proximos}</span>
             </button>
           </div>
-          <a className="dl-link" href={isDisp ? DIGITAL_CATALOG_PDF : UPCOMING_PDF} target="_blank" rel="noopener">
+          <a className="dl-link" href={isDisp ? digitalCatalogPdfUrl(locale) : upcomingPdfUrl(locale)} target="_blank" rel="noopener">
             {isDisp
               ? t("pdf.digital", { count: catalog.counts.disponibles })
               : t("pdf.upcoming", { count: catalog.counts.proximos })}
