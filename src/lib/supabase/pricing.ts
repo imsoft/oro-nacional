@@ -453,7 +453,7 @@ function isMissingColumnError(error: { code?: string; message?: string }): boole
   return error.code === "PGRST204" || error.code === "42703" || /column/i.test(error.message || "");
 }
 
-interface BroquelPricingParametersRow {
+export interface BroquelPricingParametersRow {
   id: string;
   quotation: number;
   profit_margin: number;
@@ -532,27 +532,29 @@ export async function getBroquelPricingParameters(): Promise<BroquelPricingParam
     console.error("Error fetching gold quotation for broquel parameters:", pricingError);
   }
 
-  const goldQuotation = pricingData?.gold_quotation != null ? Number(pricingData.gold_quotation) : 0;
-
-  if (broquelError || !broquelData) {
-    if (broquelError) {
-      console.error("Error fetching broquel pricing parameters:", broquelError);
-    } else {
-      console.warn("No broquel pricing parameters found in database, using default values");
-    }
-    // Valores por defecto, usando la cotización de pricing_parameters si está disponible
-    return {
-      ...DEFAULT_BROQUEL_PRICING_PARAMETERS,
-      quotation: goldQuotation > 0 ? goldQuotation : DEFAULT_BROQUEL_PRICING_PARAMETERS.quotation,
-    };
+  if (broquelError) {
+    console.error("Error fetching broquel pricing parameters:", broquelError);
+  } else if (!broquelData) {
+    console.warn("No broquel pricing parameters found in database, using default values");
   }
 
-  const converted = convertBroquelPricingParameters(broquelData);
+  return resolveBroquelPricingParameters(broquelData ?? null, pricingData?.gold_quotation);
+}
 
-  // Usar la cotización de pricing_parameters si está disponible, sino usar la de broquel
+/**
+ * Arma los parámetros de Broquel a partir de la fila de broquel_pricing_parameters
+ * (o los valores por defecto si no hay fila) y la cotización de pricing_parameters,
+ * que es la fuente única del precio del oro. Pura: la usan el admin y el servidor.
+ */
+export function resolveBroquelPricingParameters(
+  broquelRow: BroquelPricingParametersRow | null,
+  goldQuotationValue: number | string | null | undefined
+): BroquelPricingParameters {
+  const goldQuotation = goldQuotationValue != null ? Number(goldQuotationValue) : 0;
+  const base = broquelRow ? convertBroquelPricingParameters(broquelRow) : DEFAULT_BROQUEL_PRICING_PARAMETERS;
   return {
-    ...converted,
-    quotation: goldQuotation > 0 ? goldQuotation : converted.quotation,
+    ...base,
+    quotation: goldQuotation > 0 ? goldQuotation : base.quotation,
   };
 }
 

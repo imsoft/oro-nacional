@@ -31,13 +31,26 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Base: tipografías, CSS del diseño, barra de avisos, encabezado (con menú de admin solo para admins), encabezado fijo y pie | hecho |
-| 1 | Catálogo por familias, oreja a escala, modelos próximos, paquetes, descuentos, carrito lateral y pedido por WhatsApp | pendiente |
+| 1 | Catálogo por familias, oreja a escala, modelos próximos, paquetes, descuentos, carrito lateral y pedido por WhatsApp | 1a (datos) hecho; falta la interfaz |
 | 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | pendiente |
 | 3 | Inicio, Nosotros, Blog, Contacto y Legal | pendiente |
 | 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | pendiente |
 | 5 | Inglés, pruebas en escritorio y móvil, SEO, redirecciones de categorías viejas y publicación | pendiente |
 
 Se trabaja en la rama `rediseno`; Vercel genera una URL de vista previa para el cliente. Se une a `main` al terminar.
+
+## Etapa 1a: datos del catálogo por modelo
+
+Migración `supabase/migrations/060_broquel_catalog.sql` (la corre una persona en el SQL Editor de Supabase).
+
+- **Modelo = subcategoría de "Broquel".** Cada modelo sigue siendo una fila de `internal_subcategories` (clave en `special_code`) con sus costos en `subcategory_broquel_pricing`; así la calculadora Broquel del admin sigue funcionando igual.
+- **`broquel_catalog`** (1:1 con la subcategoría): clave, nombre público es/en, familia, estado (`disponible`, `proximo`, `oculto`), temporada, medida (texto de la tarjeta, mm para la oreja y si es aproximada), figura del visor, fotos (tarjeta, zoom y recorte con su proporción), etiquetas de filtro, orden, inventario y mínimo (etapa 4) y el precio SIA del diseño solo como referencia. "Temporada" del panel del diseño = `disponible` con `season_label`.
+- **`broquel_families`**: clave del diseño (BB, BR, BRCO...), nombres, orden en Disponibles y en Próximos, figura y modelo inicial de la oreja y unidad (mm o número). Va en tabla porque el panel del diseño permite reasignar familias y el orden difiere entre las dos vistas.
+- **RLS:** familias y modelos no ocultos se leen en público; solo el admin escribe. Los costos no son públicos: el precio lo calcula el servidor.
+- **Código:** `src/lib/broquel-catalog/`. `server.ts` (`getBroquelCatalog()`, solo servidor, con service role) devuelve familias con modelos y precio por par (`calculateBroquelBreakdown` con 1 pieza = 1 par y los parámetros actuales; `null` en próximos) y los paquetes. `discounts.ts` (escala `tierD`) y `packages.ts` (paquetes, precios de referencia y reescalado `ONP_RAT`) no tienen dependencias y sirven en cliente y servidor.
+- **Siembra:** 105 modelos del diseño (100 disponibles, 3 próximos, 2 ocultos: BB-3 y BRR-4), todos con costos; 24 familias. Los nombres de las 18 subcategorías existentes no se cambian.
+- **Archivos en `public/rediseno/`:** foto de la oreja (`catalogo/oreja.jpg`) y PDFs (`pdf/paquete-{15,20,30,60,90}.pdf`, `pdf/catalogo-digital-2026.pdf`, `pdf/proximos-modelos-2026.pdf`).
+- **Faltan del diseño:** las fotos de los 105 modelos (tarjeta y zoom), los 7 recortes para la oreja y las 5 fotos de paquetes no venían en la copia local (`photo_path` queda en `NULL`). Sus hashes están en `MODTXT`, `FACE` y `PK` de `Catalogo.dc.html`.
 
 ## Pendiente del cliente
 
