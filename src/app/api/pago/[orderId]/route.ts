@@ -4,16 +4,25 @@ import { getStripe } from '@/lib/stripe/config';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { normalizeWhatsAppNumber } from '@/lib/whatsapp';
 import { getInstallmentPlan } from '@/lib/payment-links/installments';
+import { installmentsPagePath } from '@/lib/orders/links';
 import {
   PLACEHOLDER_NAME,
   PLACEHOLDER_PHONE,
   getSiteUrl,
   placeholderEmail,
 } from '@/lib/payment-links/server';
+import { linkAccess, maskEmail, maskPhone } from '@/lib/payment-links/token';
 
 // Página de pago de los enlaces a meses con intereses. El plazo lo fija el
 // admin al crear el enlace; aquí el servidor confirma el cobro solo con ese
 // plan, así el cliente no puede elegir otro que cambie el costo.
+//
+// Acceso: el enlace lleva un token secreto (?t=, columna access_token). Si el
+// pedido tiene token, sin él responde 404 igual que un pedido inexistente.
+// Los enlaces anteriores al token siguen funcionando con acceso limitado:
+// correo y teléfono enmascarados y sin poder cambiar el correo del pedido.
+// En ningún caso se sobrescriben los datos que capturó el admin: solo se
+// completan los que siguen con el valor provisional.
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -38,20 +47,22 @@ interface LinkOrderRow {
   payment_link_expires_at: string | null;
   stripe_payment_intent_id: string | null;
   deleted_at: string | null;
+  access_token: string | null;
+  admin_notes: string | null;
   items?: Array<{ product_name: string; quantity: number; unit_price_charged: number | null; unit_price: number; size: string | null }>;
 }
 
 const text = (value: unknown, maxLength: number): string =>
   typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 
-async function loadOrder(orderId: string) {
+async function loadOrder(orderId: string, token: string | null) {
   const admin = createAdminClient();
-  if (!admin || !UUID_REGEX.test(orderId)) return { admin, order: null };
+  if (!admin || !UUID_REGEX.test(orderId)) return { admin, order: null, access: null };
 
   const { data } = await admin
     .from('orders')
     .select(
-      'id, order_number, customer_name, customer_email, customer_phone, total_charged, total, currency, status, payment_status, source, installments_plan, base_amount, payment_link_description, payment_link_expires_at, stripe_payment_intent_id, deleted_at, items:order_items(product_name, quantity, unit_price_charged, unit_price, size)'
+      'id, order_number, customer_name, customer_email, customer_phone, total_charged, total, currency, status, payment_status, source, installments_plan, base_amount, payment_link_description, payment_link_expires_at, stripe_payment_intent_id, deleted_at, access_token, admin_notes, items:order_items(product_name, quantity, unit_price_charged, unit_price, size)'
     )
     .eq('id', orderId)
     .maybeSingle();
@@ -59,10 +70,28 @@ async function loadOrder(orderId: string) {
   const order = data as LinkOrderRow | null;
   // Solo enlaces a meses existentes
   if (!order || order.deleted_at || order.source !== 'payment_link' || !order.installments_plan) {
-    return { admin, order: null };
+    return { admin, order: null, access: null };
   }
-  return { admin, order };
+  // Con token guardado, el token es obligatorio (mismo 404 que si no existiera)
+  const access = linkAccess(order.access_token, token);
+  if (!access) return { admin, order: null, access: null };
+  return { admin, order, access };
 }
+
+/** Datos que el admin ya capturó (no provisionales). */
+function knownCustomer(order: LinkOrderRow) {
+  const name = order.customer_name?.trim() || '';
+  const email = order.customer_email?.trim().toLowerCase() || '';
+  const phone = order.customer_phone?.trim() || '';
+  return {
+    name: name && name !== PLACEHOLDER_NAME ? name : '',
+    email: email && email !== placeholderEmail() ? email : '',
+    phone: phone && phone !== PLACEHOLDER_PHONE ? phone : '',
+  };
+}
+
+const tokenParam = (value: unknown): string | null =>
+  typeof value === 'string' && value.length > 0 && value.length <= 100 ? value : null;
 
 function linkState(order: LinkOrderRow): LinkState {
   if (order.payment_status === 'Pagado') return 'paid';
@@ -75,16 +104,17 @@ function linkState(order: LinkOrderRow): LinkState {
 
 /** Resumen público del enlace (sin datos sensibles). */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
   const { orderId } = await params;
-  const { admin, order } = await loadOrder(orderId);
+  const { admin, order, access } = await loadOrder(orderId, tokenParam(request.nextUrl.searchParams.get('t')));
   if (!admin) return NextResponse.json({ error: 'Servicio no disponible' }, { status: 503 });
   if (!order) return NextResponse.json({ error: 'Enlace no encontrado' }, { status: 404 });
 
   const total = Number(order.total_charged ?? order.total);
   const months = order.installments_plan as number;
+  const known = knownCustomer(order);
 
   return NextResponse.json({
     orderNumber: order.order_number,
@@ -101,13 +131,19 @@ export async function GET(
     monthly: Math.round((total / months) * 100) / 100,
     expiresAt: order.payment_link_expires_at,
     state: linkState(order),
-    // Datos que el admin ya capturó, para no pedirlos de nuevo
+    // Datos que el admin ya capturó: no se piden de nuevo ni se pueden
+    // cambiar desde aquí. En enlaces sin token van enmascarados.
     customer: {
-      name: order.customer_name !== PLACEHOLDER_NAME ? order.customer_name : '',
-      email: order.customer_email !== placeholderEmail() ? order.customer_email : '',
-      phone: order.customer_phone !== PLACEHOLDER_PHONE ? order.customer_phone : '',
+      name: known.name,
+      email: known.email && access === 'legacy' ? maskEmail(known.email) : known.email,
+      phone: known.phone && access === 'legacy' ? maskPhone(known.phone) : known.phone,
     },
-  });
+    locked: {
+      name: Boolean(known.name),
+      email: Boolean(known.email),
+      phone: Boolean(known.phone),
+    },
+  }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 /**
@@ -121,7 +157,8 @@ export async function POST(
   try {
     const { orderId } = await params;
     const stripe = getStripe();
-    const { admin, order } = await loadOrder(orderId);
+    const body = await request.json().catch(() => null);
+    const { admin, order, access } = await loadOrder(orderId, tokenParam(body?.token));
     if (!admin || !stripe) {
       return NextResponse.json({ error: 'El pago no está disponible en este momento.' }, { status: 503 });
     }
@@ -138,16 +175,21 @@ export async function POST(
       return NextResponse.json({ error: messages[state], code: state }, { status: 409 });
     }
 
-    const body = await request.json().catch(() => null);
     const paymentMethodId = text(body?.paymentMethodId, 100);
-    const name = text(body?.name, 200);
-    const email = text(body?.email, 200).toLowerCase();
-    const phoneDigits = text(body?.phone, 40).replace(/\D/g, '');
+    // Solo se piden (y se leen) los datos que el pedido aún no tiene
+    const known = knownCustomer(order);
+    const name = known.name ? '' : text(body?.name, 200);
+    const email = known.email ? '' : text(body?.email, 200).toLowerCase();
+    const phoneDigits = known.phone ? '' : text(body?.phone, 40).replace(/\D/g, '');
 
     if (!paymentMethodId.startsWith('pm_')) {
       return NextResponse.json({ error: 'Datos de la tarjeta no válidos' }, { status: 400 });
     }
-    if (!name || !EMAIL_REGEX.test(email) || phoneDigits.length < 8 || phoneDigits.length > 15) {
+    if (
+      (!known.name && !name) ||
+      (!known.email && !EMAIL_REGEX.test(email)) ||
+      (!known.phone && (phoneDigits.length < 8 || phoneDigits.length > 15))
+    ) {
       return NextResponse.json(
         { error: 'Completa tu nombre, correo y WhatsApp para continuar' },
         { status: 400 }
@@ -160,17 +202,27 @@ export async function POST(
       return NextResponse.json({ error: 'El plazo de este enlace no es válido' }, { status: 409 });
     }
 
-    // Datos reales del cliente (para el correo de confirmación)
-    const whatsapp = normalizeWhatsAppNumber(phoneDigits);
-    await admin
-      .from('orders')
-      .update({
-        customer_name: name,
-        customer_email: email,
-        customer_phone: whatsapp,
-        customer_whatsapp: whatsapp,
-      })
-      .eq('id', order.id);
+    // Completar solo los datos provisionales (nunca lo que capturó el admin).
+    // Sin token (enlace viejo) el correo del pedido no se cambia: el que
+    // escribió el cliente queda como nota para el admin.
+    const updates: Record<string, string> = {};
+    if (name) updates.customer_name = name;
+    if (phoneDigits) {
+      const whatsapp = normalizeWhatsAppNumber(phoneDigits);
+      updates.customer_phone = whatsapp;
+      updates.customer_whatsapp = whatsapp;
+    }
+    if (email && access === 'token') {
+      updates.customer_email = email;
+    } else if (email && !(order.admin_notes || '').includes(email)) {
+      updates.admin_notes = [order.admin_notes, `Correo que escribió el cliente al pagar (enlace sin token, no se guardó como correo del pedido): ${email}`]
+        .filter(Boolean)
+        .join('\n');
+    }
+    if (Object.keys(updates).length > 0) {
+      await admin.from('orders').update(updates).eq('id', order.id);
+    }
+    const receiptEmail = known.email || email;
 
     // Un intento anterior sin completar se cancela para no dejar cobros abiertos
     if (order.stripe_payment_intent_id) {
@@ -199,7 +251,7 @@ export async function POST(
       payment_method: paymentMethodId,
       payment_method_types: ['card'],
       payment_method_options: { card: { installments: { enabled: true } } },
-      receipt_email: email,
+      receipt_email: receiptEmail,
       description: `Pedido ${order.order_number} · ${months} meses`,
       metadata: {
         orderId: order.id,
@@ -240,7 +292,8 @@ export async function POST(
           installments: { plan: { type: 'fixed_count', interval: 'month', count: months } },
         },
       },
-      return_url: `${getSiteUrl()}/pago/${order.id}`,
+      // Regreso del 3D Secure: con el token para volver a abrir la página
+      return_url: `${getSiteUrl()}${installmentsPagePath({ id: order.id, access_token: order.access_token })}`,
     });
 
     return NextResponse.json({

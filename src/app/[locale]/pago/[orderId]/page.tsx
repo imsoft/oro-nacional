@@ -27,13 +27,18 @@ interface LinkInfo {
   expiresAt: string | null;
   state: "pending" | "paid" | "expired" | "cancelled";
   customer: { name: string; email: string; phone: string };
+  /** Datos que ya tiene el pedido: se muestran sin poder cambiarlos */
+  locked: { name: boolean; email: boolean; phone: boolean };
 }
+
+/** Valor enmascarado por el servidor (enlace sin token): no se manda a Stripe. */
+const isMasked = (value: string) => value.includes("*");
 
 const formatMoney = (amount: number) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(amount);
 
 /** Formulario de pago: datos del cliente + tarjeta (Stripe Payment Element). */
-function PaymentForm({ orderId, info }: { orderId: string; info: LinkInfo }) {
+function PaymentForm({ orderId, token, info }: { orderId: string; token: string; info: LinkInfo }) {
   const t = useTranslations("paymentLink.pay");
   const stripe = useStripe();
   const elements = useElements();
@@ -64,7 +69,12 @@ function PaymentForm({ orderId, info }: { orderId: string; info: LinkInfo }) {
     setError("");
 
     const phoneDigits = phone.replace(/\D/g, "");
-    if (!name.trim() || !email.trim() || phoneDigits.length < 8) {
+    const { locked } = info;
+    if (
+      (!locked.name && !name.trim()) ||
+      (!locked.email && !email.trim()) ||
+      (!locked.phone && phoneDigits.length < 8)
+    ) {
       setError(t("errorCustomer"));
       return;
     }
@@ -79,7 +89,13 @@ function PaymentForm({ orderId, info }: { orderId: string; info: LinkInfo }) {
 
       const { error: pmError, paymentMethod } = await stripe.createPaymentMethod({
         elements,
-        params: { billing_details: { name: name.trim(), email: email.trim(), phone: phoneDigits } },
+        params: {
+          billing_details: {
+            name: name.trim(),
+            ...(isMasked(email) ? {} : { email: email.trim() }),
+            ...(isMasked(phone) ? {} : { phone: phoneDigits }),
+          },
+        },
       });
       if (pmError || !paymentMethod) {
         setError(pmError?.message || t("errorGeneric"));
@@ -89,7 +105,14 @@ function PaymentForm({ orderId, info }: { orderId: string; info: LinkInfo }) {
       const response = await fetch(`/api/pago/${orderId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentMethodId: paymentMethod.id, name, email, phone }),
+        // Solo los datos que faltan; los bloqueados ya están en el pedido
+        body: JSON.stringify({
+          token,
+          paymentMethodId: paymentMethod.id,
+          ...(locked.name ? {} : { name }),
+          ...(locked.email ? {} : { email }),
+          ...(locked.phone ? {} : { phone }),
+        }),
       });
       const data = await response.json().catch(() => null);
 
@@ -128,11 +151,23 @@ function PaymentForm({ orderId, info }: { orderId: string; info: LinkInfo }) {
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <fieldset className="space-y-4">
         <legend className="text-lg font-semibold text-foreground mb-2">{t("yourData")}</legend>
+        {(info.locked.name || info.locked.email || info.locked.phone) && (
+          <p className="text-sm text-muted-foreground">{t("lockedHint")}</p>
+        )}
         <div className="space-y-2">
           <Label htmlFor="pay-name">
             {t("name")} <span className="text-red-600" aria-hidden="true">*</span>
           </Label>
-          <Input id="pay-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input
+            id="pay-name"
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            readOnly={info.locked.name}
+            aria-readonly={info.locked.name || undefined}
+            className={info.locked.name ? "bg-muted" : undefined}
+            required
+          />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -141,10 +176,13 @@ function PaymentForm({ orderId, info }: { orderId: string; info: LinkInfo }) {
             </Label>
             <Input
               id="pay-email"
-              type="email"
               autoComplete="email"
+              type={info.locked.email ? "text" : "email"}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              readOnly={info.locked.email}
+              aria-readonly={info.locked.email || undefined}
+              className={info.locked.email ? "bg-muted" : undefined}
               required
             />
           </div>
@@ -160,6 +198,9 @@ function PaymentForm({ orderId, info }: { orderId: string; info: LinkInfo }) {
               placeholder="33 1234 5678"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              readOnly={info.locked.phone}
+              aria-readonly={info.locked.phone || undefined}
+              className={info.locked.phone ? "bg-muted" : undefined}
               required
             />
           </div>
@@ -212,6 +253,8 @@ export default function PaymentLinkPage({ params }: { params: Promise<{ orderId:
   const [info, setInfo] = useState<LinkInfo | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [stripeClient, setStripeClient] = useState<Stripe | null>(null);
+  // Token secreto del enlace (?t=); sin él solo abren los enlaces viejos
+  const [token, setToken] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -220,9 +263,12 @@ export default function PaymentLinkPage({ params }: { params: Promise<{ orderId:
       const query = new URLSearchParams(window.location.search);
       const returnedIntent = query.get("payment_intent");
       const returnedSecret = query.get("payment_intent_client_secret");
+      const linkToken = (query.get("t") || "").slice(0, 100);
 
       const [response, stripe] = await Promise.all([
-        fetch(`/api/pago/${orderId}`).catch(() => null),
+        fetch(`/api/pago/${orderId}${linkToken ? `?t=${encodeURIComponent(linkToken)}` : ""}`, {
+          cache: "no-store",
+        }).catch(() => null),
         getStripeClient(),
       ]);
       const data = response && response.ok ? ((await response.json()) as LinkInfo) : null;
@@ -243,6 +289,7 @@ export default function PaymentLinkPage({ params }: { params: Promise<{ orderId:
         return;
       }
 
+      setToken(linkToken);
       setStripeClient(stripe);
       setInfo(data);
     })();
@@ -307,7 +354,7 @@ export default function PaymentLinkPage({ params }: { params: Promise<{ orderId:
               },
             }}
           >
-            <PaymentForm orderId={orderId} info={info} />
+            <PaymentForm orderId={orderId} token={token} info={info} />
           </Elements>
         </div>
 

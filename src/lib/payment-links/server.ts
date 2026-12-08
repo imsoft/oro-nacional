@@ -16,6 +16,8 @@ import {
   type CheckoutItemInput,
 } from '@/lib/orders/server';
 import { getFinancedTotal } from '@/lib/payment-links/installments';
+import { newAccessToken } from '@/lib/payment-links/token';
+import { installmentsPageUrl } from '@/lib/orders/links';
 
 export type PaymentLinkSource = 'web' | 'payment_link';
 
@@ -545,19 +547,23 @@ export async function applyInstallmentFinancing(
 
 /**
  * Enlace a meses: página de pago propia, donde el plazo queda fijo y el
- * servidor confirma el cobro solo con ese plan.
+ * servidor confirma el cobro solo con ese plan. La URL lleva el token
+ * secreto del pedido (?t=), que la página exige para mostrar y cobrar.
  */
 export async function createInstallmentLink(
   admin: SupabaseClient,
   order: PaymentLinkOrder
 ): Promise<{ url: string; expiresAt: string }> {
-  const url = `${getSiteUrl()}/pago/${order.id}`;
+  // Token secreto del enlace: sin él, /pago/[id] no muestra ni cobra el pedido
+  const token = order.access_token || newAccessToken();
+  const url = installmentsPageUrl({ id: order.id, access_token: token });
   const expiresAt = new Date(Date.now() + INSTALLMENT_LINK_TTL_SECONDS * 1000).toISOString();
 
   const { error } = await admin
     .from('orders')
     .update({
       source: 'payment_link',
+      access_token: token,
       payment_link_url: url,
       payment_link_expires_at: expiresAt,
       payment_link_description: order.payment_link_description ?? null,

@@ -273,7 +273,9 @@ const ok = (msg) => {
   assert.equal(order.installments_plan, 6);
   assert.equal(order.source, "payment_link");
   assert.equal(order.payment_method, "Link de pago");
-  assert.match(order.payment_link_url, new RegExp(`/pago/${order.id}$`));
+  // El link a meses lleva el token del pedido (sin él, /pago/[id] responde 404)
+  assert.ok(order.access_token && order.access_token.length >= 32);
+  assert.ok(order.payment_link_url.endsWith(`/pago/${order.id}?t=${encodeURIComponent(order.access_token)}`));
   assert.ok(order.items.some((i) => i.line_kind === "financiamiento" && i.subtotal === f.financing));
   assert.equal(Math.round(order.items.reduce((a, i) => a + i.subtotal, 0) * 100), Math.round(order.subtotal * 100));
   await assert.rejects(

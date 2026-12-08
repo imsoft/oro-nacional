@@ -1692,6 +1692,7 @@
       "email": "Email",
       "card": "Credit card",
       "cardHint": "The {months}-month plan is already set. Use a credit card from a participating bank.",
+      "lockedHint": "The greyed-out details are already on your order. If any of them is wrong, message us before paying.",
       "payButton": "Pay {total} in {months} months",
       "paying": "Processing payment…",
       "secureNote": "Secure payment processed by Stripe. Oro Nacional does not store your card details.",

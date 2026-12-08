@@ -1684,6 +1684,7 @@
       "email": "Correo electrónico",
       "card": "Tarjeta de crédito",
       "cardHint": "El plazo de {months} meses ya está fijado. Usa una tarjeta de crédito de un banco participante.",
+      "lockedHint": "Los datos en gris ya están en tu pedido. Si alguno no es correcto, escríbenos antes de pagar.",
       "payButton": "Pagar {total} a {months} meses",
       "paying": "Procesando pago…",
       "secureNote": "Pago seguro procesado por Stripe. Oro Nacional no guarda los datos de tu tarjeta.",

@@ -26,7 +26,7 @@ import { trackingUrl } from '@/lib/orders/tracking';
 import { getFinancedTotal } from '@/lib/payment-links/installments';
 import { getOrderWithItems } from '@/lib/orders/server';
 import { INSTALLMENT_LINK_TTL_SECONDS } from '@/lib/payment-links/server';
-import { installmentsPageUrl, orderPageUrl } from '@/lib/orders/links';
+import { installmentsPagePath, installmentsPageUrl, orderPageUrl } from '@/lib/orders/links';
 
 if (typeof window !== 'undefined') {
   throw new Error('orders/broquel solo puede usarse en el servidor');
@@ -310,7 +310,7 @@ export async function createBroquelOrder(
 
   // Link de pago: a meses, la página de plazo fijo; de contado, la página del pedido
   if (method === 'link') {
-    const url = financed ? installmentsPageUrl(order.id) : orderPageUrl(order);
+    const url = financed ? installmentsPageUrl(order) : orderPageUrl(order);
     const { error } = await admin
       .from('orders')
       .update({
@@ -510,7 +510,7 @@ export function toPublicOrder(order: BroquelOrder, bank: BankDetails | null) {
     months,
     monthly: months ? round2(total / months) : null,
     // A meses se paga en /pago/[id]; de contado, aquí mismo
-    installmentsUrl: months ? `/pago/${order.id}` : null,
+    installmentsUrl: months ? installmentsPagePath(order) : null,
     cardPayable: isCardPayable(order),
     bank: order.payment_method === 'Transferencia' ? bank : null,
   };

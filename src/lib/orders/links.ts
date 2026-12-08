@@ -21,7 +21,14 @@ export function orderPdfUrl(order: OrderRef): string {
   return `${siteUrl()}/api/pedidos/${order.id}/pdf?t=${encodeURIComponent(order.access_token ?? '')}`;
 }
 
-/** Página de pago a meses con plazo fijo. */
-export function installmentsPageUrl(orderId: string): string {
-  return `${siteUrl()}/pago/${orderId}`;
+/** Ruta relativa de la página de pago a meses (con el token del pedido). */
+export function installmentsPagePath(order: OrderRef): string {
+  return order.access_token
+    ? `/pago/${order.id}?t=${encodeURIComponent(order.access_token)}`
+    : `/pago/${order.id}`;
+}
+
+/** Página de pago a meses con plazo fijo (con el token del pedido). */
+export function installmentsPageUrl(order: OrderRef): string {
+  return `${siteUrl()}${installmentsPagePath(order)}`;
 }
