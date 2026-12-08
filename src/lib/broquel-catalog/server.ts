@@ -14,6 +14,9 @@ import { broquelPairPrice } from "./pricing";
 import {
   REFERENCE_PAIR_PRICES,
   defaultStorePackages,
+  designPackage,
+  isValidPackagePairs,
+  packagePdfFileName,
   packagePriceRatio,
   storePackagePrice,
   validatePackageContents,
@@ -181,21 +184,24 @@ export interface BroquelPackageRow {
   updated_at?: string;
 }
 
-/** Convierte una fila de broquel_packages; null si el contenido no es válido. */
+/** Convierte una fila de broquel_packages; null si el tamaño o el contenido no son válidos. */
 export function toStorePackage(row: BroquelPackageRow): StorePackage | null {
-  const contents = validatePackageContents(Number(row.pairs), row.contents);
+  const pairs = Number(row.pairs);
+  if (!isValidPackagePairs(pairs)) return null;
+  const contents = validatePackageContents(pairs, row.contents);
   if (!contents.ok) return null;
-  const def = defaultStorePackages().find((p) => p.pairs === Number(row.pairs));
+  // Los paquetes del diseño usan su foto y su PDF fijo si la fila no trae otros
+  const def = designPackage(pairs);
   const base = row.base_price == null ? null : Number(row.base_price);
   return {
-    pairs: Number(row.pairs),
+    pairs,
     list: row.list_label || def?.list || "",
     discount: Number(row.discount),
     basePrice: base != null && Number.isFinite(base) && base > 0 ? base : null,
     models: Object.keys(contents.contents).length,
-    photo: row.photo_path ?? def?.photo ?? null,
-    pdf: row.pdf_path ?? def?.pdf ?? "",
-    pdfFileName: row.pdf_file_name ?? def?.pdfFileName ?? "",
+    photo: row.photo_path || def?.photo || null,
+    pdf: row.pdf_path || def?.pdf || "",
+    pdfFileName: row.pdf_file_name || def?.pdfFileName || packagePdfFileName(pairs),
     contents: contents.contents,
     active: row.active !== false,
     withBox: row.with_box !== false,
@@ -203,11 +209,13 @@ export function toStorePackage(row: BroquelPackageRow): StorePackage | null {
 }
 
 /**
- * Paquetes listos de la tienda (broquel_packages, migración 064), en orden.
- * Trae también los quitados de la tienda (`active: false`); quien los venda o
- * los muestre debe filtrarlos. Sin la tabla, vacía o con un paquete no válido
- * se usan los paquetes del diseño (constantes de packages.ts) para ese tamaño.
- * broquel_packages se lee en público, así que sirve también sin service role.
+ * Paquetes listos de la tienda (broquel_packages, migraciones 064 y 067),
+ * ordenados por número de pares. Trae también los quitados de la tienda
+ * (`active: false`); quien los venda o los muestre debe filtrarlos. Sin la
+ * tabla o con la tabla vacía se usan los 5 paquetes del diseño (constantes de
+ * packages.ts). Una fila no válida de un tamaño del diseño cae al del diseño;
+ * una de otro tamaño se omite. broquel_packages se lee en público, así que
+ * sirve también sin service role.
  */
 export async function getBroquelPackages(
   client: SupabaseClient = createAdminClient() ?? anonClient
@@ -216,27 +224,38 @@ export async function getBroquelPackages(
 }
 
 /**
- * Igual que getBroquelPackages, pero dice si la tabla existe (migración 064):
- * el panel lo usa para avisar que falta correrla.
+ * Igual que getBroquelPackages, pero dice si la tabla existe (migración 064)
+ * y si ya tiene filas: el panel lo usa para avisar que falta correrla y para
+ * guardar los paquetes del diseño antes del primer cambio.
  */
 export async function readBroquelPackages(
   client: SupabaseClient
-): Promise<{ hasTable: boolean; packages: StorePackage[] }> {
+): Promise<{ hasTable: boolean; stored: boolean; packages: StorePackage[] }> {
   const defaults = defaultStorePackages();
-  const { data, error } = await client.from("broquel_packages").select("*").order("sort_order", { ascending: true });
+  const { data, error } = await client.from("broquel_packages").select("*").order("pairs", { ascending: true });
   if (error) {
     // Sin la 064 la tabla no existe: paquetes del diseño
     const missing = error.code === "42P01" || error.code === "PGRST205";
     if (!missing) console.error("[broquel-catalog] paquetes:", error.message);
-    return { hasTable: !missing, packages: defaults };
+    return { hasTable: !missing, stored: false, packages: defaults };
   }
+  const rows = (data ?? []) as BroquelPackageRow[];
+  if (rows.length === 0) return { hasTable: true, stored: false, packages: defaults };
   const byPairs = new Map<number, StorePackage>();
-  for (const row of (data ?? []) as BroquelPackageRow[]) {
+  for (const row of rows) {
     const pkg = toStorePackage(row);
+    const fallback = defaults.find((d) => d.pairs === Number(row.pairs));
     if (pkg) byPairs.set(pkg.pairs, pkg);
-    else console.error(`[broquel-catalog] paquete de ${row.pairs} pares no válido: se usa el del diseño`);
+    else if (fallback) {
+      console.error(`[broquel-catalog] paquete de ${row.pairs} pares no válido: se usa el del diseño`);
+      byPairs.set(fallback.pairs, fallback);
+    } else console.error(`[broquel-catalog] paquete de ${row.pairs} pares no válido: se omite`);
   }
-  return { hasTable: true, packages: defaults.map((d) => byPairs.get(d.pairs) ?? d) };
+  return {
+    hasTable: true,
+    stored: true,
+    packages: Array.from(byPairs.values()).sort((x, y) => x.pairs - y.pairs),
+  };
 }
 
 /**

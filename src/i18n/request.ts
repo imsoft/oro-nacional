@@ -4,6 +4,7 @@ import { applyOverrides, markMessages, type Messages } from '@/lib/site-content/
 import { getDraftTexts, getPublishedTexts, isEditMode } from '@/lib/site-content/server';
 import { getCachedDiscountTiers } from '@/lib/broquel-catalog/discount-tiers-cache';
 import { fillDiscountTokens } from '@/lib/broquel-catalog/discount-text';
+import { getCachedPackageSizes } from '@/lib/broquel-catalog/package-sizes-cache';
 
 export default getRequestConfig(async ({ requestLocale }) => {
   // This typically corresponds to the `[locale]` segment
@@ -16,6 +17,8 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const siteLocale = locale as 'es' | 'en';
 
   const base = (await import(`../../messages/${locale}.json`)).default as Messages;
+  // Escala de descuento y tamaños de paquete vigentes para las marcas [[…]] de los textos
+  const [tiers, packageSizes] = await Promise.all([getCachedDiscountTiers(), getCachedPackageSizes()]);
 
   // Textos editados desde «Editar en la página» (migración 063). Lo publicado
   // va encima de messages/*.json para todos; en el modo edición (solo admin)
@@ -25,13 +28,13 @@ export default getRequestConfig(async ({ requestLocale }) => {
     return {
       locale,
       messages: markMessages(
-        fillDiscountTokens(applyOverrides(base, await getDraftTexts(siteLocale)), await getCachedDiscountTiers(), siteLocale)
+        fillDiscountTokens(applyOverrides(base, await getDraftTexts(siteLocale)), tiers, siteLocale, packageSizes)
       ),
     };
   }
 
   return {
     locale,
-    messages: fillDiscountTokens(applyOverrides(base, await getPublishedTexts(siteLocale)), await getCachedDiscountTiers(), siteLocale),
+    messages: fillDiscountTokens(applyOverrides(base, await getPublishedTexts(siteLocale)), tiers, siteLocale, packageSizes),
   };
 });

@@ -111,6 +111,8 @@
   .on-pay .sthumb { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .on-pay .sthumb img { width: 54px; height: 18px; object-fit: contain; flex: 0 0 auto; }
   .on-pay .sthumb img.box { width: 36px; height: 36px; object-fit: cover; }
+  /* Paquete sin foto: recuadro champaña con los pares */
+  .on-pay .sthumb .boxph { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: 0 0 auto; background: #F4EDDC; border: 1px solid #E3D6B4; color: #7E6637; font-family: var(--on-font-serif); font-size: 15px; }
 
   /* ---------- Página del pedido ---------- */
   .on-pay .oact { display: flex; flex-wrap: wrap; gap: 12px; }

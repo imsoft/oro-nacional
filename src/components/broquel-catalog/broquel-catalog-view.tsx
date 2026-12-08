@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useBroquelCartStore, CUSTOM_PACK_SIZES, type CustomPackSize } from "@/stores/broquel-cart-store";
+import { useBroquelCartStore, type CustomPackSize } from "@/stores/broquel-cart-store";
+import { customPackSizes } from "@/lib/broquel-catalog/order";
 import { applyDiscount, DEFAULT_PAIR_DISCOUNT_TIERS, firstDiscountPairs } from "@/lib/broquel-catalog/discounts";
 import {
   displayDiscount,
@@ -48,6 +49,21 @@ function useCartHydrated(): boolean {
 }
 
 /** Foto del paquete con el zoom que sigue al cursor (_zoomAll del diseño, solo con mouse). */
+/** Recuadro en lugar de la foto de un paquete que no tiene (paquetes creados en el panel). */
+function PackagePlaceholder({ pairs, unit, alt, badge }: { pairs: number; unit: string; alt: string; badge: string }) {
+  return (
+    <div className="pkph pkph-empty" role="img" aria-label={alt}>
+      <span className="pkph-num" aria-hidden="true">
+        {pairs}
+      </span>
+      <span className="pkph-unit" aria-hidden="true">
+        {unit}
+      </span>
+      <span className="pkbadge">{badge}</span>
+    </div>
+  );
+}
+
 function PackagePhoto({ src, alt, onOpen, openLabel, badge }: { src: string; alt: string; onOpen: () => void; openLabel: string; badge: string }) {
   const [origin, setOrigin] = useState<string | null>(null);
   const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -187,6 +203,8 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
     for (const p of catalog.packages) byPairs.set(p.pairs, p.discount);
     return (pairs: number) => byPairs.get(pairs) ?? 0;
   }, [catalog.packages, catalog.packDiscounts]);
+  // Opciones del paquete personalizado: pedido libre y los tamaños de los paquetes de la tienda
+  const packSizes = useMemo(() => customPackSizes(catalog), [catalog]);
 
   const isDisp = vista === "disp";
   const families = useMemo(() => {
@@ -216,8 +234,8 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   const prune = useBroquelCartStore((s) => s.prune);
   useEffect(() => {
     if (!hydrated) return;
-    prune(new Set(availableModels.keys()), new Set(variants.keys()));
-  }, [hydrated, prune, availableModels, variants]);
+    prune(new Set(availableModels.keys()), new Set(variants.keys()), new Set(packSizes));
+  }, [hydrated, prune, availableModels, variants, packSizes]);
 
   // Escala por pares del servidor (editable en el panel)
   const tiers = catalog.discountTiers ?? DEFAULT_PAIR_DISCOUNT_TIERS;
@@ -320,21 +338,26 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
     const key = String(p.pairs);
     const cnt = pkgs[key] || 0;
     const alt = t("packages.alt", { pairs: p.pairs });
+    const badge = `${p.list} · ${p.discount}%`;
     return (
       <article key={p.pairs} className={`pkc${cnt > 0 ? " on" : ""}`}>
-        <PackagePhoto
-          src={p.photo ?? ""}
-          alt={alt}
-          badge={`${p.list} · ${p.discount}%`}
-          openLabel={t("packages.openPhoto", { alt })}
-          onOpen={() =>
-            setZoom({
-              src: p.photo ?? "",
-              alt,
-              caption: t("packages.zoomCaption", { pairs: p.pairs, price: formatMxn(p.price), models: p.models }),
-            })
-          }
-        />
+        {p.photo ? (
+          <PackagePhoto
+            src={p.photo}
+            alt={alt}
+            badge={badge}
+            openLabel={t("packages.openPhoto", { alt })}
+            onOpen={() =>
+              setZoom({
+                src: p.photo ?? "",
+                alt,
+                caption: t("packages.zoomCaption", { pairs: p.pairs, price: formatMxn(p.price), models: p.models }),
+              })
+            }
+          />
+        ) : (
+          <PackagePlaceholder pairs={p.pairs} unit={t("packages.placeholderUnit")} alt={alt} badge={badge} />
+        )}
         <div className="pkbd">
           <span className="pkn">{t("cart.packageName", { pairs: p.pairs })}</span>
           <span className="pkpr">{t("packages.from", { price: formatMxn(p.price) })}</span>
@@ -522,7 +545,7 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <span className="pkbar-lab">{t("bar.step1")}</span>
               <div className="pkopts">
-                {CUSTOM_PACK_SIZES.map((p) => (
+                {[0, ...packSizes].map((p) => (
                   <button
                     key={p}
                     type="button"

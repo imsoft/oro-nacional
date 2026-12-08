@@ -330,7 +330,7 @@
         },
         "packages": {
           "q": "Do you sell ready-made packages?",
-          "a": "Yes: ready-made packages of 15, 20, 30, 60 and 90 pairs, all with a box. In the catalog you can open the PDF with the models in each package."
+          "a": "Yes: ready-made packages of [[paquetes]] pairs, all with a box. In the catalog you can open the PDF with the models in each package."
         },
         "minimum": {
           "q": "Is there a minimum order?",
@@ -471,7 +471,7 @@
       "title": "Carefully packed, from start to finish",
       "items": [
         "Every order is packed with care and includes a thank-you card.",
-        "Ready-made packages of 15, 20, 30, 60 and 90 pairs come with a box.",
+        "Ready-made packages of [[paquetes]] pairs come with a box.",
         "Check your package when it arrives; if you notice any damage, send us photos the same day."
       ]
     },
@@ -1818,7 +1818,8 @@
       "add": "Add to order",
       "inCart": "✓ In your order · {count, plural, one {# package} other {# packages}}",
       "basic": "Basic",
-      "pdf": "View PDF · {option}"
+      "pdf": "View PDF · {option}",
+      "placeholderUnit": "pairs"
     },
     "bar": {
       "aria": "Your package",
@@ -1991,7 +1992,7 @@
       "and": "and",
       "winterCta": "See preview",
       "a1Chip": "Packages",
-      "a1Title": "Ready-made packages of 15, 20, 30, 60 and 90 pairs",
+      "a1Title": "Ready-made packages of [[paquetes]] pairs",
       "a1Text": "All include a box. Built around the best-selling models on the market, with a PDF of their models.",
       "a1Link": "See packages →",
       "a2Chip": "Promotion",
@@ -2031,9 +2032,10 @@
       "zoomCaption": "Ready package · {pairs}-pair package · {price} · box included",
       "customChip": "Custom",
       "customTitle": "Build your custom package",
-      "customText": "Choose the models and how many pairs of each. Order freely from 1 piece, or complete a 15, 20, 30, 60 or 90-pair package with a box included. The pair discount applies automatically.",
+      "customText": "Choose the models and how many pairs of each. Order freely from 1 piece, or complete a [[paquetes-o]]-pair package with a box included. The pair discount applies automatically.",
       "customCta": "Build my package",
-      "customNote": "You choose the models"
+      "customNote": "You choose the models",
+      "placeholderUnit": "pairs"
     },
     "promo": {
       "eyebrow": "Pair promotion",
@@ -2260,7 +2262,7 @@
       "q5": "Do you make the earrings yourselves?",
       "a5": "Yes, we are makers in Guadalajara, with over 30 years of craft experience.",
       "q6": "Do you sell ready-made packages?",
-      "a6": "Yes: packages of 15, 20, 30, 60 and 90 pairs, all with a box included. You can choose them in the Catalog and download the PDF with each package's models, with photos.",
+      "a6": "Yes: packages of [[paquetes]] pairs, all with a box included. You can choose them in the Catalog and download the PDF with each package's models, with photos.",
       "q7": "What payment methods do you accept?",
       "a7": "We accept credit or debit cards and bank transfer. With participating cards you can pay in monthly installments with interest."
     }

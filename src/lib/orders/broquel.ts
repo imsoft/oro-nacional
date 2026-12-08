@@ -216,7 +216,7 @@ export async function createBroquelOrder(
   const total = financed ? financed.total : quote.total;
 
   const token = randomBytes(24).toString('base64url');
-  const lines = buildOrderLines(quote, ctx, cart.pack);
+  const lines = buildOrderLines(quote, ctx, quote.pack);
   const merchandise = round2(quote.merchandise);
 
   let order: BroquelOrder | null = null;
@@ -259,7 +259,7 @@ export async function createBroquelOrder(
         order_kind: 'broquel',
         discount_percent: quote.discountAmount > 0 ? quote.summary.discount : 0,
         discount_amount: round2(quote.discountAmount),
-        custom_pack: cart.pack,
+        custom_pack: quote.pack,
         total_pairs: quote.totalPairs,
         access_token: token,
         shipping_pending: quote.shippingPending,

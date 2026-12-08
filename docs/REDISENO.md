@@ -23,7 +23,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 - **Tipografías:** Inter (texto), Playfair Display y Great Vibes (títulos del catálogo), Montserrat (PDFs).
 - **Contenedor:** `.wrap` con ancho máximo de 1328 px y relleno lateral de 56 px (20 px en móvil).
 - **Escala de descuento por pares** (`tierD`): 10–19 → 15 %, 20–29 → 22 %, 30–59 → 26 %, 60–89 → 32 %, 90 o más → 37 %. Los paquetes listos no cuentan para la escala.
-- **Paquetes:** 15 pares (15 %, Lista 5), 20 (22 %, Lista 4), 30 (26 %, Lista 3), 60 (32 %, Lista 2) y 90 (37 %, Lista 1), todos con caja. Precios base en `PK` de `Catalogo.dc.html`; se reescalan con la calculadora.
+- **Paquetes:** 15 pares (15 %, Lista 5), 20 (22 %, Lista 4), 30 (26 %, Lista 3), 60 (32 %, Lista 2) y 90 (37 %, Lista 1), todos con caja. Precios base en `PK` de `Catalogo.dc.html`; se reescalan con la calculadora. Desde la migración 067 el panel crea y borra paquetes de cualquier tamaño (ver «Paquetes de tamaño libre»).
 - **Precio por modelo:** fórmula de la calculadora Broquel por modelo, que ya está en producción (`calculateBroquelBreakdown`).
 
 ## Etapas
@@ -130,6 +130,18 @@ Requiere `supabase/migrations/064_store_rules.sql`; sin ella todo usa los valore
 - **Pedidos con tarjeta sin pagar:** se cancelan (nunca se borran) después de los días elegidos.
 - **PDF del catálogo, próximos y paquetes:** `/api/catalogo/pdf/{es|en}/{catalogo-digital|proximos|paquete-N}`, generados con los modelos del día (pdf-lib), en caché una hora y regenerados al cambiar el catálogo o los paquetes; si fallan, redirigen a los PDF fijos de `public/rediseno/pdf`. En el panel, «3 opciones por presupuesto» arma cotizaciones con precios del servidor. Las fotos que no sean JPG o PNG se convierten al subirlas.
 
+### Paquetes de tamaño libre (migración 067)
+
+Requiere `supabase/migrations/067_paquetes_libres.sql`, después de la 064: quita el CHECK que limitaba `broquel_packages.pairs` a 15/20/30/60/90 (ahora de 2 a 500), ordena por pares y agrega un índice en `order_items.package_pairs`. `apply_broquel_order_stock` no cambia (une por `bp.pairs = i.package_pairs`).
+
+- **Lista dinámica.** `readBroquelPackages` devuelve las filas guardadas ordenadas por pares; sin la tabla o con la tabla vacía, los 5 del diseño (`BROQUEL_PACKAGES` queda solo como respaldo, precio base, foto y PDF fijo de esos tamaños). Antes del primer cambio desde el panel se guardan los 5 del diseño para que no desaparezcan.
+- **Panel** (Productos › «PDFs y paquetes» › «Paquetes de pares»): «+ Nuevo paquete» (pares, texto de lista y descuento sugerido por la escala; luego se eligen los modelos, que deben sumar los pares), «Borrar paquete» con confirmación, «Subir foto» (`/api/admin/packages/photo`, bucket `product-images/broqueles/`, convertida con `toPdfFriendlyImage`) y «Quitar foto». API: `GET/POST/PUT/DELETE /api/admin/packages`. Un paquete con pedidos (`order_items.package_pairs`) o el último que queda no se borra: se quita de la tienda y se avisa.
+- **Precio.** Los paquetes nuevos no tienen precio de diseño: es la suma de sus modelos al precio del día menos su descuento, calculada en el servidor (`storePackagePrice`). El cobro nunca usa precios del navegador.
+- **Paquete personalizado.** Sus opciones son los tamaños de todos los paquetes (también los quitados de la tienda): `customPackSizes`. `/api/pedidos` acepta cualquier tamaño de 2 a 500, pero si ya no es de ningún paquete lo cobra como pedido libre (`quoteOrder` → `quote.pack`).
+- **Sin foto.** El catálogo, el inicio, el pago y los PDF muestran un recuadro champaña con el número de pares.
+- **PDF.** `/api/catalogo/pdf/{es|en}/paquete-N` sirve cualquier paquete a la venta; si no existe o no está a la venta, 404. Si la generación falla, los 5 del diseño redirigen a su PDF fijo y los demás responden 404. `revalidateCatalogPdfs` regenera toda la carpeta `/api/catalogo/pdf`. El catálogo digital pasa a otra página si hay muchos paquetes.
+- **Textos.** Las marcas `[[paquetes]]` («15, 20, 30, 60 y 90») y `[[paquetes-o]]` («… o 90») se reemplazan con los tamaños vigentes (`getCachedPackageSizes`, etiqueta `store-packages`); crear, borrar o quitar de la tienda un paquete regenera el sitio.
+
 ## Fotos, enlaces y referencias (migración 065)
 
 Con la 063 y la 065, el modo edición también cambia fotos (subir, elegir, recorte vertical y texto alternativo) y enlaces de Inicio, Nosotros, Contacto y Blog (lugares registrados en `src/lib/site-content/media.ts`). Las referencias de Nosotros se administran en Contenido → «Referencias» (`site_references`). «Publicar cambios» publica textos, secciones, fotos y enlaces. La pestaña vieja «Fotos de la portada» (`hero_images`) se quitó: el inicio nuevo no la usa y `/admin/hero` lleva a «Páginas y orden».
@@ -156,7 +168,7 @@ Requiere `supabase/migrations/068_site_nav.sql`, después de la 063 y la 065. Si
 
 ## Migraciones del rediseño
 
-Se corren en el SQL Editor de Supabase, en orden; todas se pueden correr más de una vez: 061 (prospectos), 062 (pago), 063 (textos y secciones), 064 (reglas de la tienda y paquetes), 065 (fotos, enlaces y referencias), 066 (contacto, efectivo, contraseña de Precios), 068 (menú principal y pie).
+Se corren en el SQL Editor de Supabase, en orden; todas se pueden correr más de una vez: 061 (prospectos), 062 (pago), 063 (textos y secciones), 064 (reglas de la tienda y paquetes), 065 (fotos, enlaces y referencias), 066 (contacto, efectivo, contraseña de Precios), 067 (paquetes de cualquier número de pares), 068 (menú principal y pie).
 
 ## Pendiente del cliente
 

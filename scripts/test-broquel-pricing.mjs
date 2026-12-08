@@ -26,7 +26,7 @@ registerHooks({
   },
 });
 
-const { buildCartContext, quoteOrder, buildOrderLines, parseCheckoutCart, shippingCost, toCheckoutCatalog } = await import(
+const { buildCartContext, quoteOrder, buildOrderLines, parseCheckoutCart, shippingCost, toCheckoutCatalog, customPackSizes } = await import(
   "../src/lib/broquel-catalog/order.ts"
 );
 const { summarizeCart } = await import("../src/lib/broquel-catalog/cart.ts");
@@ -40,7 +40,11 @@ const {
   contentsPackagePrice,
   storePackagePrice,
   defaultStorePackages,
+  isValidPackagePairs,
+  designPackage,
 } = await import("../src/lib/broquel-catalog/packages.ts");
+const { parseCatalogPdfDoc, allCatalogPdfPaths, STATIC_CATALOG_PDFS } = await import("../src/lib/broquel-catalog/pdfs.ts");
+const { fillDiscountTokens, sizesPhrase } = await import("../src/lib/broquel-catalog/discount-text.ts");
 const { getFinancedTotal } = await import("../src/lib/payment-links/installments.ts");
 
 // ---------- Catálogo de prueba ----------
@@ -375,10 +379,93 @@ const customTier = (n) => (n >= 40 ? 30 : n >= 12 ? 18.5 : n >= 5 ? 10 : 0);
   console.log("ok  paquetes editables: contenido, precio, respaldo, quitados de la tienda y caja");
 }
 
+// ---------- Paquetes de tamaño libre (migración 067): p. ej. 45 pares ----------
+{
+  const known = new Set(codes);
+  assert.equal(isValidPackagePairs(45), true);
+  for (const n of [1, 0, 501, 2.5, "45", null]) assert.equal(isValidPackagePairs(n), false, `tamaño ${n}`);
+  assert.equal(designPackage(45), undefined);
+  assert.equal(designPackage(30).list, "Lista 3");
+
+  // Contenido: los modelos deben sumar 45 pares
+  const contents45 = pick(45, 3, 2);
+  assert.equal(Object.values(contents45).reduce((a, b) => a + b, 0), 45);
+  assert.deepEqual(validatePackageContents(45, contents45, known), { ok: true, contents: contents45 });
+  assert.equal(validatePackageContents(45, pick(44, 3, 2), known).ok, false, "44 de 45 pares");
+  assert.equal(validatePackageContents(1, { "BR-1": 1 }, known).ok, false, "menos de 2 pares");
+  assert.equal(validatePackageContents(501, { "BR-1": 99 }, known).ok, false, "más de 500 pares");
+  assert.equal(isDesignContents(45, contents45), false, "no hay paquete del diseño de 45");
+
+  // Precio: sin precio de diseño, la suma de sus modelos menos el descuento capturado
+  const price = (code) => priceOf[code] ?? null;
+  const sum45 = Object.entries(contents45).reduce((a, [c, q]) => a + priceOf[c] * q, 0);
+  const price45 = Math.round(sum45 * (1 - 28 / 100));
+  assert.equal(storePackagePrice({ basePrice: null, contents: contents45, discount: 28 }, RATIO, price), price45);
+
+  // En la tienda: se vende, se cobra al precio del servidor y su tamaño es opción del paquete personalizado
+  const pk45 = { pairs: 45, list: "Especial", discount: 28, models: Object.keys(contents45).length, photo: null, pdf: "", pdfFileName: "Paquete_45_pares_Oro_Nacional.pdf", price: price45, pricePerPair: Math.round(price45 / 45), contents: contents45, withBox: true };
+  const con45 = { ...catalog, packages: [...catalog.packages, pk45], packDiscounts: { ...PKDISC, 45: 28 } };
+  assert.deepEqual(customPackSizes(con45), [15, 20, 30, 45, 60, 90]);
+  assert.deepEqual(customPackSizes({ packages: [], packDiscounts: { 45: 28, 1: 5, 15: 15 } }), [15, 45], "sin tamaños no válidos");
+  const ctx = buildCartContext(con45, "es");
+  assert.equal(ctx.variants.get("45").price, price45);
+  assert.equal(ctx.packSizes.has(45), true);
+  const q = quoteOrder({ qty: {}, pack: 0, pkgs: { 45: 2 } }, ctx, SHIP_PAID);
+  assert.deepEqual(q.unavailable, []);
+  assert.equal(q.summary.packageSubtotal, price45 * 2);
+  assert.equal(q.totalPairs, 90);
+  const lines = buildOrderLines(q, ctx, q.pack);
+  assert.equal(lines.length, 1);
+  assert.deepEqual(
+    { name: lines[0].product_name, sku: lines[0].product_sku, pairs: lines[0].package_pairs, qty: lines[0].quantity, photo: lines[0].product_image },
+    { name: "Paquete de 45 pares (Especial) con caja", sku: "PAQ-45", pairs: 45, qty: 2, photo: null }
+  );
+
+  // Paquete personalizado de 45 completo: su descuento (28 %), no la escala (26 %)
+  const qty45 = pick(45, 0, 3);
+  const custom = quoteOrder({ qty: qty45, pack: 45, pkgs: {} }, ctx, SHIP_PAID);
+  assert.equal(custom.pack, 45);
+  assert.equal(custom.summary.discount, 28);
+  const sub = Object.entries(qty45).reduce((a, [c, n]) => a + priceOf[c] * n, 0);
+  assert.equal(custom.summary.customTotal, Math.round(sub * 0.72));
+  assert.match(buildOrderLines(custom, ctx, custom.pack).at(-1).product_name, /^Descuento paquete personalizado de 45 pares \(28 %\)$/);
+
+  // Sin el paquete de 45 (borrado): ese tamaño se cobra como pedido libre con la escala
+  const ctxSin = buildCartContext(catalog, "es");
+  const libre = quoteOrder({ qty: qty45, pack: 45, pkgs: { 45: 1 } }, ctxSin, SHIP_PAID);
+  assert.equal(libre.pack, 0);
+  assert.equal(libre.summary.discount, 26);
+  assert.deepEqual(libre.unavailable, ["45"]);
+
+  // PDF: cualquier tamaño válido se pide por su URL; solo los del diseño tienen archivo fijo
+  assert.deepEqual(parseCatalogPdfDoc("paquete-45"), { kind: "paquete", pairs: 45 });
+  assert.deepEqual(parseCatalogPdfDoc("catalogo-digital"), { kind: "catalogo-digital" });
+  for (const doc of ["paquete-1", "paquete-501", "paquete-045", "paquete-", "paquete-4a", "otro"]) {
+    assert.equal(parseCatalogPdfDoc(doc), null, doc);
+  }
+  assert.equal(STATIC_CATALOG_PDFS["paquete-45"], undefined);
+  assert.equal(STATIC_CATALOG_PDFS["paquete-15"], "/rediseno/pdf/paquete-15.pdf");
+  const paths = allCatalogPdfPaths([45]);
+  assert.ok(paths.includes("/api/catalogo/pdf/en/paquete-45") && paths.includes("/api/catalogo/pdf/es/paquete-90"));
+  assert.equal(paths.length, 2 * (2 + 6));
+
+  // Textos con los tamaños vigentes ([[paquetes]] y [[paquetes-o]])
+  assert.equal(sizesPhrase([90, 15, 45], "y"), "15, 45 y 90");
+  assert.equal(sizesPhrase([45], "o"), "45");
+  const msgs = fillDiscountTokens({ a: "Paquetes de [[paquetes]] pares", b: { c: "un paquete de [[paquetes-o]] pares" } }, DEFAULT_PAIR_DISCOUNT_TIERS, "es", { sale: [20, 45], custom: [15, 20, 45] });
+  assert.deepEqual(msgs, { a: "Paquetes de 20 y 45 pares", b: { c: "un paquete de 15, 20 o 45 pares" } });
+  assert.equal(fillDiscountTokens("[[paquetes]]", DEFAULT_PAIR_DISCOUNT_TIERS, "en"), "15, 20, 30, 60 and 90", "respaldo: los del diseño");
+  n++;
+  console.log("ok  paquetes de tamaño libre (45 pares): contenido, precio, cobro, personalizado, PDF y textos");
+}
+
 // Validación del carrito del navegador
 const bad = [
   null,
-  { qty: { "BR-2": 1 }, pkgs: {}, pack: 25 },
+  { qty: { "BR-2": 1 }, pkgs: {}, pack: 1 },
+  { qty: { "BR-2": 1 }, pkgs: {}, pack: 501 },
+  { qty: { "BR-2": 1 }, pkgs: {}, pack: 2.5 },
+  { qty: { "BR-2": 1 }, pkgs: {}, pack: "15" },
   { qty: { "BR-2": -1 }, pkgs: {}, pack: 0 },
   { qty: { "BR-2": 1.5 }, pkgs: {}, pack: 0 },
   { qty: { "BR-2": 1000 }, pkgs: {}, pack: 0 },
@@ -393,6 +480,8 @@ assert.deepEqual(parseCheckoutCart({ qty: { "BR-2": 2, "BB-1": 0 }, pkgs: { 15: 
   ok: true,
   cart: { qty: { "BR-2": 2 }, pkgs: { 15: 1 }, pack: 15 },
 });
+// Un tamaño posible pero sin paquete en la tienda pasa la validación; quoteOrder lo cobra como libre
+assert.equal(parseCheckoutCart({ qty: { "BR-2": 1 }, pkgs: {}, pack: 25 }).ok, true);
 n++;
 console.log("ok  validación del carrito que manda el navegador");
 

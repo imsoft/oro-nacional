@@ -491,6 +491,19 @@ function pill(k: Kit, y: number, name: string, right: string): number {
   return y + 27 + 14;
 }
 
+/**
+ * Recuadro en lugar de la foto de un paquete que no tiene (paquetes creados en
+ * el panel): fondo dorado claro con el número de pares.
+ */
+function packagePlaceholder(k: Kit, t: Texts, pairs: number, x: number, top: number, w: number, h: number) {
+  k.round(x, top, w, h, Math.min(10, h / 5), C.band, C.bandLine);
+  const size = Math.max(12, Math.min(h * 0.42, w * 0.36));
+  k.text(String(pairs), x + w / 2, top + h / 2 + size * 0.28, size, k.f.serif, C.gold, "center");
+  if (h >= 60) {
+    k.text(t.pairsUp(pairs).replace(/^\d+\s/, ""), x + w / 2, top + h / 2 + size * 0.28 + 14, 6.4, k.f.sans, C.measure, "center", 2);
+  }
+}
+
 /** Portada con la foto del catálogo y los datos de contacto actuales. */
 async function coverPage(k: Kit, script: string, line: string, pillText: string) {
   k.addPage();
@@ -759,11 +772,20 @@ async function howToBuyPage(k: Kit, data: CatalogPdfData, t: Texts, locale: PdfL
   }
 
   // Paquetes listos
+  // Con muchos paquetes la lista sigue en otra página
+  const room = async (h: number) => {
+    if (y + h <= YMAX) return;
+    await footer(k, t);
+    y = header(k, t.howTitle, t.howLabel);
+  };
+  await room(27 + 14 + 52);
   y = pill(k, y, t.pkTitle, data.catalog.packages.every((p) => p.withBox !== false) ? t.pkRight : "");
   for (const p of data.catalog.packages) {
+    await room(52);
     const box = await k.img.get(p.photo);
     k.round(X0, y, CW, 46, 6, C.white, C.codeBg);
     if (box) k.fit(box, X0 + 8, y + 4, 38, 38);
+    else packagePlaceholder(k, t, p.pairs, X0 + 8, y + 4, 38, 38);
     k.text(t.pkName(p.pairs), X0 + 56, y + 19, 10, k.f.bold, C.ink);
     k.text(t.pkMeta(p.list, p.models, p.withBox !== false), X0 + 56, y + 32, 7.4, k.f.sans, C.muted);
     k.text(`${p.discount}%`, X0 + 330, y + 25, 15, k.f.serif, C.label, "center");
@@ -778,6 +800,7 @@ async function howToBuyPage(k: Kit, data: CatalogPdfData, t: Texts, locale: PdfL
   y += 26;
 
   // Cómo pedir y contacto
+  await room(27 + 14 + t.order.length * 28 + 80);
   y = pill(k, y, t.orderTitle, t.orderRight);
   t.order.forEach((line, i) => {
     const ls = k.wrap(line, CW - 22, 8.4, k.f.sans);
@@ -888,6 +911,7 @@ async function packageIntro(k: Kit, t: Texts, pkg: BroquelPackage, y: number, wi
   const bx = PW - X0 - bw;
   const box = await k.img.get(pkg.photo);
   if (box) k.fit(box, bx, y + 2, bw, bh);
+  else packagePlaceholder(k, t, pkg.pairs, bx, y + 2, bw, bh);
   k.text(t.included, X0, y + 22, 22, k.f.script, C.script2);
   k.text(t.discount(pkg.discount), X0, y + 48, 20, k.f.serif, C.label);
   let ly = y + 66;

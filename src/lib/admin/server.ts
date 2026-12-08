@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/payment-links/server";
 import { routing } from "@/i18n/routing";
-import { allCatalogPdfPaths } from "@/lib/broquel-catalog/pdfs";
+import { CATALOG_PDF_ROOT, allCatalogPdfPaths } from "@/lib/broquel-catalog/pdfs";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/admin/server solo puede usarse en el servidor");
@@ -54,9 +54,14 @@ export const CATALOG_PATHS = ["/", "/catalog"];
  * Regenera los PDF del catálogo (catálogo digital, próximos y paquetes, en es
  * y en) en el siguiente pedido. Se llama junto con CATALOG_PATHS cuando cambia
  * algo visible del catálogo.
+ *
+ * La carpeta completa (`/api/catalogo/pdf`, tipo "layout") cubre los paquetes
+ * de cualquier tamaño, también los creados o borrados en el panel; las rutas
+ * exactas de `packageSizes` y de los del diseño se marcan además una por una.
  */
-export function revalidateCatalogPdfs() {
-  for (const path of allCatalogPdfPaths()) revalidatePath(path);
+export function revalidateCatalogPdfs(packageSizes: readonly number[] = []) {
+  revalidatePath(CATALOG_PDF_ROOT, "layout");
+  for (const path of allCatalogPdfPaths(packageSizes)) revalidatePath(path);
 }
 
 /** Páginas que muestran los datos legales de la empresa. */

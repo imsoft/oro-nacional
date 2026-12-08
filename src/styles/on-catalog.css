@@ -45,6 +45,11 @@
   .on-cat .pkc.on { border-color: #D9BC67; box-shadow: 0 0 0 1px #D9BC67, 0 14px 28px -18px rgba(120, 90, 20, .4); }
   .on-cat .pkph { position: relative; aspect-ratio: 1 / 1; background: #fff; overflow: hidden; }
   .on-cat .pkph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 50%; background: #fff; }
+  /* Paquete sin foto (creado en el panel): recuadro champaña con el número de pares */
+  .on-cat .pkph-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: radial-gradient(120% 90% at 50% 18%, #FBF8F1 0%, #F4EDDC 62%, #ECE1C6 100%); }
+  .on-cat .pkph-empty::after { content: ""; position: absolute; inset: 12px; border: 1px solid rgba(163, 138, 86, .38); pointer-events: none; }
+  .on-cat .pkph-num { font-family: var(--on-font-serif); font-size: clamp(44px, 6vw, 72px); line-height: 1; color: #7E6637; letter-spacing: -.01em; }
+  .on-cat .pkph-unit { font-family: var(--on-font-alt); font-size: 11px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: #A38A56; }
   .on-cat .pkph-btn { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; margin: 0; background: transparent; cursor: zoom-in; }
   .on-cat .pkbadge { position: absolute; left: 10px; top: 10px; background: #F7EBC4; color: #6B5524; font-family: var(--on-font-alt); font-size: 11px; font-weight: 600; letter-spacing: .06em; padding: 4px 9px; pointer-events: none; }
   .on-cat .pkbd { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 16px 14px 18px; }

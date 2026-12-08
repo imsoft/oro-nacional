@@ -81,7 +81,7 @@ export interface BroquelFamily {
   proximos: BroquelModel[];
 }
 
-/** Paquete listo (15, 20, 30, 60 o 90 pares, con caja). */
+/** Paquete listo (los 5 del diseño o los creados en el panel, de 2 a 500 pares). */
 export interface BroquelPackage {
   pairs: number;
   /** Etiqueta del diseño: 'Lista 5' ... 'Lista 1' */
@@ -90,8 +90,9 @@ export interface BroquelPackage {
   discount: number;
   /** Número de modelos distintos que trae */
   models: number;
+  /** Foto de la caja; null = sin foto (se muestra un recuadro con el número de pares) */
   photo: string | null;
-  /** PDF fijo de respaldo; el enlace público es packagePdfUrl (pdfs.ts) */
+  /** PDF fijo de respaldo ("" si no hay: solo los del diseño lo tienen); el enlace público es packagePdfUrl (pdfs.ts) */
   pdf: string;
   pdfFileName: string;
   /** Precio del paquete en MXN, reescalado con los parámetros actuales */
@@ -115,7 +116,8 @@ export interface BroquelCatalog {
   discountTiers: DiscountTier[];
   /**
    * Descuento de cada tamaño de paquete (pares → %), también de los paquetes
-   * quitados de la tienda: es el del paquete personalizado completo.
+   * quitados de la tienda: es el del paquete personalizado completo. Sus
+   * claves son los tamaños que se ofrecen como paquete personalizado.
    */
   packDiscounts?: Record<number, number>;
 }

@@ -69,6 +69,11 @@
   .on-home .pk:hover { box-shadow: 0 22px 44px -24px rgba(60, 48, 30, .35); }
   .on-home .pk-ph { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: #fff; }
   .on-home .pk-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 50%; background: #fff; }
+  /* Paquete sin foto (creado en el panel): recuadro champaña con el número de pares */
+  .on-home .pk-ph-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: radial-gradient(120% 90% at 50% 18%, #FBF8F1 0%, #F4EDDC 62%, #ECE1C6 100%); }
+  .on-home .pk-ph-empty::after { content: ""; position: absolute; inset: 12px; border: 1px solid rgba(163, 138, 86, .38); pointer-events: none; }
+  .on-home .pk-ph-num { font-family: var(--on-font-serif, Georgia, serif); font-size: clamp(44px, 6vw, 72px); line-height: 1; color: #7E6637; letter-spacing: -.01em; }
+  .on-home .pk-ph-unit { font-size: 11px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: #A38A56; }
   .on-home .pk-badge { pointer-events: none; position: absolute; left: 10px; top: 10px; background: #F7EBC4; color: #6B5524; font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 4px 9px; }
   .on-home .pk-bd { padding: 18px 16px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; flex: 1; }
   .on-home .pk-bd h3 { margin: 0; font-weight: 700; font-size: 18px; letter-spacing: -.01em; line-height: 1.15; }

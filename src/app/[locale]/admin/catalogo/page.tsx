@@ -47,6 +47,8 @@ export default function CatalogoAdmin() {
   const [data, setData] = useState<AdminCatalogResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("cat");
+  // Sube cuando el editor de paquetes cambia algo: la pestaña de PDF los vuelve a leer
+  const [packagesVersion, setPackagesVersion] = useState(0);
   const [filter, setFilter] = useState<Filter>("todos");
   const [family, setFamily] = useState("");
   const [query, setQuery] = useState("");
@@ -450,8 +452,8 @@ export default function CatalogoAdmin() {
 
       {tab === "pdf" && (
         <>
-          <PackageEditor />
-          <PdfTab models={models} families={data.families} />
+          <PackageEditor onChanged={() => setPackagesVersion((v) => v + 1)} />
+          <PdfTab models={models} families={data.families} version={packagesVersion} />
         </>
       )}
 

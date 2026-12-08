@@ -1,14 +1,18 @@
 // PDF público del catálogo generado con los modelos del día:
 //   /api/catalogo/pdf/{es|en}/catalogo-digital
 //   /api/catalogo/pdf/{es|en}/proximos
-//   /api/catalogo/pdf/{es|en}/paquete-{15|20|30|60|90}
+//   /api/catalogo/pdf/{es|en}/paquete-N   (N = pares de un paquete de la tienda)
 // Se genera la primera vez que se pide y se guarda (ISR) una hora; el panel lo
-// regenera al cambiar el catálogo (revalidateCatalogPdfs en lib/admin/server.ts).
-// Si no se puede generar, redirige al PDF fijo del diseño.
+// regenera al cambiar el catálogo o los paquetes (revalidateCatalogPdfs en
+// lib/admin/server.ts).
+// Si no se puede generar, redirige al PDF fijo del diseño cuando existe
+// (catálogo, próximos y los 5 paquetes del diseño); si no, responde 404.
+// Un paquete que no está a la venta (borrado, quitado de la tienda o sin
+// precio) responde 404.
 import { NextResponse } from "next/server";
 import { buildDigitalCatalogPdf, buildPackagePdf, buildUpcomingPdf, type PdfLocale } from "@/lib/broquel-catalog/catalog-pdf";
 import { loadCatalogPdfData } from "@/lib/broquel-catalog/pdf-data";
-import { CATALOG_PDF_DOCS, STATIC_CATALOG_PDFS } from "@/lib/broquel-catalog/pdfs";
+import { STATIC_CATALOG_PDFS, parseCatalogPdfDoc } from "@/lib/broquel-catalog/pdfs";
 
 export const revalidate = 3600;
 
@@ -28,37 +32,39 @@ function fileName(doc: string, locale: PdfLocale) {
   return `${base}_Oro_Nacional.pdf`;
 }
 
+const notFound = () => NextResponse.json({ error: "PDF no encontrado" }, { status: 404 });
+
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string; doc: string }> }) {
   const { locale: rawLocale, doc } = await params;
-  if ((rawLocale !== "es" && rawLocale !== "en") || !CATALOG_PDF_DOCS.includes(doc)) {
-    return NextResponse.json({ error: "PDF no encontrado" }, { status: 404 });
-  }
+  const parsed = parseCatalogPdfDoc(doc);
+  if ((rawLocale !== "es" && rawLocale !== "en") || !parsed) return notFound();
   const locale: PdfLocale = rawLocale;
 
+  let bytes: Uint8Array | null;
   try {
     const data = await loadCatalogPdfData();
     // Sin modelos la lectura falló: mejor el PDF fijo que uno vacío
     if (data.catalog.families.length === 0) throw new Error("Catálogo vacío");
 
-    const pk = /^paquete-(\d+)$/.exec(doc);
-    const bytes =
-      doc === "catalogo-digital"
+    bytes =
+      parsed.kind === "catalogo-digital"
         ? await buildDigitalCatalogPdf(data, locale)
-        : doc === "proximos"
+        : parsed.kind === "proximos"
           ? await buildUpcomingPdf(data, locale)
-          : pk
-            ? await buildPackagePdf(data, locale, Number(pk[1]))
-            : null;
-    if (!bytes) throw new Error(`Documento sin generar: ${doc}`);
-
-    return new Response(Buffer.from(bytes), {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${fileName(doc, locale)}"`,
-      },
-    });
+          : await buildPackagePdf(data, locale, parsed.pairs);
   } catch (error) {
     console.error(`[catalogo/pdf] No se pudo generar ${locale}/${doc}:`, error);
-    return new Response(null, { status: 307, headers: { Location: STATIC_CATALOG_PDFS[doc] } });
+    const fallback = STATIC_CATALOG_PDFS[doc];
+    return fallback ? new Response(null, { status: 307, headers: { Location: fallback } }) : notFound();
   }
+
+  // El paquete no existe o no está a la venta
+  if (!bytes) return notFound();
+
+  return new Response(Buffer.from(bytes), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="${fileName(doc, locale)}"`,
+    },
+  });
 }

@@ -263,7 +263,20 @@ export function HomeView({
               const price = formatMxn(p.price);
               return (
                 <article key={p.pairs} className="pk">
-                  <div className="pk-ph">
+                  <div
+                    className={p.photo ? "pk-ph" : "pk-ph pk-ph-empty"}
+                    {...(p.photo ? {} : { role: "img", "aria-label": alt })}
+                  >
+                    {!p.photo && (
+                      <>
+                        <span className="pk-ph-num" aria-hidden="true">
+                          {p.pairs}
+                        </span>
+                        <span className="pk-ph-unit" aria-hidden="true">
+                          {t("packages.placeholderUnit")}
+                        </span>
+                      </>
+                    )}
                     {p.photo && (
                       <>
                         {/* eslint-disable-next-line @next/next/no-img-element */}

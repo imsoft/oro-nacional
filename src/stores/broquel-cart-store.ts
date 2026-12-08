@@ -2,7 +2,7 @@
 //
 // Replica el estado del diseño (Catalogo.dc.html, on_cart_v2):
 // - qty:  pares por clave de modelo del pedido personalizado (pedido libre o paquete a medida)
-// - pack: tamaño del paquete personalizado elegido (0 = pedido libre, 15/20/30/60/90)
+// - pack: tamaño del paquete personalizado elegido (0 = pedido libre; si no, los pares de un paquete de la tienda)
 // - pkgs: paquetes listos en el pedido, por clave de variante ('15', '20'... o '15:1' para opciones)
 //
 // Solo guarda cantidades. Los precios los resuelve el servidor (catálogo y cobro);
@@ -10,9 +10,15 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-/** Tamaños de paquete personalizado del diseño (0 = pedido libre). */
-export const CUSTOM_PACK_SIZES = [0, 15, 20, 30, 60, 90] as const;
-export type CustomPackSize = (typeof CUSTOM_PACK_SIZES)[number];
+/**
+ * Tamaño del paquete personalizado: 0 = pedido libre; si no, los pares de uno
+ * de los paquetes de la tienda (los ofrece el catálogo con customPackSizes; el
+ * servidor vuelve a comprobar que exista antes de aplicar su descuento).
+ */
+export type CustomPackSize = number;
+
+/** Tope de pares de un paquete (igual que PACKAGE_MAX_PAIRS de broquel-catalog/packages). */
+const MAX_PACK_PAIRS = 500;
 
 /** Tope de pares por modelo en el campo numérico (igual que el diseño). */
 export const MAX_PAIRS_PER_MODEL = 999;
@@ -36,16 +42,22 @@ interface BroquelCartState {
   clear: () => void;
   /**
    * Quita del carrito los modelos y paquetes que ya no están a la venta
-   * (ocultos, pasados a próximos o borrados), para que no ocupen lugar.
+   * (ocultos, pasados a próximos o borrados), para que no ocupen lugar. Si se
+   * pasan los tamaños de paquete personalizado vigentes y el elegido ya no
+   * está, vuelve a pedido libre.
    */
-  prune: (validCodes: ReadonlySet<string>, validPackages: ReadonlySet<string>) => void;
+  prune: (
+    validCodes: ReadonlySet<string>,
+    validPackages: ReadonlySet<string>,
+    validPackSizes?: ReadonlySet<number>
+  ) => void;
 }
 
 const sumPairs = (qty: Record<string, number>) =>
   Object.values(qty).reduce((a, n) => a + n, 0);
 
 const isPackSize = (n: unknown): n is CustomPackSize =>
-  typeof n === "number" && (CUSTOM_PACK_SIZES as readonly number[]).includes(n);
+  typeof n === "number" && Number.isInteger(n) && (n === 0 || (n >= 2 && n <= MAX_PACK_PAIRS));
 
 export const useBroquelCartStore = create<BroquelCartState>()(
   persist(
@@ -99,16 +111,17 @@ export const useBroquelCartStore = create<BroquelCartState>()(
 
       clear: () => set({ qty: {}, pkgs: {}, pack: 0 }),
 
-      prune: (validCodes, validPackages) =>
+      prune: (validCodes, validPackages, validPackSizes) =>
         set((s) => {
           const qtyKeys = Object.keys(s.qty).filter((k) => !validCodes.has(k));
           const pkgKeys = Object.keys(s.pkgs).filter((k) => !validPackages.has(k));
-          if (qtyKeys.length === 0 && pkgKeys.length === 0) return s;
+          const packGone = !!validPackSizes && s.pack !== 0 && !validPackSizes.has(s.pack);
+          if (qtyKeys.length === 0 && pkgKeys.length === 0 && !packGone) return s;
           const qty = { ...s.qty };
           const pkgs = { ...s.pkgs };
           qtyKeys.forEach((k) => delete qty[k]);
           pkgKeys.forEach((k) => delete pkgs[k]);
-          return { qty, pkgs };
+          return { qty, pkgs, ...(packGone ? { pack: 0 } : {}) };
         }),
     }),
     {

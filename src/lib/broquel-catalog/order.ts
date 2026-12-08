@@ -4,10 +4,22 @@
 // el servidor con el catálogo del servidor; el navegador solo manda cantidades.
 import { summarizeCart, type CartInput, type CartModelInfo, type CartSummary, type PackageVariant } from "./cart";
 import { DEFAULT_PAIR_DISCOUNT_TIERS, type DiscountTier } from "./discounts";
+import { isValidPackagePairs } from "./packages";
 import type { BroquelCatalog } from "./types";
 
-/** Tamaños de paquete personalizado válidos (0 = pedido libre). Igual que el carrito. */
-export const CHECKOUT_PACK_SIZES = [0, 15, 20, 30, 60, 90] as const;
+/**
+ * Tamaños de paquete personalizado que ofrece la tienda: los de todos sus
+ * paquetes (también los quitados de la tienda, cuyo descuento sigue sirviendo),
+ * de menor a mayor. El pedido libre (0) no va en la lista.
+ */
+export function customPackSizes(catalog: Pick<BroquelCatalog, "packages" | "packDiscounts">): number[] {
+  const sizes = new Set<number>(catalog.packages.map((p) => p.pairs));
+  for (const key of Object.keys(catalog.packDiscounts ?? {})) {
+    const n = Number(key);
+    if (isValidPackagePairs(n)) sizes.add(n);
+  }
+  return Array.from(sizes).sort((a, b) => a - b);
+}
 /** Tope de pares por modelo (igual que el campo del catálogo). */
 export const CHECKOUT_MAX_PAIRS_PER_MODEL = 999;
 /** Tope de paquetes listos de una misma variante. */
@@ -48,6 +60,8 @@ export interface CartContext {
   models: Map<string, CartModelInfo>;
   variants: Map<string, PackageVariant>;
   packDiscount: (pairs: number) => number;
+  /** Tamaños de paquete personalizado vigentes (pares); otro tamaño se cobra como pedido libre */
+  packSizes: ReadonlySet<number>;
   /** Datos de cada modelo disponible (foto y nombres) para las líneas del pedido. */
   modelData: Map<string, { name: string; nameEs: string; photo: string | null }>;
   packageData: Map<string, { list: string; photo: string | null; withBox: boolean }>;
@@ -124,6 +138,7 @@ export function buildCartContext(catalog: BroquelCatalog | CheckoutCatalog, loca
     models,
     variants,
     packDiscount: (pairs) => discounts.get(pairs) ?? 0,
+    packSizes: new Set(discounts.keys()),
     modelData,
     packageData,
     tiers: compact.tiers ?? DEFAULT_PAIR_DISCOUNT_TIERS,
@@ -177,13 +192,14 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 
 /**
  * Valida el carrito que manda el navegador: solo cantidades enteras positivas,
- * claves de texto razonables y un tamaño de paquete conocido.
+ * claves de texto razonables y un tamaño de paquete posible (0 o de 2 a 500
+ * pares). Si ese tamaño es de un paquete de la tienda lo decide quoteOrder.
  */
 export function parseCheckoutCart(raw: unknown): CartValidation {
   if (!isPlainObject(raw)) return { ok: false, error: "invalid" };
   const { qty, pkgs, pack } = raw;
   if (!isPlainObject(qty) || !isPlainObject(pkgs)) return { ok: false, error: "invalid" };
-  if (typeof pack !== "number" || !(CHECKOUT_PACK_SIZES as readonly number[]).includes(pack)) {
+  if (typeof pack !== "number" || (pack !== 0 && !isValidPackagePairs(pack))) {
     return { ok: false, error: "invalid" };
   }
   const keyOk = (k: string) => k.length > 0 && k.length <= 20 && /^[A-Za-z0-9:-]+$/.test(k);
@@ -213,6 +229,8 @@ export function parseCheckoutCart(raw: unknown): CartValidation {
 
 export interface OrderQuote {
   summary: CartSummary;
+  /** Paquete personalizado que se cotizó: el del carrito si existe en la tienda; si no, 0 (pedido libre) */
+  pack: number;
   /** Monto del descuento del personalizado (MXN) */
   discountAmount: number;
   /** Mercancía después del descuento (= summary.total) */
@@ -243,12 +261,15 @@ export function quoteOrder(
     ...Object.keys(cart.qty).filter((code) => !ctx.models.has(code)),
     ...Object.keys(cart.pkgs).filter((key) => !ctx.variants.has(key)),
   ];
-  const summary = summarizeCart(cart, ctx.models, ctx.variants, ctx.packDiscount, ctx.tiers);
+  // Un tamaño que ya no es de ningún paquete (borrado en el panel) se cobra como pedido libre
+  const pack = cart.pack && ctx.packSizes.has(cart.pack) ? cart.pack : 0;
+  const summary = summarizeCart({ ...cart, pack }, ctx.models, ctx.variants, ctx.packDiscount, ctx.tiers);
   const merchandise = summary.total;
   const shippingMethod: ShippingMethod = method === "express" && expressAvailable(shipping) ? "express" : "estandar";
   const ship = shippingCost(merchandise, shipping, shippingMethod);
   return {
     summary,
+    pack,
     discountAmount: Math.max(0, summary.customSubtotal - summary.customTotal),
     merchandise,
     shipping: ship,

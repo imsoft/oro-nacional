@@ -1,6 +1,7 @@
 // Tipos que comparten las rutas /api/admin/* y las pantallas del panel.
 import type { BroquelCatalogRow, BroquelFamilyRow, BroquelStatus } from "@/lib/broquel-catalog/types";
 import type { StorePackage } from "@/lib/broquel-catalog/packages";
+import type { DiscountTier } from "@/lib/broquel-catalog/discounts";
 
 /** Modelo del catálogo con columnas privadas (inventario, SIA) y su precio por par. */
 export interface AdminCatalogModel extends BroquelCatalogRow {
@@ -78,6 +79,19 @@ export interface PackageEditorResponse {
   models: PackageEditorModel[];
   /** Proporción para reescalar el precio base del diseño */
   ratio: number;
+  /** Escala de descuento por pares (para sugerir el descuento de un paquete nuevo) */
+  tiers: DiscountTier[];
+}
+
+/** Respuesta de POST, PUT y DELETE de /api/admin/packages. */
+export interface PackageWriteResponse {
+  has064: boolean;
+  packages: StorePackage[];
+  /** DELETE: se borró */
+  deleted?: boolean;
+  /** DELETE: no se borró porque tiene pedidos (o es el único); se quitó de la tienda */
+  deactivated?: boolean;
+  message?: string;
 }
 
 export const LEAD_STATUSES: LeadStatus[] = ["nuevo", "contactado", "descartado"];

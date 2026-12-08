@@ -25,13 +25,14 @@ const STUBS = {
 STUBS["@/lib/supabase/admin"] = "export const createAdminClient = () => null;";
 STUBS["@/lib/supabase/client"] = "export const supabase = null;";
 
-// Las plantillas de correo (.tsx) se transpilan con TypeScript para poder
-// renderizarlas (Node solo quita tipos, no convierte JSX)
+// Las plantillas de correo (.tsx) y catalog-pdf.ts se transpilan con TypeScript
+// (Node solo quita tipos: no convierte JSX ni propiedades en el constructor)
 const ts = (await import("typescript")).default;
 
 registerHooks({
   load(url, context, next) {
-    if (url.startsWith("file:") && url.endsWith(".tsx")) {
+    // catalog-pdf.ts usa propiedades en el constructor, que Node no sabe quitar: también se transpila
+    if (url.startsWith("file:") && (url.endsWith(".tsx") || url.endsWith("/catalog-pdf.ts"))) {
       const source = readFileSync(fileURLToPath(url), "utf8");
       const out = ts.transpileModule(source, {
         compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
@@ -516,6 +517,7 @@ const S064 = { free_shipping_from: 3000, standard_shipping_cost: 150, express_sh
   ];
   const con064 = await catalogServer.readBroquelPackages(client({ packages: rows }));
   assert.equal(con064.hasTable, true);
+  assert.equal(con064.stored, true);
   const p15 = con064.packages.find((p) => p.pairs === 15);
   assert.deepEqual(
     { list: p15.list, discount: p15.discount, basePrice: p15.basePrice, models: p15.models, active: p15.active, withBox: p15.withBox, photo: p15.photo },
@@ -523,8 +525,96 @@ const S064 = { free_shipping_from: 3000, standard_shipping_cost: 150, express_sh
   );
   const p20 = con064.packages.find((p) => p.pairs === 20);
   assert.deepEqual(p20.contents, BROQUEL_PACKAGES[1].contents, "contenido que no suma 20: el del diseño");
-  assert.deepEqual(con064.packages.map((p) => p.pairs), [15, 20, 30, 60, 90]);
-  ok("getPairDiscountTiers y getBroquelPackages: respaldo sin la 064 y datos guardados con ella");
+  // Desde la 067 las filas guardadas son la lista: un tamaño sin fila (borrado) ya no aparece
+  assert.deepEqual(con064.packages.map((p) => p.pairs), [15, 20]);
+
+  // Tabla vacía: los 5 del diseño (y el panel sabe que todavía no hay filas)
+  const vacia = await catalogServer.readBroquelPackages(client({ packages: [] }));
+  assert.equal(vacia.stored, false);
+  assert.deepEqual(vacia.packages.map((p) => p.pairs), [15, 20, 30, 60, 90]);
+
+  // Paquete de tamaño libre (45): ordenado por pares, sin foto ni PDF fijo y sin precio de diseño;
+  // una fila no válida de otro tamaño se omite
+  const extra = [
+    ...rows,
+    { pairs: 45, list_label: "Especial", discount: "28.00", base_price: null, contents: { "BR-1": 20, "BR-2": 25 }, with_box: true, active: true, photo_path: null, pdf_path: null, pdf_file_name: null, sort_order: 45 },
+    { pairs: 7, list_label: "Mal", discount: "10.00", base_price: null, contents: { "BR-1": 6 }, with_box: true, active: true, photo_path: null, pdf_path: null, pdf_file_name: null, sort_order: 7 },
+    { pairs: 1, list_label: "Mal", discount: "10.00", base_price: null, contents: { "BR-1": 1 }, with_box: true, active: true, photo_path: null, pdf_path: null, pdf_file_name: null, sort_order: 1 },
+  ];
+  const libres = await catalogServer.readBroquelPackages(client({ packages: [extra[2], ...extra.slice(0, 2), ...extra.slice(3)] }));
+  assert.deepEqual(libres.packages.map((p) => p.pairs), [15, 20, 45]);
+  const p45 = libres.packages.find((p) => p.pairs === 45);
+  assert.deepEqual(
+    { list: p45.list, discount: p45.discount, basePrice: p45.basePrice, models: p45.models, photo: p45.photo, pdf: p45.pdf, pdfFileName: p45.pdfFileName },
+    { list: "Especial", discount: 28, basePrice: null, models: 2, photo: null, pdf: "", pdfFileName: "Paquete_45_pares_Oro_Nacional.pdf" }
+  );
+  ok("getPairDiscountTiers y getBroquelPackages: respaldo sin la 064 o con la tabla vacía, datos guardados y tamaño libre");
+}
+
+// 13. Pedido con un paquete de tamaño libre (45 pares) y paquete personalizado de 45
+{
+  const saved = globalThis.__catalog;
+  const pk45 = { pairs: 45, list: "Especial", discount: 28, models: 2, photo: null, pdf: "", pdfFileName: "Paquete_45_pares_Oro_Nacional.pdf", price: 12000, pricePerPair: 267, contents: { "BR-1": 20, "BR-2": 25 }, withBox: true };
+  globalThis.__catalog = { ...saved, packages: [...saved.packages, pk45], packDiscounts: { 15: 15, 20: 22, 30: 26, 45: 28, 60: 32, 90: 37 } };
+  try {
+    const admin = fakeAdmin();
+    const cart = { qty: { "BR-1": 20, "BR-2": 15, "BB-4": 10 }, pack: 45, pkgs: { 45: 1 } };
+    const { order } = await broquel.createBroquelOrder(admin, base({ cart, method: "transfer" }));
+    const custom = 20 * 333 + 15 * 377 + 10 * 511; // 17425
+    const customTotal = Math.round(custom * 0.72);
+    assert.equal(order.total, 12000 + customTotal);
+    assert.equal(order.custom_pack, 45);
+    assert.equal(order.discount_percent, 28);
+    assert.equal(order.total_pairs, 90);
+    const pkLine = admin.db.order_items.find((i) => i.line_kind === "paquete");
+    assert.deepEqual(
+      { pairs: pkLine.package_pairs, qty: pkLine.quantity, price: pkLine.unit_price, sku: pkLine.product_sku, name: pkLine.product_name, image: pkLine.product_image },
+      { pairs: 45, qty: 1, price: 12000, sku: "PAQ-45", name: "Paquete de 45 pares (Especial) con caja", image: null }
+    );
+    assert.equal(admin.db.order_items.reduce((a, i) => a + i.subtotal, 0), order.total);
+
+    // El navegador no decide el precio: un total esperado distinto se rechaza
+    await assert.rejects(
+      broquel.createBroquelOrder(fakeAdmin(), base({ cart: { qty: {}, pack: 0, pkgs: { 45: 1 } }, method: "transfer", expectedTotal: 100 })),
+      (e) => e.code === "price_changed"
+    );
+
+    // Paquete de 45 borrado: el paquete ya no se vende y el personalizado de 45 se cobra como libre (escala)
+    globalThis.__catalog = saved;
+    await assert.rejects(
+      broquel.createBroquelOrder(fakeAdmin(), base({ cart, method: "transfer" })),
+      (e) => e.code === "unavailable" && e.details?.unavailable?.includes("45")
+    );
+    const admin2 = fakeAdmin();
+    const { order: libre } = await broquel.createBroquelOrder(admin2, base({ cart: { ...cart, pkgs: {} }, method: "transfer" }));
+    assert.equal(libre.custom_pack, 0);
+    assert.equal(libre.discount_percent, 26);
+  } finally {
+    globalThis.__catalog = saved;
+  }
+  ok("pedido con paquete de 45 pares: precio del servidor, línea PAQ-45, personalizado de 45 y paquete borrado");
+}
+
+// 14. PDF de un paquete de tamaño libre sin foto y catálogo digital con muchos paquetes
+{
+  const { buildPackagePdf, buildDigitalCatalogPdf } = await import("../src/lib/broquel-catalog/catalog-pdf.ts");
+  const { DEFAULT_SITE_CONTACT } = await import("../src/lib/site-contact-settings.ts");
+  const fam = { key: "BR", name: "Redondos", nameEn: "Round", sortDisponibles: 1, sortProximos: null, viewerShape: null, viewerDefaultCode: null, measureUnit: "mm", disponibles: [], proximos: [] };
+  const mkModel = (code, price) => ({ code, name: `Modelo ${code}`, nameEn: null, family: "BR", status: "disponible", seasonLabel: null, measureLabel: "3 mm", measureMm: 3, measureApprox: false, viewerShape: null, photo: null, photoFull: null, face: null, tags: [], sortOrder: 1, pricePerPair: price });
+  fam.disponibles = [mkModel("BR-1", 333), mkModel("BR-2", 377)];
+  const pk = (pairs, photo = null) => ({ pairs, list: "Especial", discount: 28, models: 2, photo, pdf: "", pdfFileName: "", price: pairs * 300, pricePerPair: 300, contents: { "BR-1": pairs - 10, "BR-2": 10 }, withBox: true });
+  const packages = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90].map((n) => pk(n));
+  const catalog = { families: [fam], packages, counts: { disponibles: 2, proximos: 0 }, pricesAvailable: true, discountTiers: [{ minPairs: 10, percent: 15 }] };
+  const models = new Map(fam.disponibles.map((m) => [m.code, { code: m.code, name: m.name, nameEn: null, family: "BR", measureLabel: m.measureLabel, photo: null, pricePerPair: m.pricePerPair }]));
+  const data = { catalog, models, families: new Map([["BR", { name: "Redondos", nameEn: "Round", sort: 1 }]]), date: new Date("2026-12-08T12:00:00Z"), contact: DEFAULT_SITE_CONTACT };
+  for (const locale of ["es", "en"]) {
+    const bytes = await buildPackagePdf(data, locale, 45);
+    assert.equal(Buffer.from(bytes.slice(0, 5)).toString(), "%PDF-");
+    const digital = await buildDigitalCatalogPdf(data, locale);
+    assert.equal(Buffer.from(digital.slice(0, 5)).toString(), "%PDF-");
+  }
+  assert.equal(await buildPackagePdf(data, "es", 46), null, "paquete que no existe: sin PDF (la ruta responde 404)");
+  ok("PDF: paquete de 45 pares sin foto (recuadro con los pares) y catálogo digital con 12 paquetes");
 }
 
 // ---------- Panel (migración 066): confirmar pago, link por correo, contraseña de Precios, contacto ----------

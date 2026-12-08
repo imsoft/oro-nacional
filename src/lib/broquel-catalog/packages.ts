@@ -95,15 +95,37 @@ export function scalePackagePrice(basePrice: number, ratio: number): number {
 // Paquetes editables en el panel (migración 064, tabla broquel_packages)
 // =============================================
 
-/** Tamaños de paquete que vende la tienda (no se agregan ni quitan tamaños: solo su contenido). */
-export const PACKAGE_SIZES = [15, 20, 30, 60, 90] as const;
+/** Pares mínimos y máximos de un paquete listo (migración 067: cualquier tamaño en ese rango). */
+export const PACKAGE_MIN_PAIRS = 2;
+export const PACKAGE_MAX_PAIRS = 500;
 /** Tope de pares de un mismo modelo dentro de un paquete. */
 export const PACKAGE_MAX_PAIRS_PER_MODEL = 99;
 
+/** ¿Es un número de pares válido para un paquete (entero de 2 a 500)? */
+export function isValidPackagePairs(pairs: unknown): pairs is number {
+  return (
+    typeof pairs === "number" &&
+    Number.isInteger(pairs) &&
+    pairs >= PACKAGE_MIN_PAIRS &&
+    pairs <= PACKAGE_MAX_PAIRS
+  );
+}
+
+/** Paquete del diseño de ese tamaño (15, 20, 30, 60 o 90), si lo hay. */
+export function designPackage(pairs: number): BroquelPackageDefinition | undefined {
+  return BROQUEL_PACKAGES.find((p) => p.pairs === pairs);
+}
+
+/** Nombre del PDF fijo o generado de un paquete. */
+export const packagePdfFileName = (pairs: number) => `Paquete_${pairs}_pares_Oro_Nacional.pdf`;
+
 /**
  * Paquete tal como lo guarda la tienda. `basePrice` es el precio del diseño
- * (se reescala con la calculadora); null cuando el admin cambió el contenido:
- * entonces el precio se calcula con los modelos del paquete (contentsPackagePrice).
+ * (se reescala con la calculadora); null cuando el admin cambió el contenido
+ * o el paquete no es del diseño: entonces el precio se calcula con los
+ * modelos del paquete (contentsPackagePrice). `photo` null = sin foto (el
+ * sitio muestra un recuadro con el número de pares) y `pdf` vacío = sin PDF
+ * fijo de respaldo (solo el generado).
  */
 export interface StorePackage extends Omit<BroquelPackageDefinition, "basePrice"> {
   basePrice: number | null;
@@ -120,7 +142,7 @@ export function defaultStorePackages(): StorePackage[] {
 
 /** ¿El contenido es exactamente el del diseño para ese tamaño? */
 export function isDesignContents(pairs: number, contents: Record<string, number>): boolean {
-  const def = BROQUEL_PACKAGES.find((p) => p.pairs === pairs)?.contents;
+  const def = designPackage(pairs)?.contents;
   if (!def) return false;
   const a = Object.entries(contents).filter(([, n]) => n > 0);
   return a.length === Object.keys(def).length && a.every(([code, n]) => def[code] === n);
@@ -131,14 +153,18 @@ export type PackageContentsValidation =
   | { ok: false; error: string };
 
 /**
- * Valida el contenido de un paquete: claves de modelo conocidas, pares enteros
- * de 1 a 99 por modelo y en total exactamente los pares del paquete.
+ * Valida el contenido de un paquete de cualquier tamaño (2 a 500 pares):
+ * claves de modelo conocidas, pares enteros de 1 a 99 por modelo y en total
+ * exactamente los pares del paquete.
  */
 export function validatePackageContents(
   pairs: number,
   raw: unknown,
   knownCodes?: ReadonlySet<string>
 ): PackageContentsValidation {
+  if (!isValidPackagePairs(pairs)) {
+    return { ok: false, error: `El paquete debe ser de ${PACKAGE_MIN_PAIRS} a ${PACKAGE_MAX_PAIRS} pares.` };
+  }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "Contenido no válido." };
   const contents: Record<string, number> = {};
   let total = 0;

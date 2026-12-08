@@ -81,7 +81,16 @@ function saveBlob(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function PdfTab({ models, families }: { models: AdminCatalogModel[]; families: BroquelFamilyRow[] }) {
+export function PdfTab({
+  models,
+  families,
+  version = 0,
+}: {
+  models: AdminCatalogModel[];
+  families: BroquelFamilyRow[];
+  /** Cambia cuando el editor de paquetes crea, borra o guarda uno: se vuelven a leer */
+  version?: number;
+}) {
   const [info, setInfo] = useState<PackagesResponse | null>(null);
   const [infoError, setInfoError] = useState<string | null>(null);
   const [sel, setSel] = useState<number>(15);
@@ -96,16 +105,15 @@ export function PdfTab({ models, families }: { models: AdminCatalogModel[]; fami
       .then((res) => {
         setInfoError(null);
         setInfo(res);
-        if (res.packages.length && !res.packages.some((p) => p.pairs === sel)) setSel(res.packages[0].pairs);
+        // Si el paquete elegido ya no está (borrado o quitado de la tienda), el primero
+        setSel((cur) => (res.packages.length && !res.packages.some((p) => p.pairs === cur) ? res.packages[0].pairs : cur));
       })
       .catch((e) => setInfoError(errorText(e)));
-    // sel solo se ajusta la primera vez
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     loadInfo();
-  }, [loadInfo]);
+  }, [loadInfo, version]);
 
   const byCode = useMemo(() => new Map(models.map((m) => [m.code, m])), [models]);
   const familySort = useMemo(() => new Map(families.map((f) => [f.key, f.sort_disponibles])), [families]);
@@ -235,7 +243,7 @@ export function PdfTab({ models, families }: { models: AdminCatalogModel[]; fami
 
       <div className="card pn-pdfcard">
         <div className="pn-bar">
-          <h2>Paquetes de pares</h2>
+          <h2>PDF de cada paquete</h2>
           <div className="pn-chips" role="group" aria-label="Paquete">
             {(info?.packages ?? []).map((p) => (
               <button
@@ -281,9 +289,9 @@ export function PdfTab({ models, families }: { models: AdminCatalogModel[]; fami
               ))}
             </div>
             <p className="pn-note">
-              Así sale el PDF del paquete: modelos por familia con sus pares, descuento y precio del día. La
-              composición de cada paquete viene del diseño; para editarla desde aquí hace falta guardarla en la base
-              de datos (pendiente).
+              Así sale el PDF del paquete: modelos por familia con sus pares, descuento y precio del día. El
+              contenido, la foto y el descuento se cambian arriba, en «Paquetes de pares»; ahí también se crean y se
+              borran paquetes.
             </p>
           </>
         )}

@@ -330,7 +330,7 @@
         },
         "packages": {
           "q": "¿Venden paquetes ya armados?",
-          "a": "Sí: paquetes listos de 15, 20, 30, 60 y 90 pares, todos con caja. En el catálogo puedes abrir el PDF con los modelos de cada paquete."
+          "a": "Sí: paquetes listos de [[paquetes]] pares, todos con caja. En el catálogo puedes abrir el PDF con los modelos de cada paquete."
         },
         "minimum": {
           "q": "¿Hay un mínimo de compra?",
@@ -463,7 +463,7 @@
       "title": "Bien empacado, de principio a fin",
       "items": [
         "Cada pedido se empaca con cuidado y lleva su tarjeta de agradecimiento.",
-        "Los paquetes listos de 15, 20, 30, 60 y 90 pares incluyen caja.",
+        "Los paquetes listos de [[paquetes]] pares incluyen caja.",
         "Al recibirlo, revisa tu paquete; si notas algún daño, escríbenos el mismo día con fotos."
       ]
     },
@@ -1810,7 +1810,8 @@
       "add": "Agregar al pedido",
       "inCart": "✓ En tu pedido · {count, plural, one {# paquete} other {# paquetes}}",
       "basic": "Básico",
-      "pdf": "Ver PDF · {option}"
+      "pdf": "Ver PDF · {option}",
+      "placeholderUnit": "pares"
     },
     "bar": {
       "aria": "Tu paquete",
@@ -1983,7 +1984,7 @@
       "and": "y",
       "winterCta": "Ver adelanto",
       "a1Chip": "Paquetes",
-      "a1Title": "Paquetes listos de 15, 20, 30, 60 y 90 pares",
+      "a1Title": "Paquetes listos de [[paquetes]] pares",
       "a1Text": "Todos incluyen caja. Armados según los modelos más vendidos del mercado, con su PDF de modelos.",
       "a1Link": "Ver paquetes →",
       "a2Chip": "Promoción",
@@ -2023,9 +2024,10 @@
       "zoomCaption": "Paquete listo · Paquete de {pairs} pares · {price} · incluye caja",
       "customChip": "Personalizado",
       "customTitle": "Arma tu paquete personalizado",
-      "customText": "Elige tú los modelos y cuántos pares de cada uno. Puedes hacer un pedido libre desde 1 pieza, o completar un paquete de 15, 20, 30, 60 o 90 pares con caja incluida. El descuento por pares se aplica solo.",
+      "customText": "Elige tú los modelos y cuántos pares de cada uno. Puedes hacer un pedido libre desde 1 pieza, o completar un paquete de [[paquetes-o]] pares con caja incluida. El descuento por pares se aplica solo.",
       "customCta": "Armar mi paquete",
-      "customNote": "Tú decides los modelos"
+      "customNote": "Tú decides los modelos",
+      "placeholderUnit": "pares"
     },
     "promo": {
       "eyebrow": "Promoción por pares",
@@ -2252,7 +2254,7 @@
       "q5": "¿Ustedes fabrican los broqueles?",
       "a5": "Sí, somos fabricantes en Guadalajara, con más de 30 años de experiencia artesanal.",
       "q6": "¿Venden paquetes ya armados?",
-      "a6": "Sí: paquetes de 15, 20, 30, 60 y 90 pares, todos con caja incluida. Puedes elegirlos en el Catálogo y descargar el PDF con los modelos de cada paquete, con fotografía.",
+      "a6": "Sí: paquetes de [[paquetes]] pares, todos con caja incluida. Puedes elegirlos en el Catálogo y descargar el PDF con los modelos de cada paquete, con fotografía.",
       "q7": "¿Qué formas de pago aceptan?",
       "a7": "Aceptamos tarjeta de crédito o débito y transferencia. Con tarjetas participantes puedes pagar a meses con intereses."
     }

@@ -8,12 +8,40 @@
 //   [[pct-max]]    descuento más alto (37)
 //   [[escala]]     la escala completa en una frase
 //
+// Y los que citan los tamaños de los paquetes (se crean y borran en el panel,
+// migración 067):
+//
+//   [[paquetes]]    paquetes listos a la venta: «15, 20, 30, 60 y 90»
+//   [[paquetes-o]]  tamaños del paquete personalizado: «15, 20, 30, 60 o 90»
+//
 // No son marcas ICU ({…}), así que quien edite el texto puede quitarlas.
 import type { DiscountTier } from "./discounts";
 
 type Locale = "es" | "en";
 
-const TOKEN_RE = /\[\[(desde|pct-desde|pct-max|escala)\]\]/g;
+const TOKEN_RE = /\[\[(desde|pct-desde|pct-max|escala|paquetes|paquetes-o)\]\]/g;
+
+/** Tamaños de paquete que citan los textos. */
+export interface PackageSizesText {
+  /** Paquetes listos a la venta */
+  sale: readonly number[];
+  /** Tamaños del paquete personalizado (también los de paquetes quitados de la tienda) */
+  custom: readonly number[];
+}
+
+/** Tamaños del diseño, si no se pueden leer los de la tienda. */
+export const DESIGN_PACKAGE_SIZES_TEXT: PackageSizesText = {
+  sale: [15, 20, 30, 60, 90],
+  custom: [15, 20, 30, 60, 90],
+};
+
+/** «15, 20, 30, 60 y 90» (conj = "y"/"and") o «15, 20, 30, 60 o 90» (conj = "o"/"or"). */
+export function sizesPhrase(sizes: readonly number[], conj: string): string {
+  const list = Array.from(new Set(sizes)).sort((a, b) => a - b).map(String);
+  if (list.length <= 1) return list[0] ?? "";
+  const last = list.pop();
+  return `${list.join(", ")} ${conj} ${last}`;
+}
 
 /** «15% de 10 a 19 pares, 22% de 20 a 29 … y 37% desde 90 pares» (o en inglés). */
 export function discountScalePhrase(tiers: readonly DiscountTier[], locale: Locale): string {
@@ -33,7 +61,8 @@ export function discountScalePhrase(tiers: readonly DiscountTier[], locale: Loca
   return `${parts.join(", ")} ${en ? "and" : "y"} ${last}`;
 }
 
-function tokenValues(tiers: readonly DiscountTier[], locale: Locale): Record<string, string> {
+function tokenValues(tiers: readonly DiscountTier[], locale: Locale, sizes: PackageSizesText): Record<string, string> {
+  const en = locale === "en";
   const asc = [...tiers].sort((a, b) => a.minPairs - b.minPairs);
   const first = asc[0];
   const max = asc.reduce((m, t) => Math.max(m, t.percent), 0);
@@ -42,12 +71,19 @@ function tokenValues(tiers: readonly DiscountTier[], locale: Locale): Record<str
     "pct-desde": String(first?.percent ?? ""),
     "pct-max": String(max),
     escala: discountScalePhrase(asc, locale),
+    paquetes: sizesPhrase(sizes.sale.length ? sizes.sale : sizes.custom, en ? "and" : "y"),
+    "paquetes-o": sizesPhrase(sizes.custom.length ? sizes.custom : sizes.sale, en ? "or" : "o"),
   };
 }
 
 /** Reemplaza las marcas en todos los textos (copia; no toca el original). */
-export function fillDiscountTokens<T>(messages: T, tiers: readonly DiscountTier[], locale: Locale): T {
-  const values = tokenValues(tiers, locale);
+export function fillDiscountTokens<T>(
+  messages: T,
+  tiers: readonly DiscountTier[],
+  locale: Locale,
+  sizes: PackageSizesText = DESIGN_PACKAGE_SIZES_TEXT
+): T {
+  const values = tokenValues(tiers, locale, sizes);
   const walk = (node: unknown): unknown => {
     if (typeof node === "string") {
       return node.includes("[[") ? node.replace(TOKEN_RE, (_, k: string) => values[k] ?? "") : node;

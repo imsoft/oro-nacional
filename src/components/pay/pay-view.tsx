@@ -96,7 +96,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
   // Lo que ya no se vende sale del carrito (igual que en el catálogo)
   useEffect(() => {
     if (!hydrated || !pricesAvailable) return;
-    prune(new Set(ctx.models.keys()), new Set(ctx.variants.keys()));
+    prune(new Set(ctx.models.keys()), new Set(ctx.variants.keys()), ctx.packSizes);
   }, [hydrated, pricesAvailable, prune, ctx]);
 
   // Envío: el exprés solo aparece si la tienda le puso costo (lo decide el servidor)
@@ -144,7 +144,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
   const set = (k: Field | "notes") => (e: { target: { value: string } }) =>
     setValues((v) => ({ ...v, [k]: e.target.value }));
 
-  const waText = whatsAppOrderMessage(summary, cart.pack, {
+  const waText = whatsAppOrderMessage(summary, quote.pack, {
     greeting: tc("wa.greeting"),
     packageName: (pairs, option) => tc("cart.packageName", { pairs }) + (option ? ` · ${tc("cart.option", { n: option })}` : ""),
     withBox: tc("wa.withBox"),
@@ -556,9 +556,13 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                 {summary.packageLines.map((g) => (
                   <div key={g.key} className="sl">
                     <span className="sthumb">
-                      {ctx.packageData.get(g.key)?.photo && (
+                      {ctx.packageData.get(g.key)?.photo ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img className="box" src={ctx.packageData.get(g.key)?.photo ?? ""} alt="" loading="lazy" />
+                      ) : (
+                        <span className="boxph" aria-hidden="true">
+                          {g.pairs}
+                        </span>
                       )}
                       <span>
                         <strong>{t("packageName", { pairs: g.pairs })}</strong> ×{g.count}
