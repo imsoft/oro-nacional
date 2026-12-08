@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Save, Eye, Plus, X } from "lucide-react";
+import { BlogPostBody } from "@/components/blog/post-body";
 import { 
   MultilingualInput, 
   MultilingualForm, 
@@ -176,9 +177,15 @@ export function BlogPostForm({ postId, initialData, onSuccess, onCancel }: BlogP
             <Separator />
 
             <div className="prose max-w-none">
-              <div dangerouslySetInnerHTML={{ 
-                __html: formData.content[previewLocale]?.replace(/\n/g, '<br>') || t('blog.noContent') 
-              }} />
+              {/* Mismo renderizador que el blog público: arma elementos de React, sin HTML crudo */}
+              {formData.content[previewLocale]?.trim() ? (
+                <BlogPostBody
+                  content={formData.content[previewLocale]}
+                  title={formData.title[previewLocale] || ""}
+                />
+              ) : (
+                <p>{t('blog.noContent')}</p>
+              )}
             </div>
 
             {selectedTags.length > 0 && (
