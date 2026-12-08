@@ -32,7 +32,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 |---|---|---|
 | 0 | Base: tipografías, CSS del diseño, barra de avisos, encabezado (con menú de admin solo para admins), encabezado fijo y pie | hecho |
 | 1 | Catálogo por familias, oreja a escala, modelos próximos, paquetes, descuentos, carrito lateral y pedido por WhatsApp | hecho (1a datos, 1b interfaz) |
-| 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | pendiente |
+| 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | hecho (migraciones 062 y 064) |
 | 3 | Inicio, Nosotros, Blog, Contacto y Legal | hecho |
 | 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | hecho |
 | 5 | Inglés, pruebas en escritorio y móvil, SEO y publicación (las redirecciones de categorías viejas ya se hicieron en la etapa 1b) | hecho; publicar cuando se autorice |
@@ -109,9 +109,20 @@ Requiere la migración `supabase/migrations/063_site_content.sql` (la corre una 
 - **Orden de secciones** (`src/lib/site-content/sections.ts`): Inicio, Nosotros, Contacto y Blog. Cada vista arma sus secciones en un objeto y las pinta con `OrderedSections`; la página pasa `getSectionSlots(page)`. La portada (con el h1) es fija. Las ocultas no se envían a los visitantes; en el modo edición se ven atenuadas con la etiqueta «Oculta en el sitio». En el panel se suben, bajan y apagan; en la barra solo se ocultan («Secciones ▾»), como en el diseño.
 - **No se replicó del diseño:** cambiar fotos y enlaces desde la página (las fotos de la portada siguen en Contenido → «Fotos de la portada»), la pestaña «Referencias» (alta de capturas con estrellas: los textos de las referencias sí se editan en la página) y el orden de Catálogo (sus bloques son pestañas y filtros) y de Legal (el orden lo da la página que se abre).
 
+## Reglas de la tienda, paquetes y PDFs
+
+Requiere `supabase/migrations/064_store_rules.sql`; sin ella todo usa los valores del diseño y el panel avisa.
+
+- **Escala de descuento** en `store_settings.pair_discount_tiers`, editable en Configuración. La leen el cobro (`getPairDiscountTiers`), el catálogo, el inicio y los PDF. Los textos que la citan llevan marcas `[[desde]]`, `[[pct-desde]]`, `[[pct-max]]` y `[[escala]]` que `src/i18n/request.ts` reemplaza con la escala vigente (`src/lib/broquel-catalog/discount-text.ts`); no son marcas ICU, así que al editar el texto en la página se pueden quitar. Guardar Configuración invalida la caché (`discount-tiers`) y regenera el sitio.
+- **Paquetes listos** en `broquel_packages`, editables en Productos → «PDFs y paquetes» (contenido, descuento, con o sin caja, a la venta o no). `getBroquelPackages` usa los del diseño si falta la tabla.
+- **Envío exprés:** se ofrece si el costo exprés es mayor a 0. **Guía DHL:** se captura al pasar el pedido a «Enviado» y va en el correo, el PDF y «Mis pedidos».
+- **Existencias:** al confirmarse el pago se descuentan los pares de los modelos sueltos y de los paquetes listos (`apply_broquel_order_stock`), una sola vez por pedido. Con «Desactivar solo los modelos que se agoten» se ocultan los que llegan a 0.
+- **Pedidos con tarjeta sin pagar:** se cancelan (nunca se borran) después de los días elegidos.
+- **PDF del catálogo, próximos y paquetes:** `/api/catalogo/pdf/{es|en}/{catalogo-digital|proximos|paquete-N}`, generados con los modelos del día (pdf-lib), en caché una hora y regenerados al cambiar el catálogo o los paquetes; si fallan, redirigen a los PDF fijos de `public/rediseno/pdf`. En el panel, «3 opciones por presupuesto» arma cotizaciones con precios del servidor. Las fotos que no sean JPG o PNG se convierten al subirlas.
+
 ## Pendiente del cliente
 
-Todo se captura en el panel, en Configuración, después de correr la migración 062; mientras tanto el sitio usa valores de respaldo.
+Todo se captura en el panel, en Configuración (migraciones 062 y 064); mientras tanto el sitio usa valores de respaldo.
 
 - Datos bancarios para transferencia: banco, beneficiario y CLABE.
 - Costo de envío: fijo, gratis a partir de cierto monto, o vacío para "por confirmar".

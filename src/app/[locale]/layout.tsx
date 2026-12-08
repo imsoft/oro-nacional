@@ -2,6 +2,7 @@ import { Geist, Geist_Mono, Inter, Playfair_Display, Great_Vibes, Montserrat } f
 import "../globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
+import { getCachedDiscountTiers } from "@/lib/broquel-catalog/discount-tiers-cache";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -71,9 +72,11 @@ export async function generateMetadata({
     en: "Oro Nacional | 10K gold stud earrings wholesale from Guadalajara"
   };
 
+  // Descuento máximo vigente (Configuración), no el del diseño escrito a mano
+  const maxPct = Math.max(0, ...(await getCachedDiscountTiers()).map((t) => t.percent));
   const descriptions = {
-    es: "Broqueles de oro 10K por mayoreo desde Guadalajara: más de 100 modelos, paquetes con caja y hasta 37 % de descuento por volumen. Envíos a todo México.",
-    en: "10K gold stud earrings wholesale from Guadalajara: over 100 models, boxed packages and up to 37% off by volume. Shipping throughout Mexico."
+    es: `Broqueles de oro 10K por mayoreo desde Guadalajara: más de 100 modelos, paquetes con caja y hasta ${maxPct} % de descuento por volumen. Envíos a todo México.`,
+    en: `10K gold stud earrings wholesale from Guadalajara: over 100 models, boxed packages and up to ${maxPct}% off by volume. Shipping throughout Mexico.`
   };
 
   const keywords = {

@@ -2,6 +2,8 @@ import { getRequestConfig } from 'next-intl/server';
 import { routing } from './routing';
 import { applyOverrides, markMessages, type Messages } from '@/lib/site-content/messages';
 import { getDraftTexts, getPublishedTexts, isEditMode } from '@/lib/site-content/server';
+import { getCachedDiscountTiers } from '@/lib/broquel-catalog/discount-tiers-cache';
+import { fillDiscountTokens } from '@/lib/broquel-catalog/discount-text';
 
 export default getRequestConfig(async ({ requestLocale }) => {
   // This typically corresponds to the `[locale]` segment
@@ -22,12 +24,14 @@ export default getRequestConfig(async ({ requestLocale }) => {
   if (await isEditMode()) {
     return {
       locale,
-      messages: markMessages(applyOverrides(base, await getDraftTexts(siteLocale))),
+      messages: markMessages(
+        fillDiscountTokens(applyOverrides(base, await getDraftTexts(siteLocale)), await getCachedDiscountTiers(), siteLocale)
+      ),
     };
   }
 
   return {
     locale,
-    messages: applyOverrides(base, await getPublishedTexts(siteLocale)),
+    messages: fillDiscountTokens(applyOverrides(base, await getPublishedTexts(siteLocale)), await getCachedDiscountTiers(), siteLocale),
   };
 });

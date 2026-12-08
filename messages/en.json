@@ -326,7 +326,7 @@
       "purchase": {
         "discount": {
           "q": "How do pair discounts work?",
-          "a": "Pairs of any model add up. From 10 pairs we take a discount off the retail price: 15% for 10 to 19 pairs, 22% for 20 to 29, 26% for 30 to 59, 32% for 60 to 89 and 37% from 90 pairs."
+          "a": "Pairs of any model add up. From [[desde]] pairs we take a discount off the retail price: [[escala]]."
         },
         "packages": {
           "q": "Do you sell ready-made packages?",
@@ -1706,7 +1706,7 @@
     "helpTitle": "You might also need"
   },
   "site": {
-    "announcement": "More pairs, lower price per pair · From 10 pairs, 15% off",
+    "announcement": "More pairs, lower price per pair · From [[desde]] pairs, [[pct-desde]]% off",
     "homeAria": "Oro Nacional, home",
     "logoAlt": "Oro Nacional 10K",
     "mainNav": "Main",
@@ -1978,8 +1978,8 @@
       "a1Text": "All include a box. Built around the best-selling models on the market, with a PDF of their models.",
       "a1Link": "See packages →",
       "a2Chip": "Promotion",
-      "a2Title": "Up to 37% off by pairs",
-      "a2Text": "From 10 pairs, 15% off. Pairs of any model add up.",
+      "a2Title": "Up to [[pct-max]]% off by pairs",
+      "a2Text": "From [[desde]] pairs, [[pct-desde]]% off. Pairs of any model add up.",
       "a2Link": "See the scale →",
       "a3Chip": "Catalog",
       "a3Title": "2026 digital catalog",
@@ -2232,7 +2232,7 @@
       "eyebrow": "Frequently asked questions",
       "title": "Before you write",
       "q1": "How do pair discounts work?",
-      "a1": "Pairs of any model add up. From 10 pairs we apply a discount on the retail price: 15% for 10 to 19 pairs, 22% for 20 to 29, 26% for 30 to 59, 32% for 60 to 89 and 37% from 90 pairs.",
+      "a1": "Pairs of any model add up. From [[desde]] pairs we apply a discount on the retail price: [[escala]].",
       "q2": "When will the upcoming models be released?",
       "a2": "We don't have a confirmed date yet; we'll announce it here as soon as we do. Meanwhile you can see them in the Upcoming models section of the catalog.",
       "q3": "How is shipping calculated?",

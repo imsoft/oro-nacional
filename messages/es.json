@@ -326,7 +326,7 @@
       "purchase": {
         "discount": {
           "q": "¿Cómo funcionan los descuentos por pares?",
-          "a": "Los pares de cualquier modelo se suman. Desde 10 pares aplicamos un descuento sobre el precio de menudeo: 15% de 10 a 19 pares, 22% de 20 a 29, 26% de 30 a 59, 32% de 60 a 89 y 37% desde 90 pares."
+          "a": "Los pares de cualquier modelo se suman. Desde [[desde]] pares aplicamos un descuento sobre el precio de menudeo: [[escala]]."
         },
         "packages": {
           "q": "¿Venden paquetes ya armados?",
@@ -1698,7 +1698,7 @@
     "helpTitle": "También te puede servir"
   },
   "site": {
-    "announcement": "Más pares, menor precio por par · Desde 10 pares, 15% de descuento",
+    "announcement": "Más pares, menor precio por par · Desde [[desde]] pares, [[pct-desde]]% de descuento",
     "homeAria": "Oro Nacional, inicio",
     "logoAlt": "Oro Nacional 10K",
     "mainNav": "Principal",
@@ -1970,8 +1970,8 @@
       "a1Text": "Todos incluyen caja. Armados según los modelos más vendidos del mercado, con su PDF de modelos.",
       "a1Link": "Ver paquetes →",
       "a2Chip": "Promoción",
-      "a2Title": "Hasta 37% de descuento por pares",
-      "a2Text": "Desde 10 pares, 15% menos. Los pares de cualquier modelo se suman.",
+      "a2Title": "Hasta [[pct-max]]% de descuento por pares",
+      "a2Text": "Desde [[desde]] pares, [[pct-desde]]% menos. Los pares de cualquier modelo se suman.",
       "a2Link": "Ver la escala →",
       "a3Chip": "Catálogo",
       "a3Title": "Catálogo digital 2026",
@@ -2224,7 +2224,7 @@
       "eyebrow": "Preguntas frecuentes",
       "title": "Antes de escribirnos",
       "q1": "¿Cómo funcionan los descuentos por pares?",
-      "a1": "Los pares de cualquier modelo se suman. Desde 10 pares aplicamos un descuento sobre el precio de menudeo: 15% de 10 a 19 pares, 22% de 20 a 29, 26% de 30 a 59, 32% de 60 a 89 y 37% desde 90 pares.",
+      "a1": "Los pares de cualquier modelo se suman. Desde [[desde]] pares aplicamos un descuento sobre el precio de menudeo: [[escala]].",
       "q2": "¿Cuándo salen los próximos modelos?",
       "a2": "Aún no tenemos fecha confirmada; la anunciaremos aquí en cuanto la tengamos. Mientras tanto puedes verlos en la sección Próximos modelos del catálogo.",
       "q3": "¿Cómo se calcula el envío?",
@@ -2257,7 +2257,7 @@
     "minutes": "{count} min de lectura",
     "tags": "Etiquetas",
     "ctaTitle": "¿Listo para elegir tus broqueles?",
-    "ctaText": "Arma tu paquete con los modelos que más te gusten: desde 10 pares tienes 15% de descuento.",
+    "ctaText": "Arma tu paquete con los modelos que más te gusten: desde [[desde]] pares tienes [[pct-desde]]% de descuento.",
     "ctaCatalog": "Ver catálogo",
     "ctaContact": "Escríbenos",
     "moreEyebrow": "Sigue leyendo",

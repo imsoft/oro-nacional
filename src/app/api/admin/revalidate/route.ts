@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { DISCOUNT_TIERS_TAG } from "@/lib/broquel-catalog/discount-tiers-cache";
 import { guardAdmin, revalidateLocalized, revalidateCatalogPdfs, CATALOG_PATHS, LEGAL_PATHS } from "@/lib/admin/server";
 
 export const dynamic = "force-dynamic";
@@ -25,5 +27,10 @@ export async function POST(request: Request) {
 
   revalidateLocalized(paths);
   if (target === "catalog" || target === "pdfs") revalidateCatalogPdfs();
+  if (target === "catalog") {
+    // La escala de descuento se cita en textos de todo el sitio (barra de avisos, FAQ…)
+    revalidateTag(DISCOUNT_TIERS_TAG, { expire: 0 });
+    revalidatePath("/[locale]", "layout");
+  }
   return NextResponse.json({ success: true });
 }
