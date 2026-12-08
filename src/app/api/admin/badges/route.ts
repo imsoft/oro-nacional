@@ -20,13 +20,13 @@ export async function GET(request: Request) {
       .select("id", { count: "exact", head: true })
       .is("deleted_at", null)
       .eq("status", "Procesando"),
-    // Pagos fuera de tarjeta (transferencia) que esperan confirmación
+    // Transferencias que esperan confirmación (tarjeta y link esperan al cliente)
     admin
       .from("orders")
       .select("id", { count: "exact", head: true })
       .is("deleted_at", null)
       .eq("status", "Pendiente")
-      .neq("payment_method", "Tarjeta")
+      .eq("payment_method", "Transferencia")
       .neq("payment_status", "Pagado"),
     admin.from("catalog_leads").select("id", { count: "exact", head: true }).eq("status", "nuevo"),
     admin.from("broquel_catalog").select("stock, stock_min, status").neq("status", "oculto"),

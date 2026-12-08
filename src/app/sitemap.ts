@@ -2,6 +2,10 @@ import { MetadataRoute } from 'next';
 import { supabase } from '@/lib/supabase/client';
 import { localizedUrl } from '@/lib/seo';
 
+// Se regenera cada hora: productos y artículos publicados desde el panel
+// aparecen sin esperar al siguiente despliegue.
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const currentDate = new Date();
 

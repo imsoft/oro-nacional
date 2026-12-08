@@ -35,7 +35,7 @@ Trato cerrado: los 13 módulos de la cotización de 4/dic/2026, en 1 semana, por
 | 2 | Pago (tarjeta, transferencia, solicitud de link, envío), descuentos en el servidor, PDFs automáticos | pendiente |
 | 3 | Inicio, Nosotros, Blog, Contacto y Legal | hecho |
 | 4 | Panel renovado, prospectos «Avísame», contenido administrable, inventario | hecho |
-| 5 | Inglés, pruebas en escritorio y móvil, SEO y publicación (las redirecciones de categorías viejas ya se hicieron en la etapa 1b) | pendiente |
+| 5 | Inglés, pruebas en escritorio y móvil, SEO y publicación (las redirecciones de categorías viejas ya se hicieron en la etapa 1b) | hecho; publicar cuando se autorice |
 
 Se trabaja en la rama `rediseno`; Vercel genera una URL de vista previa para el cliente. Se une a `main` al terminar.
 
@@ -60,7 +60,21 @@ Migración `supabase/migrations/060_broquel_catalog.sql` (la corre una persona e
 - **Encabezado:** en `/catalog` el botón «Carrito» abre el panel lateral; en las demás páginas lleva a `/catalog?carrito=1`. El contador cuenta pares. `?tab=proximos` abre la pestaña de próximos.
 - **«Avísame»:** `/api/catalog/avisame` guarda nombre y WhatsApp en `catalog_leads` (migración `061_catalog_leads.sql`, la corre una persona). Si repiten el teléfono se actualiza el mismo registro.
 - **Ajustes al diseño:** la barra «Tu paquete» se pega debajo del encabezado fijo (en el diseño quedaba tapada) y en móvil es compacta; la pestaña «Ver mi carrito» va abajo a la derecha en móvil para no tapar las tarjetas.
-- **Pendiente para la etapa 2:** «Finalizar compra» todavía lleva al checkout anterior; los PDF (catálogo digital, próximos y paquetes) abren los archivos fijos del diseño y aún no se generan con los modelos del día; las opciones de paquete del panel llegan en la etapa 4.
+- **Después de la etapa 2:** «Finalizar compra» lleva al checkout nuevo. Los PDF de catálogo digital, próximos y paquetes siguen siendo los archivos fijos del diseño; el PDF de cada pedido sí se genera.
+
+## Etapa 2: pago
+
+Checkout del carrito de broqueles en `/checkout` (estilos en `src/styles/on-pay.css`, textos en `payPage`). El navegador manda solo cantidades y datos del cliente; `POST /api/pedidos` recalcula precios, descuentos y envío con `getBroquelCatalog` y rechaza con 409 si el total esperado no coincide. Requiere la migración `062_broquel_checkout.sql`.
+
+- **Tarjeta:** `/checkout/pedido/[id]?t=token` crea o reutiliza el PaymentIntent (MXN, un solo pago) y el webhook de Stripe marca el pedido como pagado (`finalizePaidOrder`, rama `order_kind = 'broquel'`).
+- **Transferencia:** el pedido queda Pendiente y la página muestra los datos bancarios de Configuración (o el aviso de que se enviarán aparte). El admin lo confirma pasándolo a Procesando, lo que marca el cobro como Pagado.
+- **Link de pago:** meses con intereses de 3, 6 o 12 (página `/pago/[id]`) o un solo pago (la página del pedido).
+- **Valores en `orders`:** `payment_method` es `Tarjeta`, `Transferencia` o `Link de pago`; `payment_status` es `Pendiente`, `Pagado` o `Fallido`.
+- **Envío:** tarifa estándar de `store_settings`, gratis desde `free_shipping_from`; si el costo está vacío no se cobra y el pedido queda con `shipping_pending` («Por confirmar»).
+- **PDF del pedido:** `/api/pedidos/[id]/pdf?t=` con pdf-lib.
+- **Correos:** al cliente y a la tienda en cada forma de pago.
+- **Pruebas:** `node scripts/test-broquel-pricing.mjs` y `node scripts/test-broquel-order-server.mjs`.
+- El checkout anterior de productos sigue en `/checkout/productos`.
 
 ## Etapa 4: panel
 
@@ -73,9 +87,20 @@ Estructura de `Panel.dc.html` en `src/components/admin/panel/` (menú lateral, b
 - **Configuración**: datos de la empresa y legales, banco para transferencia y envío (vacío = por confirmar). Las columnas de banco y legales son de la migración 062; si no se ha corrido, el panel lo avisa. Las páginas legales leen razón social, RFC y domicilio de ahí, con `SITE_LEGAL` como respaldo.
 - Las pantallas de la tienda anterior siguen en el menú bajo «Tienda anterior».
 
+## Etapa 5: páginas restantes, inglés y SEO
+
+- Envíos, Cuidados, Preguntas frecuentes, cuenta (inicio de sesión, registro, contraseña, perfil, pedidos, favoritos) y 404 con el diseño (`on-info.css`, `on-account.css`).
+- Cada página pública tiene título, descripción, canónico, hreflang e imagen para compartir (`buildPageMetadata` en `src/lib/seo.ts`). Las privadas llevan noindex y `robots.ts` las bloquea; se borró el `public/robots.txt` viejo, que tapaba al generado.
+- Los artículos del blog solo declaran (hreflang, sitemap) los idiomas en que están escritos.
+- Textos revisados en inglés; se quitaron promesas sin confirmar (devoluciones a 30 días, recogida en tienda, facturas, rastreo en tiempo real).
+- Revisado con Playwright en Chrome, Safari y Firefox de 320 a 1440 px y con axe.
+
 ## Pendiente del cliente
 
+Todo se captura en el panel, en Configuración, después de correr la migración 062; mientras tanto el sitio usa valores de respaldo.
+
 - Datos bancarios para transferencia: banco, beneficiario y CLABE.
-- Costo de envío: fijo, gratis a partir de cierto monto, o "por confirmar".
+- Costo de envío: fijo, gratis a partir de cierto monto, o vacío para "por confirmar".
 - Razón social, RFC y domicilio fiscal para la página Legal.
+- Política de cambios y devoluciones, y si hay recogida en tienda y facturación (CFDI), para agregarlas a Preguntas frecuentes.
 - Fotos y costos de los modelos próximos que no estén en el diseño.

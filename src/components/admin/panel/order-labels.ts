@@ -34,18 +34,23 @@ export function paymentMethodLabel(method: string | null | undefined, source?: s
   if (!raw) label = "Sin dato";
   else if (key === "tarjeta" || key === "card") label = "Tarjeta · Stripe";
   else if (key.startsWith("transfer")) label = "Transferencia";
+  else if (key === "link de pago") return "Link de pago";
   else if (key === "efectivo" || key === "cash") label = "Efectivo";
   else label = raw;
   return source === "payment_link" ? `Link de pago · ${label}` : label;
 }
 
-/** Pedido que requiere acción: pagado por enviar o pago fuera de tarjeta por confirmar. */
+/**
+ * Pedido que requiere acción: pagado por enviar (Procesando) o transferencia
+ * por confirmar. Tarjeta y link de pago esperan al cliente, no a la tienda;
+ * el webhook de Stripe los pasa a Procesando al cobrarse.
+ */
 export function needsAttention(o: {
   status: string;
   payment_status: string;
   payment_method?: string | null;
 }): boolean {
   if (o.status === "Procesando") return true;
-  const method = (o.payment_method ?? "Tarjeta").toLowerCase();
-  return o.status === "Pendiente" && method !== "tarjeta" && o.payment_status !== "Pagado";
+  const method = (o.payment_method ?? "").toLowerCase();
+  return o.status === "Pendiente" && method.startsWith("transfer") && o.payment_status !== "Pagado";
 }

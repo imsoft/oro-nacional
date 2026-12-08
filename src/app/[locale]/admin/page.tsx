@@ -59,7 +59,10 @@ export default function AdminDashboard() {
   const { orders, catalog, leads, gold, settings } = data;
   const toAttend = orders.filter(needsAttention);
   const unpaidLinks = orders.filter(
-    (o) => o.source === "payment_link" && o.payment_status !== "Pagado" && o.status !== "Cancelado"
+    (o) =>
+      (o.source === "payment_link" || o.payment_method === "Link de pago") &&
+      o.payment_status !== "Pagado" &&
+      o.status !== "Cancelado"
   );
   const monthStart = new Date();
   monthStart.setDate(1);
