@@ -1,5 +1,5 @@
 import HeroSection from "@/components/shared/hero-section";
-import FeaturedCategories from "@/components/shared/featured-categories";
+import { HomePackages } from "@/components/broquel-catalog/home-packages";
 import FeaturedCollection from "@/components/shared/featured-collection";
 import Benefits from "@/components/shared/benefits";
 import CallToAction from "@/components/shared/call-to-action";
@@ -8,6 +8,9 @@ import { MarketTicker } from "@/components/shared/market-ticker";
 import { JsonLd, getOrganizationSchema, getWebsiteSchema, getLocalBusinessSchema } from "@/components/seo/json-ld";
 import type { Metadata } from "next";
 import { buildAlternates } from "@/lib/seo";
+
+// Precios de los paquetes: se recalculan cada minuto como máximo (igual que el catálogo)
+export const revalidate = 60;
 
 // Canonical + hreflang del inicio (antes se definían en [locale]/layout.tsx y
 // los heredaban todas las rutas hijas).
@@ -36,7 +39,7 @@ const Home = async ({ params }: { params: Promise<{ locale: string }> }) => {
       {/* Cintilla de precios del mercado - Justo debajo del hero */}
       <MarketTicker />
 
-      <FeaturedCategories />
+      <HomePackages />
       <FeaturedCollection />
       <Benefits />
       <CallToAction />

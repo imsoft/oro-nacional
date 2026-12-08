@@ -1906,6 +1906,11 @@
       "close": "Cerrar",
       "closeAria": "Cerrar foto",
       "hint": "Toca la foto para acercar · pellizca o usa la rueda para ajustar · arrastra para mover"
+    },
+    "home": {
+      "title": "Surte tu vitrina de una vez",
+      "all": "Ver todo el catálogo",
+      "cta": "Ver en el catálogo"
     }
   }
 }

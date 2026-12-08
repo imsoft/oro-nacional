@@ -1914,6 +1914,11 @@
       "close": "Close",
       "closeAria": "Close photo",
       "hint": "Tap the photo to zoom in · pinch or use the wheel to adjust · drag to move"
+    },
+    "home": {
+      "title": "Stock your display case in one go",
+      "all": "See the full catalog",
+      "cta": "View in the catalog"
     }
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getProductBySlug } from "@/lib/supabase/products";
 import { supabase } from "@/lib/supabase/client";
 
@@ -119,6 +120,26 @@ export async function generateMetadata({
   }
 }
 
-export default function ProductLayout({ children }: ProductLayoutProps) {
+/**
+ * true si hay un producto activo con ese slug (en cualquiera de los dos
+ * idiomas), false si no existe y null si Supabase no respondió.
+ */
+async function activeProductExists(slug: string): Promise<boolean | null> {
+  const { data, error } = await supabase
+    .from("products")
+    .select("id")
+    .or(`slug_es.eq.${JSON.stringify(slug)},slug_en.eq.${JSON.stringify(slug)}`)
+    .eq("is_active", true)
+    .limit(1);
+  if (error) return null;
+  return (data?.length ?? 0) > 0;
+}
+
+export default async function ProductLayout({ children, params }: ProductLayoutProps) {
+  // Un producto que no existe (o está inactivo) responde 404 de verdad, no
+  // una página 200 con el aviso «no encontrado» (soft 404 para Google). Si
+  // Supabase falla, la página se muestra como antes y resuelve en el navegador.
+  const { slug } = await params;
+  if ((await activeProductExists(slug)) === false) notFound();
   return <>{children}</>;
 }

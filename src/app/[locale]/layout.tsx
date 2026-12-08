@@ -63,23 +63,25 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
+  // Rediseño 2026: la tienda vende broqueles de oro 10K por mayoreo
   const titles = {
-    es: "Oro Nacional - Joyería Elegante en el Corazón de Jalisco | Anillos, Collares y Aretes de Oro",
-    en: "Oro Nacional - Elegant Jewelry from the Heart of Jalisco | Gold Rings, Necklaces and Earrings"
+    es: "Oro Nacional | Broqueles de oro 10K por mayoreo en Guadalajara",
+    en: "Oro Nacional | 10K gold stud earrings wholesale from Guadalajara"
   };
 
   const descriptions = {
-    es: "Descubre joyería elegante diseñada en Guadalajara, Jalisco. Oro Nacional ofrece anillos de compromiso, collares exclusivos, esclavas y aretes de oro de 14k y 18k. Más de 30 años creando piezas únicas con la tradición artesanal jalisciense. Envíos seguros a toda la República Mexicana.",
-    en: "Discover elegant jewelry designed in Guadalajara, Jalisco. Oro Nacional offers engagement rings, exclusive necklaces, bracelets and earrings in 14k and 18k gold. Over 30 years creating unique pieces with Jalisco's artisan tradition. Secure shipping throughout Mexico."
+    es: "Broqueles de oro 10K por mayoreo desde Guadalajara: más de 100 modelos, paquetes con caja y hasta 37 % de descuento por volumen. Envíos a todo México.",
+    en: "10K gold stud earrings wholesale from Guadalajara: over 100 models, boxed packages and up to 37% off by volume. Shipping throughout Mexico."
   };
 
   const keywords = {
-    es: "joyería Guadalajara, joyería Jalisco, anillos de oro, collares de oro, aretes de oro, esclavas de oro, joyería elegante México, anillos de compromiso Guadalajara, oro 14k, oro 18k, joyería artesanal Jalisco",
-    en: "jewelry Guadalajara, jewelry Jalisco, gold rings, gold necklaces, gold earrings, gold bracelets, elegant jewelry Mexico, engagement rings Guadalajara, 14k gold, 18k gold, artisan jewelry Jalisco"
+    es: "broqueles de oro 10K, broqueles por mayoreo, aretes de oro mayoreo, joyería de oro Guadalajara, paquetes de broqueles, oro 10K Jalisco",
+    en: "10K gold stud earrings, wholesale stud earrings, wholesale gold earrings, gold jewelry Guadalajara, stud earring packages, 10K gold Jalisco"
   };
 
   return {
-    title: titles[locale as 'es' | 'en'] || titles.es,
+    // absolute: sin la plantilla «%s | Oro Nacional», que repetía la marca
+    title: { absolute: titles[locale as 'es' | 'en'] || titles.es },
     description: descriptions[locale as 'es' | 'en'] || descriptions.es,
     keywords: keywords[locale as 'es' | 'en'] || keywords.es,
     openGraph: {
@@ -90,12 +92,12 @@ export async function generateMetadata({
       siteName: 'Oro Nacional',
       images: [
         {
-          url: '/logos/logo-oro-nacional.png',
+          url: '/rediseno/og-catalogo.jpg',
           width: 1200,
           height: 630,
           alt: locale === 'en'
-            ? 'Oro Nacional - Elegant Jewelry in Jalisco'
-            : 'Oro Nacional - Joyería Elegante en Jalisco',
+            ? 'Oro Nacional 10K gold stud earring packages'
+            : 'Paquetes de broqueles de oro 10K de Oro Nacional',
         },
       ],
     },
@@ -103,7 +105,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title: titles[locale as 'es' | 'en'] || titles.es,
       description: descriptions[locale as 'es' | 'en'] || descriptions.es,
-      images: ['/logos/logo-oro-nacional.png'],
+      images: ['/rediseno/og-catalogo.jpg'],
       creator: '@OroNacional',
       site: '@OroNacional',
     },
