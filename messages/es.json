@@ -2048,5 +2048,163 @@
       "w4Text": "Paga con tarjeta o transferencia, y a meses con tarjetas participantes.",
       "w4Chip": "Tarjeta o transferencia"
     }
+  },
+  "aboutPage": {
+    "meta": {
+      "title": "Nosotros: fabricantes de broqueles de oro 10K en Guadalajara | Oro Nacional",
+      "description": "Oro Nacional nace en 1990 en Guadalajara. Fabricamos broqueles de oro 10K con registro de contraste GV-332, ordenados por familia y con precio por volumen.",
+      "ogTitle": "Nosotros | Oro Nacional",
+      "ogDescription": "Más de 30 años de tradición artesanal jalisciense, dedicados a los broqueles de oro 10K."
+    },
+    "hero": {
+      "eyebrow": "Somos fabricantes",
+      "title": "Fabricamos broqueles de oro 10K en Guadalajara",
+      "text": "Oro Nacional nace en 1990 en el corazón de Guadalajara. Más de 30 años de tradición artesanal jalisciense, hoy dedicados a una sola cosa: broqueles de oro 10K, ordenados por familia y con precio por volumen.",
+      "chip1": "Hecho en Jalisco",
+      "chip2": "Oro 10K",
+      "chip3": "Contraste GV-332"
+    },
+    "facts": {
+      "origin": "Año de origen",
+      "years": "Años de experiencia",
+      "contrast": "Número de contraste",
+      "models": "Modelos en {families} familias"
+    },
+    "seal": {
+      "aria": "Sello del número de contraste GV-332",
+      "ring": "REGISTRO DE CONTRASTE · ORO NACIONAL · SECRETARÍA DE ECONOMÍA ·",
+      "label": "CONTRASTE",
+      "gold": "ORO 10K"
+    },
+    "contrast": {
+      "eyebrow": "Respaldo oficial",
+      "title": "Nuestro registro único de contraste: GV-332",
+      "text": "La Secretaría de Economía, a través de la Dirección General de Normas, nos otorgó el Registro del Número de Contraste <b>GV-332</b> (oficio DGN.191.03.2026.92, del 13 de enero de 2026), conforme a la NOM-033/1-SE-2020 para artículos de oro. Es la marca con la que identificamos nuestros productos de oro.",
+      "chip1": "Dirección General de Normas",
+      "chip2": "NOM-033/1-SE-2020",
+      "chip3": "Oro 10K"
+    },
+    "pillars": {
+      "eyebrow": "Lo que nos distingue",
+      "title": "Fabricantes, y con las cosas claras",
+      "read": "Leer artículo",
+      "historyTag": "Desde 1990",
+      "historyTitle": "Fabricamos en Guadalajara",
+      "historyText": "Hacemos nuestros broqueles en nuestro taller de Guadalajara, con la tradición artesanal de Jalisco.",
+      "historyAlt": "Broqueles de corazón con piedra sobre una superficie color caoba",
+      "historyDoc": "Nuestra historia",
+      "familiesTag": "{count} familias",
+      "familiesTitle": "Orden por familias",
+      "familiesText": "Cada modelo vive en su familia: bola, bisel, recto, barril, hongo y más. Encontrar lo que buscas toma segundos.",
+      "familiesAlt": "Broqueles de bisel cuadrado sobre el tallo de una calabaza",
+      "familiesDoc": "Nuestras familias de broqueles",
+      "makingTag": "Del diseño al broquel",
+      "makingTitle": "Así fabricamos",
+      "makingText": "Cinco pasos, del diseño y los materiales al engaste, el acabado y el control de calidad.",
+      "makingAlt": "Broqueles florentinos en forma de cruz sobre una charola",
+      "makingDoc": "Así fabricamos"
+    },
+    "refs": {
+      "eyebrow": "Referencias",
+      "title": "Lo que dicen nuestros clientes",
+      "open": "Ampliar: {title}",
+      "stars": "5 de 5 estrellas",
+      "tap": "Toca para ampliar",
+      "r1Tag": "Clienta",
+      "r1Title": "Paola L.",
+      "r1Text": "“Ya me llegó, todo bien. ¡Muy bien empaquetado!”",
+      "r1Alt": "Caja de Oro Nacional empacada con la tarjeta Gracias por tu compra",
+      "r1Doc": "Referencia de clienta",
+      "r2Tag": "Empaque",
+      "r2Title": "Entrega especial",
+      "r2Text": "Cada pedido lleva su tarjeta de agradecimiento y empaque cuidado.",
+      "r2Alt": "Pedido empacado con la tarjeta Gracias por tu compra",
+      "r3Tag": "Envíos",
+      "r3Title": "Así salen nuestros pedidos",
+      "r3Text": "Con su guía y su empaque, rumbo a todo México.",
+      "r3Alt": "Paquete listo para envío por paquetería",
+      "r4Tag": "Conversación real",
+      "r4Title": "Entrega confirmada",
+      "r4Text": "La clienta avisa que su pedido llegó bien empaquetado.",
+      "r4Alt": "Chat: la clienta confirma que su pedido llegó",
+      "r5Tag": "Conversación real",
+      "r5Title": "Compra y descuento",
+      "r5Text": "El descuento ya viene incluido y el pago se confirma por transferencia.",
+      "r5Alt": "Chat: compra con descuento incluido"
+    },
+    "visit": {
+      "eyebrow": "Visítanos",
+      "title": "Estamos en el corazón de Guadalajara",
+      "cta": "Cómo llegar",
+      "alt": "Modelo de perfil con broquel de oro"
+    },
+    "viewer": {
+      "close": "Cerrar",
+      "closeAria": "Cerrar {title}",
+      "page": "{title}, página {n}",
+      "count": "{n} / {total}"
+    }
+  },
+  "contactPage": {
+    "meta": {
+      "title": "Contacto: pedidos de broqueles de oro 10K | Oro Nacional",
+      "description": "Escríbenos para tu pedido de broqueles de oro 10K por pares. Respondemos en un plazo máximo de 24 horas en días hábiles. Tienda en San Juan de Dios, Guadalajara.",
+      "ogTitle": "Contacto | Oro Nacional",
+      "ogDescription": "Cuéntanos qué modelos te interesan y cuántos pares necesitas."
+    },
+    "hero": {
+      "eyebrow": "Contacto",
+      "title": "Hablemos de tu pedido",
+      "text": "Cuéntanos qué modelos te interesan y cuántos pares necesitas. Respondemos en un plazo máximo de 24 horas en días hábiles."
+    },
+    "form": {
+      "title": "Escríbenos",
+      "name": "Nombre",
+      "phone": "Teléfono",
+      "email": "Correo",
+      "topic": "¿Sobre qué quieres hablar?",
+      "topicPairs": "Un pedido por pares",
+      "topicUpcoming": "Próximos modelos",
+      "topicShipping": "Envíos",
+      "topicOther": "Otro tema",
+      "message": "Mensaje",
+      "required": "obligatorio",
+      "send": "Enviar mensaje",
+      "sending": "Enviando…",
+      "success": "¡Gracias! Recibimos tu mensaje y te responderemos en un plazo máximo de 24 horas en días hábiles.",
+      "error": "No pudimos enviar tu mensaje. Inténtalo de nuevo o escríbenos por WhatsApp.",
+      "nameRequired": "Escribe tu nombre.",
+      "emailRequired": "Escribe tu correo.",
+      "emailInvalid": "Revisa tu correo: parece incompleto.",
+      "messageRequired": "Escribe tu mensaje."
+    },
+    "info": {
+      "title": "Datos de contacto",
+      "phone": "Teléfono y WhatsApp",
+      "whatsapp": "Escribir por WhatsApp",
+      "email": "Correo",
+      "hours": "Horario",
+      "store": "Tienda",
+      "follow": "Síguenos",
+      "maps": "Abrir en Maps"
+    },
+    "faq": {
+      "eyebrow": "Preguntas frecuentes",
+      "title": "Antes de escribirnos",
+      "q1": "¿Cómo funcionan los descuentos por pares?",
+      "a1": "Los pares de cualquier modelo se suman. Desde 10 pares aplicamos un descuento sobre el precio de menudeo: 15% de 10 a 19 pares, 22% de 20 a 29, 26% de 30 a 59, 32% de 60 a 89 y 37% desde 90 pares.",
+      "q2": "¿Cuándo salen los próximos modelos?",
+      "a2": "Aún no tenemos fecha confirmada; la anunciaremos aquí en cuanto la tengamos. Mientras tanto puedes verlos en la sección Próximos modelos del catálogo.",
+      "q3": "¿Cómo se calcula el envío?",
+      "a3": "El envío se calcula al finalizar tu pedido y se suma al total.",
+      "q4": "¿De qué oro son los broqueles?",
+      "a4": "Todos son de oro 10K, con nuestro registro de contraste GV-332.",
+      "q5": "¿Ustedes fabrican los broqueles?",
+      "a5": "Sí, somos fabricantes en Guadalajara, con más de 30 años de experiencia artesanal.",
+      "q6": "¿Venden paquetes ya armados?",
+      "a6": "Sí: paquetes de 15, 20, 30, 60 y 90 pares, todos con caja incluida. Puedes elegirlos en el Catálogo y descargar el PDF con los modelos de cada paquete, con fotografía.",
+      "q7": "¿Qué formas de pago aceptan?",
+      "a7": "Aceptamos tarjeta de crédito o débito y transferencia. Con tarjetas participantes puedes pagar a meses con intereses."
+    }
   }
 }

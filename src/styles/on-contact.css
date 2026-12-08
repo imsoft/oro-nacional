@@ -1,0 +1,82 @@
+/*
+ * Contacto del rediseño 2026 (Contacto.dc.html).
+ *
+ * Copia del <style> del diseño y de los estilos en línea de sus secciones,
+ * pasados a clases. Todo vive bajo .on-contact, que va junto a .on-site en la
+ * raíz de la página (.wrap, .eyebrow, .h2, .btn, .soc vienen de on-site.css).
+ */
+
+@layer components {
+  /* ---------- Piezas comunes ---------- */
+  .on-contact .btn { border: 0; box-sizing: border-box; }
+  .on-contact .eyebrow.sm { font-size: 11px; }
+  .on-contact .eyebrow.sm::before { display: none; }
+  .on-contact .whyi { width: 46px; height: 46px; border-radius: 50%; background: #F4F1EB; border: 1px solid #E7E2D8; color: #A38A56; display: flex; align-items: center; justify-content: center; flex: 0 0 46px; }
+  .on-contact a:focus-visible,
+  .on-contact button:focus-visible,
+  .on-contact input:focus-visible,
+  .on-contact select:focus-visible,
+  .on-contact textarea:focus-visible { outline: 2px solid #7E6637; outline-offset: 3px; }
+
+  /* ---------- Portada ---------- */
+  .on-contact .ct-hero { position: relative; overflow: hidden; background: #fff; }
+  .on-contact .ct-hero-img { position: absolute; top: 0; right: 0; width: 38%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .on-contact .ct-hero-fade { position: absolute; inset: 0; background: linear-gradient(90deg, #fff 44%, rgba(255, 255, 255, .6) 72%, rgba(255, 255, 255, .05) 100%); }
+  .on-contact .ct-hero-in { position: relative; padding-top: 40px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 14px; }
+  .on-contact .ct-hero h1 { margin: 0; font-weight: 800; font-size: 68px; line-height: 1; letter-spacing: -.04em; max-width: 620px; text-wrap: balance; }
+  .on-contact .ct-hero p { margin: 0; max-width: 520px; font-size: 18px; color: #5E564B; }
+
+  /* ---------- Formulario y datos ---------- */
+  .on-contact .ct-main { padding-top: 72px; padding-bottom: 24px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .on-contact .ct-form { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .on-contact .ct-form h2 { margin: 0; font-weight: 700; font-size: 30px; letter-spacing: -.02em; }
+  .on-contact .ct-row { display: flex; flex-wrap: wrap; gap: 20px; }
+  .on-contact .ct-row .fld { flex: 1 1 240px; min-width: 0; }
+  .on-contact .fld { display: flex; flex-direction: column; gap: 6px; }
+  .on-contact .fld label { font-size: 14px; font-weight: 600; }
+  .on-contact .ct-req { color: #8C1D18; margin-left: 2px; }
+  .on-contact .fld input,
+  .on-contact .fld select,
+  .on-contact .fld textarea { min-height: 52px; padding: 0 16px; border: 1px solid #D8D1C2; border-radius: 0; background: #fff; font-family: inherit; font-size: 16px; box-sizing: border-box; width: 100%; color: #1B1515; }
+  .on-contact .fld textarea { padding: 14px 16px; min-height: 140px; resize: vertical; }
+  .on-contact .fld [aria-invalid="true"] { border-color: #B3261E; }
+  .on-contact .ct-err { font-size: 14px; color: #8C1D18; }
+  .on-contact .ct-status { margin: 0; padding: 14px 16px; font-size: 15px; border: 1px solid; }
+  .on-contact .ct-status.ok { background: #F4F1EB; border-color: #C5AB78; color: #4A3B16; }
+  .on-contact .ct-status.bad { background: #FCEEEC; border-color: #B3261E; color: #8C1D18; }
+  .on-contact .ct-form .btn { align-self: flex-start; }
+  .on-contact .ct-form .btn:disabled { opacity: .7; cursor: progress; }
+
+  .on-contact .ct-aside { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .on-contact .ct-card { background: #fff; border: 1px solid #E7E2D8; border-top: 3px solid #C5AB78; padding: 36px; display: flex; flex-direction: column; }
+  .on-contact .ct-card h2 { margin: 0 0 18px; font-weight: 700; font-size: 26px; letter-spacing: -.02em; }
+  .on-contact .ct-item { display: flex; gap: 16px; align-items: flex-start; padding: 18px 0; border-top: 1px solid #E7E2D8; }
+  .on-contact .ct-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .on-contact .ct-v { font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
+  .on-contact a.ct-v:hover { color: #7E6637; }
+  .on-contact .ct-wa { margin-top: 4px; font-size: 14px; font-weight: 600; color: #7E6637; }
+  .on-contact .ct-wa:hover { text-decoration: underline; }
+  .on-contact .ct-soc { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; border-top: 1px solid #E7E2D8; padding-top: 22px; }
+  .on-contact .ct-maps { align-self: flex-start; margin-top: 22px; }
+
+  /* ---------- Preguntas frecuentes ---------- */
+  .on-contact .ct-faq { padding-top: 72px; padding-bottom: 96px; }
+  .on-contact .ct-faq .h2 { margin: 10px 0 32px; }
+  .on-contact .ct-faq-list { border-top: 2px solid #C5AB78; }
+  .on-contact .ct-faq-it { border-bottom: 1px solid #E7E2D8; }
+  .on-contact .ct-faq-it h3 { margin: 0; }
+  .on-contact .faq-btn { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 68px; padding: 12px 8px; border: 0; background: #fff; color: #1B1515; text-align: left; font-weight: 600; font-size: 19px; letter-spacing: -.01em; }
+  .on-contact .faq-btn:hover { background: #F7F5F0; }
+  .on-contact .faq-mark { font-size: 28px; font-weight: 300; color: #7E6637; line-height: 1; }
+  .on-contact .ct-faq-it p { margin: 0; padding: 0 8px 24px; max-width: 760px; color: #5E564B; }
+
+  /* ---------- Responsivo (media queries del diseño) ---------- */
+  @media (max-width: 600px) {
+    .on-contact .ct-hero h1 { font-size: 42px; line-height: 1.05; }
+  }
+  @media (max-width: 460px) {
+    /* La tarjeta de datos necesita menos relleno para que el correo quepa */
+    .on-contact .ct-card { padding: 28px 20px; }
+    .on-contact .faq-btn { font-size: 17px; gap: 16px; }
+  }
+}

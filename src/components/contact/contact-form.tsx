@@ -1,256 +1,152 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Send, Loader2, CheckCircle, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { createContactMessage } from "@/lib/supabase/contact";
 
-const ContactForm = () => {
-  const locale = useLocale() as 'es' | 'en';
-  const t = useTranslations('contact');
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "",
-    message: "",
-  });
-  const [isLoading, setIsLoading] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<{
-    type: "success" | "error" | null;
-    message: string;
-  }>({ type: null, message: "" });
+/** Temas del selector (el texto elegido se guarda como asunto del mensaje). */
+const TOPICS = ["topicPairs", "topicUpcoming", "topicShipping", "topicOther"] as const;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+type Field = "name" | "email" | "message";
+type Errors = Partial<Record<Field, string>>;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Formulario «Escríbenos» de Contacto.dc.html. Guarda el mensaje en
+ * contact_messages y pide a /api/email/contact los correos de aviso (al
+ * equipo) y de confirmación (al cliente), igual que el formulario anterior.
+ */
+export function ContactForm() {
+  const t = useTranslations("contactPage.form");
+  const locale = useLocale() === "en" ? "en" : "es";
+  const [values, setValues] = useState({ name: "", phone: "", email: "", topic: TOPICS[0] as string, message: "" });
+  const [errors, setErrors] = useState<Errors>({});
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState<"success" | "error" | null>(null);
+
+  const set = (key: keyof typeof values) => (e: { target: { value: string } }) => {
+    setValues((v) => ({ ...v, [key]: e.target.value }));
+    if (key in errors) setErrors((er) => ({ ...er, [key]: undefined }));
+  };
+
+  const validate = (): Errors => {
+    const er: Errors = {};
+    if (!values.name.trim()) er.name = t("nameRequired");
+    const email = values.email.trim();
+    if (!email) er.email = t("emailRequired");
+    else if (!EMAIL_RE.test(email)) er.email = t("emailInvalid");
+    if (!values.message.trim()) er.message = t("messageRequired");
+    return er;
+  };
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
-    setSubmitStatus({ type: null, message: "" });
+    if (sending) return;
+    setStatus(null);
+    const er = validate();
+    setErrors(er);
+    const first = (["name", "email", "message"] as const).find((k) => er[k]);
+    if (first) {
+      document.getElementById(`ct-${first}`)?.focus();
+      return;
+    }
 
+    setSending(true);
     const result = await createContactMessage({
-      name: formData.name,
-      email: formData.email,
-      phone: formData.phone || undefined,
-      subject: formData.subject,
-      message: formData.message,
+      name: values.name.trim(),
+      email: values.email.trim(),
+      phone: values.phone.trim() || undefined,
+      subject: t(values.topic as (typeof TOPICS)[number]),
+      message: values.message.trim(),
     });
 
     if (result.success && result.id) {
-      // Enviar correos electrónicos
+      // Los correos no deben impedir que el mensaje quede registrado
       try {
-        const emailResponse = await fetch('/api/email/contact', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            messageId: result.id,
-            locale,
-          }),
+        const res = await fetch("/api/email/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messageId: result.id, locale }),
         });
-
-        if (!emailResponse.ok) {
-          console.error('Error sending emails:', await emailResponse.text());
-          // No fallar si los correos fallan, solo loguear
-        }
-      } catch (error) {
-        console.error('Error sending emails:', error);
-        // No fallar si los correos fallan, solo loguear
+        if (!res.ok) console.error("Error sending contact emails:", await res.text());
+      } catch (err) {
+        console.error("Error sending contact emails:", err);
       }
-
-      setSubmitStatus({
-        type: "success",
-        message: t('successMessage'),
-      });
-      // Reset form
-      setFormData({
-        name: "",
-        email: "",
-        phone: "",
-        subject: "",
-        message: "",
-      });
+      setStatus("success");
+      setValues({ name: "", phone: "", email: "", topic: TOPICS[0], message: "" });
     } else {
-      setSubmitStatus({
-        type: "error",
-        message: t('errorMessage'),
-      });
+      setStatus("error");
     }
-
-    setIsLoading(false);
-
-    // Clear status after 10 seconds
-    setTimeout(() => {
-      setSubmitStatus({ type: null, message: "" });
-    }, 10000);
+    setSending(false);
   };
 
+  const describedBy = (k: Field) => (errors[k] ? `ct-${k}-err` : undefined);
+  const req = <span className="ct-req" aria-hidden="true">*</span>;
+
   return (
-    <div className="rounded-2xl bg-card p-8 lg:p-10 shadow-lg">
-      <div className="mb-8">
-        <h2 className="text-2xl font-semibold text-foreground">
-          {t('sendMessageTitle')}
-        </h2>
-        <p className="mt-2 text-muted-foreground">
-          {t('sendMessageDescription')}
-        </p>
-      </div>
-
-      {submitStatus.type && (
-        <Alert
-          className={`mb-6 ${
-            submitStatus.type === "error"
-              ? "border-red-500"
-              : "border-green-500"
-          }`}
-        >
-          {submitStatus.type === "success" ? (
-            <CheckCircle className="h-4 w-4 text-green-500" />
-          ) : (
-            <AlertCircle className="h-4 w-4 text-red-500" />
-          )}
-          <AlertDescription>{submitStatus.message}</AlertDescription>
-        </Alert>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Nombre */}
-        <div className="space-y-2">
-          <Label htmlFor="name">
-            {t('name')} <span className="text-red-500">*</span>
-          </Label>
-          <Input
-            id="name"
+    <form className="ct-form" onSubmit={onSubmit} noValidate aria-labelledby="ct-form-t">
+      <h2 id="ct-form-t">{t("title")}</h2>
+      <div className="ct-row">
+        <div className="fld">
+          <label htmlFor="ct-name">{t("name")} {req}</label>
+          <input
+            id="ct-name"
             type="text"
-            placeholder={t('namePlaceholder')}
+            autoComplete="name"
             required
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            disabled={isLoading}
+            value={values.name}
+            onChange={set("name")}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={describedBy("name")}
           />
+          {errors.name && <span id="ct-name-err" className="ct-err" role="alert">{errors.name}</span>}
         </div>
-
-        {/* Email y Teléfono */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">
-              {t('email')} <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder={t('emailPlaceholder')}
-              required
-              value={formData.email}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
-              disabled={isLoading}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="phone">{t('phone')}</Label>
-            <Input
-              id="phone"
-              type="tel"
-              placeholder={t('phonePlaceholder')}
-              value={formData.phone}
-              onChange={(e) =>
-                setFormData({ ...formData, phone: e.target.value })
-              }
-              disabled={isLoading}
-            />
-          </div>
+        <div className="fld">
+          <label htmlFor="ct-phone">{t("phone")}</label>
+          <input id="ct-phone" type="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} />
         </div>
-
-        {/* Asunto */}
-        <div className="space-y-2">
-          <Label htmlFor="subject">
-            {t('subject')} <span className="text-red-500">*</span>
-          </Label>
-          <Select
-            value={formData.subject}
-            onValueChange={(value) =>
-              setFormData({ ...formData, subject: value })
-            }
-            required
-            disabled={isLoading}
-          >
-            <SelectTrigger id="subject">
-              <SelectValue placeholder={t('subjectPlaceholder')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="anillos-compromiso">
-                {t('subjectOption1')}
-              </SelectItem>
-              <SelectItem value="diseno-personalizado">
-                {t('subjectOption2')}
-              </SelectItem>
-              <SelectItem value="cotizacion">{t('subjectOption3')}</SelectItem>
-              <SelectItem value="reparacion">{t('subjectOption4')}</SelectItem>
-              <SelectItem value="garantia">{t('subjectOption5')}</SelectItem>
-              <SelectItem value="envio">{t('subjectOption6')}</SelectItem>
-              <SelectItem value="otro">{t('subjectOption7')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Mensaje */}
-        <div className="space-y-2">
-          <Label htmlFor="message">
-            {t('message')} <span className="text-red-500">*</span>
-          </Label>
-          <Textarea
-            id="message"
-            placeholder={t('messagePlaceholder')}
-            rows={6}
-            required
-            value={formData.message}
-            onChange={(e) =>
-              setFormData({ ...formData, message: e.target.value })
-            }
-            disabled={isLoading}
-          />
-        </div>
-
-        {/* Botón de envío */}
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full bg-[#D4AF37] hover:bg-[#B8941E] text-[#1a1a1a] transition-all duration-300 hover:scale-[1.02]"
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              {t('sending')}
-            </>
-          ) : (
-            <>
-              <Send className="mr-2 h-5 w-5" />
-              {t('send')}
-            </>
-          )}
-        </Button>
-
-        <p className="text-xs text-muted-foreground text-center">
-          {t('privacyNotice')}
-        </p>
-      </form>
-    </div>
+      </div>
+      <div className="fld">
+        <label htmlFor="ct-email">{t("email")} {req}</label>
+        <input
+          id="ct-email"
+          type="email"
+          autoComplete="email"
+          required
+          value={values.email}
+          onChange={set("email")}
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={describedBy("email")}
+        />
+        {errors.email && <span id="ct-email-err" className="ct-err" role="alert">{errors.email}</span>}
+      </div>
+      <div className="fld">
+        <label htmlFor="ct-topic">{t("topic")}</label>
+        <select id="ct-topic" value={values.topic} onChange={set("topic")}>
+          {TOPICS.map((k) => (
+            <option key={k} value={k}>{t(k)}</option>
+          ))}
+        </select>
+      </div>
+      <div className="fld">
+        <label htmlFor="ct-message">{t("message")} {req}</label>
+        <textarea
+          id="ct-message"
+          rows={5}
+          required
+          value={values.message}
+          onChange={set("message")}
+          aria-invalid={errors.message ? true : undefined}
+          aria-describedby={describedBy("message")}
+        />
+        {errors.message && <span id="ct-message-err" className="ct-err" role="alert">{errors.message}</span>}
+      </div>
+      {status === "success" && <p className="ct-status ok" role="status">{t("success")}</p>}
+      {status === "error" && <p className="ct-status bad" role="alert">{t("error")}</p>}
+      <button className="btn btn-gold" type="submit" disabled={sending} aria-busy={sending || undefined}>
+        {sending ? t("sending") : t("send")}
+      </button>
+    </form>
   );
-};
-
-export default ContactForm;
+}

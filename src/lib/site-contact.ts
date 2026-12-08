@@ -17,6 +17,9 @@ export const SITE_CONTACT = {
   city: "Guadalajara",
   state: "Jalisco",
   countryCode: "MX",
+  /** Dirección completa con calles y código postal (Nosotros y Contacto). */
+  fullAddress:
+    "Magno Centro Joyero San Juan de Dios, interior #4041, Dionisio Rodríguez 14, P.º Hospicio 22, San Juan de Dios, 44360 Guadalajara, Jal.",
   mapsUrl: "https://maps.app.goo.gl/GBnsUNi5fe9QNEDj8",
   website: "www.oronacional.com",
   facebookUrl: "https://www.facebook.com/profile.php?id=61579417826319",

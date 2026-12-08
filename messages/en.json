@@ -2056,5 +2056,163 @@
       "w4Text": "Pay by card or bank transfer, and in monthly installments with participating cards.",
       "w4Chip": "Card or transfer"
     }
+  },
+  "aboutPage": {
+    "meta": {
+      "title": "About us: 10K gold stud earring makers in Guadalajara | Oro Nacional",
+      "description": "Oro Nacional was founded in 1990 in Guadalajara. We make 10K gold stud earrings with hallmark registration GV-332, organized by family and priced by volume.",
+      "ogTitle": "About us | Oro Nacional",
+      "ogDescription": "Over 30 years of Jalisco craftsmanship, devoted to 10K gold stud earrings."
+    },
+    "hero": {
+      "eyebrow": "We are makers",
+      "title": "We make 10K gold stud earrings in Guadalajara",
+      "text": "Oro Nacional was founded in 1990 in the heart of Guadalajara. Over 30 years of Jalisco craftsmanship, now devoted to one thing: 10K gold stud earrings, organized by family and priced by volume.",
+      "chip1": "Made in Jalisco",
+      "chip2": "10K gold",
+      "chip3": "Hallmark GV-332"
+    },
+    "facts": {
+      "origin": "Year founded",
+      "years": "Years of experience",
+      "contrast": "Hallmark number",
+      "models": "Models in {families} families"
+    },
+    "seal": {
+      "aria": "Seal of hallmark number GV-332",
+      "ring": "HALLMARK REGISTRATION · ORO NACIONAL · MINISTRY OF ECONOMY ·",
+      "label": "HALLMARK",
+      "gold": "10K GOLD"
+    },
+    "contrast": {
+      "eyebrow": "Official backing",
+      "title": "Our unique hallmark registration: GV-332",
+      "text": "Mexico's Ministry of Economy, through the General Directorate of Standards, granted us Hallmark Number Registration <b>GV-332</b> (official letter DGN.191.03.2026.92, dated January 13, 2026), under NOM-033/1-SE-2020 for gold articles. It is the mark we use to identify our gold products.",
+      "chip1": "General Directorate of Standards",
+      "chip2": "NOM-033/1-SE-2020",
+      "chip3": "10K gold"
+    },
+    "pillars": {
+      "eyebrow": "What sets us apart",
+      "title": "Makers, and straightforward",
+      "read": "Read article",
+      "historyTag": "Since 1990",
+      "historyTitle": "Made in Guadalajara",
+      "historyText": "We make our stud earrings in our Guadalajara workshop, with Jalisco's craft tradition.",
+      "historyAlt": "Heart stud earrings with a stone on a mahogany surface",
+      "historyDoc": "Our story",
+      "familiesTag": "{count} families",
+      "familiesTitle": "Organized by family",
+      "familiesText": "Every model belongs to a family: ball, bezel, straight, barrel, mushroom and more. Finding what you want takes seconds.",
+      "familiesAlt": "Square bezel stud earrings on a pumpkin stem",
+      "familiesDoc": "Our stud earring families",
+      "makingTag": "From design to earring",
+      "makingTitle": "How we make them",
+      "makingText": "Five steps, from design and materials to setting, finishing and quality control.",
+      "makingAlt": "Cross-shaped Florentine stud earrings on a tray",
+      "makingDoc": "How we make them"
+    },
+    "refs": {
+      "eyebrow": "References",
+      "title": "What our customers say",
+      "open": "Enlarge: {title}",
+      "stars": "5 out of 5 stars",
+      "tap": "Tap to enlarge",
+      "r1Tag": "Customer",
+      "r1Title": "Paola L.",
+      "r1Text": "“It arrived, all good. Very well packaged!”",
+      "r1Alt": "Oro Nacional box packed with the Thank you for your purchase card",
+      "r1Doc": "Customer reference",
+      "r2Tag": "Packaging",
+      "r2Title": "Special delivery",
+      "r2Text": "Every order comes with a thank-you card and careful packaging.",
+      "r2Alt": "Order packed with the Thank you for your purchase card",
+      "r3Tag": "Shipping",
+      "r3Title": "How our orders ship",
+      "r3Text": "With tracking and proper packaging, headed all over Mexico.",
+      "r3Alt": "Package ready to ship by courier",
+      "r4Tag": "Real conversation",
+      "r4Title": "Delivery confirmed",
+      "r4Text": "The customer lets us know her order arrived well packaged.",
+      "r4Alt": "Chat: the customer confirms her order arrived",
+      "r5Tag": "Real conversation",
+      "r5Title": "Purchase and discount",
+      "r5Text": "The discount is already included and payment is confirmed by bank transfer.",
+      "r5Alt": "Chat: purchase with the discount included"
+    },
+    "visit": {
+      "eyebrow": "Visit us",
+      "title": "We are in the heart of Guadalajara",
+      "cta": "Get directions",
+      "alt": "Model in profile wearing a gold stud earring"
+    },
+    "viewer": {
+      "close": "Close",
+      "closeAria": "Close {title}",
+      "page": "{title}, page {n}",
+      "count": "{n} / {total}"
+    }
+  },
+  "contactPage": {
+    "meta": {
+      "title": "Contact: 10K gold stud earring orders | Oro Nacional",
+      "description": "Write to us about your 10K gold stud earring order by the pair. We reply within 24 business hours. Store in San Juan de Dios, Guadalajara.",
+      "ogTitle": "Contact | Oro Nacional",
+      "ogDescription": "Tell us which models you like and how many pairs you need."
+    },
+    "hero": {
+      "eyebrow": "Contact",
+      "title": "Let's talk about your order",
+      "text": "Tell us which models you like and how many pairs you need. We reply within 24 hours on business days."
+    },
+    "form": {
+      "title": "Write to us",
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email",
+      "topic": "What would you like to talk about?",
+      "topicPairs": "An order by the pair",
+      "topicUpcoming": "Upcoming models",
+      "topicShipping": "Shipping",
+      "topicOther": "Something else",
+      "message": "Message",
+      "required": "required",
+      "send": "Send message",
+      "sending": "Sending…",
+      "success": "Thank you! We received your message and will reply within 24 hours on business days.",
+      "error": "We couldn't send your message. Please try again or message us on WhatsApp.",
+      "nameRequired": "Enter your name.",
+      "emailRequired": "Enter your email.",
+      "emailInvalid": "Check your email: it looks incomplete.",
+      "messageRequired": "Enter your message."
+    },
+    "info": {
+      "title": "Contact details",
+      "phone": "Phone and WhatsApp",
+      "whatsapp": "Message us on WhatsApp",
+      "email": "Email",
+      "hours": "Opening hours",
+      "store": "Store",
+      "follow": "Follow us",
+      "maps": "Open in Maps"
+    },
+    "faq": {
+      "eyebrow": "Frequently asked questions",
+      "title": "Before you write",
+      "q1": "How do pair discounts work?",
+      "a1": "Pairs of any model add up. From 10 pairs we apply a discount on the retail price: 15% for 10 to 19 pairs, 22% for 20 to 29, 26% for 30 to 59, 32% for 60 to 89 and 37% from 90 pairs.",
+      "q2": "When will the upcoming models be released?",
+      "a2": "We don't have a confirmed date yet; we'll announce it here as soon as we do. Meanwhile you can see them in the Upcoming models section of the catalog.",
+      "q3": "How is shipping calculated?",
+      "a3": "Shipping is calculated when you complete your order and added to the total.",
+      "q4": "What gold are the earrings made of?",
+      "a4": "They are all 10K gold, with our hallmark registration GV-332.",
+      "q5": "Do you make the earrings yourselves?",
+      "a5": "Yes, we are makers in Guadalajara, with over 30 years of craft experience.",
+      "q6": "Do you sell ready-made packages?",
+      "a6": "Yes: packages of 15, 20, 30, 60 and 90 pairs, all with a box included. You can choose them in the Catalog and download the PDF with each package's models, with photos.",
+      "q7": "What payment methods do you accept?",
+      "a7": "We accept credit or debit cards and bank transfer. With participating cards you can pay in monthly installments with interest."
+    }
   }
 }

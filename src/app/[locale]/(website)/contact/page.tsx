@@ -1,106 +1,28 @@
-"use client";
-
-import { useTranslations } from 'next-intl';
+import { getTranslations } from "next-intl/server";
 import Navbar from "@/components/shared/navbar";
 import Footer from "@/components/shared/footer";
-import ContactForm from "@/components/contact/contact-form";
-import ContactInfo from "@/components/contact/contact-info";
-import LocationMap from "@/components/contact/location-map";
+import { ContactView } from "@/components/contact/contact-view";
+import { CONTACT_FAQ_COUNT } from "@/components/contact/faq";
+import { JsonLd, getFAQSchema, getLocalBusinessSchema } from "@/components/seo/json-ld";
 
-const ContactPage = () => {
-  const t = useTranslations('contact');
+/** Contacto del rediseño 2026 (Contacto.dc.html). */
+const ContactPage = async ({ params }: { params: Promise<{ locale: string }> }) => {
+  const { locale } = await params;
+  const schemaLocale = locale === "en" ? "en" : "es";
+  const t = await getTranslations({ locale: schemaLocale, namespace: "contactPage.faq" });
+  const faqs = Array.from({ length: CONTACT_FAQ_COUNT }, (_, i) => ({
+    question: t(`q${i + 1}`),
+    answer: t(`a${i + 1}`),
+  }));
+
   return (
-    <div className="min-h-screen bg-background">
+    <>
+      <JsonLd data={getLocalBusinessSchema(schemaLocale)} />
+      <JsonLd data={getFAQSchema(faqs)} />
       <Navbar />
-
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-b from-muted/50 to-background pt-12 lg:pt-16 pb-8 lg:pb-12">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="text-center">
-            <p className="text-sm font-semibold text-[#D4AF37] uppercase tracking-wide">
-              {t('subtitle')}
-            </p>
-            <h1 className="mt-2 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-              {t('title')}
-            </h1>
-            <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-              {t('getInTouchDesc')}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Formulario y Contacto */}
-      <section className="pt-4 lg:pt-6 pb-16 lg:pb-24">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
-            {/* Formulario - 2 columnas */}
-            <div className="lg:col-span-2">
-              <ContactForm />
-            </div>
-
-            {/* Información de contacto - 1 columna */}
-            <div className="lg:col-span-1">
-              <ContactInfo />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Mapa de ubicación */}
-      <LocationMap />
-
-      {/* FAQ rápido */}
-      <section className="py-16 lg:py-24 bg-muted/30">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl">
-            <h2 className="text-2xl font-semibold text-foreground text-center mb-12">
-              {t('faqTitle')}
-            </h2>
-
-            <div className="space-y-6">
-              <div className="rounded-lg bg-card p-6 shadow-sm">
-                <h3 className="font-semibold text-foreground mb-2">
-                  {t('faq1Q')}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {t('faq1A')}
-                </p>
-              </div>
-
-              <div className="rounded-lg bg-card p-6 shadow-sm">
-                <h3 className="font-semibold text-foreground mb-2">
-                  {t('faq2Q')}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {t('faq2A')}
-                </p>
-              </div>
-
-              <div className="rounded-lg bg-card p-6 shadow-sm">
-                <h3 className="font-semibold text-foreground mb-2">
-                  {t('faq3Q')}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {t('faq3A')}
-                </p>
-              </div>
-
-              <div className="rounded-lg bg-card p-6 shadow-sm">
-                <h3 className="font-semibold text-foreground mb-2">
-                  {t('faq4Q')}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {t('faq4A')}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
+      <ContactView />
       <Footer />
-    </div>
+    </>
   );
 };
 

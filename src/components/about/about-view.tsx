@@ -1,0 +1,227 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
+import { SITE_CONTACT } from "@/lib/site-contact";
+import { DocViewer, type ViewerDoc } from "@/components/about/doc-viewer";
+
+const IMG = "/rediseno/nosotros";
+const HOME_IMG = "/rediseno/inicio";
+
+/** Artículos de «Lo que nos distingue» (principios del diseño). */
+const PILLARS = [
+  { key: "history", img: `${HOME_IMG}/look-4.jpg`, pos: "50% 55%", pages: [`${IMG}/historia-1.jpg`, `${IMG}/historia-2.jpg`] },
+  { key: "families", img: `${HOME_IMG}/look-5.jpg`, pos: "40% 45%", pages: [`${IMG}/familias-1.jpg`, `${IMG}/familias-2.jpg`] },
+  { key: "making", img: `${HOME_IMG}/look-3.jpg`, pos: "50% 52%", pages: [`${IMG}/fabricacion-1.jpg`, `${IMG}/fabricacion-2.jpg`] },
+] as const;
+
+/** Referencias de clientes (refs del diseño). `fit`: capturas de chat completas. */
+const REFS = [
+  { n: 1, img: `${IMG}/ref-caja.jpg`, pos: "50% 55%", fit: false, stars: true },
+  { n: 2, img: `${IMG}/ref-gracias.jpg`, pos: "50% 50%", fit: false, stars: false },
+  { n: 3, img: `${IMG}/ref-envio.jpg`, pos: "50% 40%", fit: false, stars: false },
+  { n: 4, img: `${IMG}/chat-entrega.jpg`, pos: "50% 50%", fit: true, stars: false },
+  { n: 5, img: `${IMG}/chat-pago.jpg`, pos: "50% 50%", fit: true, stars: false },
+] as const;
+
+const Star = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#C5AB78" stroke="#A38A56" strokeWidth=".6" strokeLinejoin="round" d="M12 2.6l2.9 6 6.5.9-4.8 4.6 1.2 6.5L12 17.4l-5.8 3.2 1.2-6.5L2.6 9.5l6.5-.9z" />
+  </svg>
+);
+
+/** Nosotros del rediseño 2026 (Nosotros.dc.html). Los conteos llegan del catálogo. */
+export function AboutView({ models, families }: { models: number; families: number }) {
+  const t = useTranslations("aboutPage");
+  const tSite = useTranslations("site");
+  const [doc, setDoc] = useState<ViewerDoc | null>(null);
+  const closeDoc = useCallback(() => setDoc(null), []);
+
+  const facts = [
+    { n: "1990", label: t("facts.origin") },
+    { n: "30+", label: t("facts.years") },
+    { n: "GV-332", label: t("facts.contrast") },
+    { n: String(models), label: t("facts.models", { families }) },
+  ];
+
+  return (
+    <div className="on-site on-about">
+      {/* ---------- Portada ---------- */}
+      <section className="ab-hero">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="ab-hero-img" src={`${HOME_IMG}/look-2.jpg`} alt="" fetchPriority="high" />
+        <div className="ab-hero-fade" />
+        <div className="wrap ab-hero-in">
+          <div className="eyebrow">{t("hero.eyebrow")}</div>
+          <h1>{t("hero.title")}</h1>
+          <p>{t("hero.text")}</p>
+          <div className="ab-chips">
+            <span className="chipk">{t("hero.chip1")}</span>
+            <span className="chipk">{t("hero.chip2")}</span>
+            <span className="chipk">{t("hero.chip3")}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Cifras ---------- */}
+      <section className="ab-facts">
+        <div className="wrap">
+          <div className="facts">
+            {facts.map((f) => (
+              <div key={f.n} className="fact">
+                <span className="gt fact-n">{f.n}</span>
+                <span className="fact-t">{f.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Registro de contraste ---------- */}
+      <section className="ab-contrast" aria-labelledby="contraste-t">
+        <div className="wrap ab-contrast-in">
+          <div className="ab-seal">
+            <svg viewBox="0 0 300 300" width="300" height="300" role="img" aria-label={t("seal.aria")}>
+              <defs>
+                <linearGradient id="ab-sg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#DCCBA0" />
+                  <stop offset=".5" stopColor="#BDA46F" />
+                  <stop offset="1" stopColor="#A38A56" />
+                </linearGradient>
+                <path id="ab-arc" d="M150,150 m-108,0 a108,108 0 1,1 216,0 a108,108 0 1,1 -216,0" />
+              </defs>
+              <circle cx="150" cy="150" r="144" fill="#fff" stroke="url(#ab-sg)" strokeWidth="3" />
+              <circle cx="150" cy="150" r="132" fill="none" stroke="#E7E2D8" strokeWidth="1" />
+              <circle cx="150" cy="150" r="82" fill="#F7F5F0" stroke="url(#ab-sg)" strokeWidth="1.5" />
+              <text fontFamily="Inter,sans-serif" fontSize="13" fontWeight="600" letterSpacing="3.4" fill="#7E6637">
+                <textPath href="#ab-arc" startOffset="2%">{t("seal.ring")}</textPath>
+              </text>
+              <text x="150" y="138" textAnchor="middle" fontFamily="Inter,sans-serif" fontSize="12" fontWeight="600" letterSpacing="3" fill="#6F675E">
+                {t("seal.label")}
+              </text>
+              <text x="150" y="176" textAnchor="middle" fontFamily="Inter,sans-serif" fontSize="40" fontWeight="800" letterSpacing="-1" fill="#7E6637">
+                GV-332
+              </text>
+              <text x="150" y="198" textAnchor="middle" fontFamily="Inter,sans-serif" fontSize="12" fontWeight="600" letterSpacing="3" fill="#A38A56">
+                {t("seal.gold")}
+              </text>
+            </svg>
+          </div>
+          <div className="ab-contrast-txt">
+            <div className="eyebrow">{t("contrast.eyebrow")}</div>
+            <h2 id="contraste-t" className="h2">{t("contrast.title")}</h2>
+            <p>{t.rich("contrast.text", { b: (chunks) => <strong>{chunks}</strong> })}</p>
+            <div className="ab-chips">
+              <span className="chipk">{t("contrast.chip1")}</span>
+              <span className="chipk">{t("contrast.chip2")}</span>
+              <span className="chipk">{t("contrast.chip3")}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Lo que nos distingue ---------- */}
+      <section className="pilsec" aria-labelledby="distingue-t">
+        <div className="wrap ab-pil-in">
+          <div className="ab-head">
+            <div className="eyebrow">{t("pillars.eyebrow")}</div>
+            <h2 id="distingue-t" className="h2">{t("pillars.title")}</h2>
+          </div>
+          <div className="g3">
+            {PILLARS.map((p) => {
+              const title = t(`pillars.${p.key}Title`);
+              const open = () => setDoc({ title: t(`pillars.${p.key}Doc`), pages: [...p.pages] });
+              return (
+                <article key={p.key} className="pil" onClick={open}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.img} alt={t(`pillars.${p.key}Alt`)} loading="lazy" style={{ objectPosition: p.pos, transformOrigin: p.pos }} />
+                  <div className="sh" />
+                  <span className="tag">{p.key === "families" ? t("pillars.familiesTag", { count: families }) : t(`pillars.${p.key}Tag`)}</span>
+                  <div className="bd">
+                    <b />
+                    <h3>{title}</h3>
+                    <p>{t(`pillars.${p.key}Text`)}</p>
+                    <button
+                      type="button"
+                      className="rd"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        open();
+                      }}
+                    >
+                      {t("pillars.read")} <span aria-hidden="true">→</span>
+                      <span className="sr-only">: {title}</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Referencias ---------- */}
+      <section className="ab-refs" aria-labelledby="referencias-t">
+        <div className="wrap ab-refs-in">
+          <div className="ab-head ab-head-c">
+            <div className="eyebrow">{t("refs.eyebrow")}</div>
+            <h2 id="referencias-t" className="h2">{t("refs.title")}</h2>
+          </div>
+          <div className="rg">
+            {REFS.map((r) => {
+              const title = t(`refs.r${r.n}Title` as "refs.r1Title");
+              return (
+                <button
+                  key={r.n}
+                  type="button"
+                  className="rc"
+                  aria-label={t("refs.open", { title })}
+                  onClick={() =>
+                    setDoc({ title: r.n === 1 ? t("refs.r1Doc") : title, pages: [r.img] })
+                  }
+                >
+                  <span className={`ri${r.fit ? " fit" : ""}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={r.img} alt={t(`refs.r${r.n}Alt` as "refs.r1Alt")} loading="lazy" style={{ objectPosition: r.pos }} />
+                  </span>
+                  <span className="rb">
+                    <span className="rt">{t(`refs.r${r.n}Tag` as "refs.r1Tag")}</span>
+                    {r.stars && (
+                      <span className="rs" role="img" aria-label={t("refs.stars")}>
+                        <Star /><Star /><Star /><Star /><Star />
+                      </span>
+                    )}
+                    <strong>{title}</strong>
+                    <span className="rx">{t(`refs.r${r.n}Text` as "refs.r1Text")}</span>
+                    <em>{t("refs.tap")}</em>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Visítanos ---------- */}
+      <section className="ab-visit" aria-labelledby="visitanos-t">
+        <div className="wrap ab-visit-in">
+          <div className="ab-visit-pic">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${HOME_IMG}/promo-perfil.jpg`} alt={t("visit.alt")} loading="lazy" />
+          </div>
+          <div className="ab-visit-txt">
+            <div className="eyebrow">{t("visit.eyebrow")}</div>
+            <h2 id="visitanos-t" className="h2">{t("visit.title")}</h2>
+            <p>{SITE_CONTACT.fullAddress}</p>
+            <p>{tSite("footer.hours")}</p>
+            <a className="btn btn-gold" href={SITE_CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer">
+              {t("visit.cta")}
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {doc && <DocViewer doc={doc} onClose={closeDoc} />}
+    </div>
+  );
+}

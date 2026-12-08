@@ -1,0 +1,137 @@
+/*
+ * Nosotros del rediseño 2026 (Nosotros.dc.html).
+ *
+ * Copia del <style> del diseño y de los estilos en línea de sus secciones,
+ * pasados a clases. Todo vive bajo .on-about, que va junto a .on-site en la
+ * raíz de la página (.wrap, .eyebrow, .h2, .btn, .gt y .g3 vienen de
+ * on-site.css). El visor de páginas (.on-doc) se monta en <body>, fuera de
+ * .on-about, por eso sus clases no van anidadas.
+ */
+
+@layer components {
+  /* ---------- Piezas comunes ---------- */
+  .on-about .chipk { align-self: flex-start; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #7E6637; border: 1px solid #E7E2D8; background: #F7F5F0; padding: 5px 10px; }
+  .on-about .ab-chips { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px; }
+  .on-about .btn { box-sizing: border-box; }
+  .on-about .ab-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 48px; }
+  .on-about .ab-head-c { align-items: center; text-align: center; }
+  .on-about .ab-head-c .h2 { max-width: 640px; }
+
+  /* ---------- Portada ---------- */
+  .on-about .ab-hero { position: relative; overflow: hidden; background: #fff; }
+  .on-about .ab-hero-img { position: absolute; top: 0; right: 0; width: 38%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  .on-about .ab-hero-fade { position: absolute; inset: 0; background: linear-gradient(90deg, #fff 40%, rgba(255, 255, 255, .6) 72%, rgba(255, 255, 255, .05) 100%); }
+  .on-about .ab-hero-in { position: relative; padding-top: 48px; padding-bottom: 96px; display: flex; flex-direction: column; gap: 22px; }
+  .on-about .ab-hero h1 { margin: 0; font-weight: 800; font-size: 68px; line-height: 1.02; letter-spacing: -.04em; max-width: 720px; text-wrap: balance; }
+  .on-about .ab-hero p { margin: 0; font-size: 19px; color: #5E564B; max-width: 580px; }
+
+  /* ---------- Cifras ---------- */
+  .on-about .ab-facts { background: #fff; color: #1B1515; border-top: 1px solid #E7E2D8; border-bottom: 1px solid #E7E2D8; }
+  .on-about .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .on-about .fact { padding: 40px 28px; display: flex; flex-direction: column; gap: 8px; border-left: 1px solid #E7E2D8; }
+  .on-about .fact:first-child { border-left: 0; }
+  .on-about .fact-n { font-weight: 800; font-size: 52px; line-height: 1; letter-spacing: -.03em; }
+  .on-about .fact-t { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: #6F675E; }
+
+  /* ---------- Registro de contraste ---------- */
+  .on-about .ab-contrast { background: #F7F5F0; }
+  .on-about .ab-contrast-in { padding-top: 88px; padding-bottom: 88px; display: flex; flex-wrap: wrap; gap: 64px; align-items: center; }
+  .on-about .ab-seal { flex: 0 1 330px; min-width: 240px; display: flex; flex-direction: column; align-items: center; gap: 18px; margin: 0 auto; }
+  .on-about .ab-seal svg { max-width: 100%; height: auto; }
+  .on-about .ab-contrast-txt { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .on-about .ab-contrast-txt p { margin: 0; color: #5E564B; max-width: 600px; }
+  .on-about .ab-contrast-txt p strong { font-weight: 700; }
+  .on-about .ab-contrast-txt .ab-chips { gap: 12px; padding-top: 4px; }
+
+  /* ---------- Lo que nos distingue ---------- */
+  .on-about .pilsec { background: linear-gradient(180deg, #FBF4DC 0%, #fff 46%); }
+  .on-about .ab-pil-in { padding-top: 88px; padding-bottom: 96px; }
+  .on-about .g3 { gap: 32px; }
+  .on-about .pil { position: relative; overflow: hidden; aspect-ratio: 4 / 5; background: #2A2218; box-shadow: 0 22px 40px -24px rgba(60, 45, 15, .55); transition: transform .3s, box-shadow .3s; cursor: pointer; margin: 0; }
+  .on-about .pil:hover { transform: translateY(-6px); box-shadow: 0 30px 50px -24px rgba(60, 45, 15, .65); }
+  .on-about .pil img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .7s; }
+  .on-about .pil:hover img { transform: scale(1.05); }
+  .on-about .pil .sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(24, 18, 10, 0) 38%, rgba(24, 18, 10, .55) 62%, rgba(24, 18, 10, .92) 100%); }
+  .on-about .pil .tag { position: absolute; left: 18px; top: 18px; background: linear-gradient(135deg, #DCCBA0 0%, #BDA46F 55%, #A38A56 100%); color: #1B1515; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 8px 14px; }
+  .on-about .pil .bd { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 26px 28px; display: flex; flex-direction: column; gap: 10px; color: #fff; }
+  .on-about .pil .bd b { display: block; width: 44px; height: 2px; background: #DCCBA0; }
+  .on-about .pil .bd h3 { margin: 0; font-weight: 700; font-size: 26px; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+  .on-about .pil .bd p { margin: 0; font-size: 15px; line-height: 1.55; color: rgba(255, 255, 255, .86); }
+  .on-about .pil .rd { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #DCCBA0; border: 0; border-bottom: 1px solid #DCCBA0; align-self: flex-start; padding: 0 0 3px; background: none; font-family: inherit; cursor: pointer; }
+  .on-about .pil .rd:focus-visible { outline-color: #DCCBA0; }
+
+  /* ---------- Referencias ---------- */
+  .on-about .ab-refs { background: #F7F5F0; border-top: 1px solid #E7E2D8; }
+  .on-about .ab-refs-in { padding-top: 88px; padding-bottom: 88px; }
+  .on-about .rg { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; max-width: 1080px; margin: 0 auto; }
+  .on-about .rc { display: flex; flex-direction: column; padding: 0; text-align: left; font: inherit; color: inherit; background: #fff; border: 1px solid #E7E2D8; box-shadow: 0 22px 40px -30px rgba(60, 45, 15, .5); cursor: pointer; transition: transform .3s, box-shadow .3s; min-width: 0; }
+  .on-about .rc:hover { transform: translateY(-4px); box-shadow: 0 30px 48px -30px rgba(60, 45, 15, .6); }
+  .on-about .rc:focus-visible { outline: 2px solid #A38A56; outline-offset: 3px; }
+  .on-about .ri { display: block; position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #EFE7D2; border-bottom: 2px solid #DDBF6B; }
+  .on-about .ri img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .on-about .ri.fit { background: #F4F0E8; }
+  .on-about .ri.fit img { object-fit: contain; }
+  .on-about .rb { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 18px; flex: 1; }
+  .on-about .rt { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: #7E6637; }
+  .on-about .rs { display: flex; gap: 3px; }
+  .on-about .rb strong { font-size: 16px; font-weight: 700; line-height: 1.3; color: #1B1515; }
+  .on-about .rx { font-size: 14px; line-height: 1.5; color: #6F675E; }
+  .on-about .rb em { font-style: normal; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #7E6637; margin-top: auto; padding-top: 6px; }
+
+  /* ---------- Visítanos ---------- */
+  .on-about .ab-visit { background: #fff; }
+  .on-about .ab-visit-in { padding-top: 88px; padding-bottom: 88px; display: flex; flex-wrap: wrap; gap: 0; align-items: stretch; }
+  .on-about .ab-visit-pic { flex: 1 1 360px; min-width: 0; min-height: 420px; position: relative; overflow: hidden; }
+  .on-about .ab-visit-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .on-about .ab-visit-txt { flex: 1 1 440px; min-width: 0; background: #fff; border: 1px solid #E7E2D8; padding: 56px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+  .on-about .ab-visit-txt p { margin: 0; color: #5E564B; }
+  .on-about .ab-visit-txt .btn { align-self: flex-start; }
+
+  /* ---------- Responsivo (media queries del diseño) ---------- */
+  @media (max-width: 1000px) {
+    .on-about .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .on-about .fact:nth-child(3) { border-left: 0; }
+    .on-about .fact { border-top: 1px solid #E7E2D8; }
+    .on-about .fact:nth-child(-n+2) { border-top: 0; }
+  }
+  @media (max-width: 720px) {
+    .on-about .g3 { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 680px) {
+    /* En teléfono el texto de Visítanos no cabe con 56 px de relleno */
+    .on-about .ab-visit-txt { padding: 36px 24px; }
+    .on-about .ab-visit-pic { min-height: 320px; }
+  }
+  @media (max-width: 600px) {
+    .on-about .ab-hero h1 { font-size: 42px; line-height: 1.05; }
+  }
+  @media (max-width: 560px) {
+    /* Las cifras (GV-332) no caben a 52 px en dos columnas angostas */
+    .on-about .fact { padding: 28px 16px; }
+    .on-about .fact-n { font-size: clamp(26px, 8.4vw, 44px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .on-about .pil,
+    .on-about .pil img,
+    .on-about .rc { transition: none; }
+    .on-about .pil:hover,
+    .on-about .rc:hover { transform: none; }
+    .on-about .pil:hover img { transform: none; }
+  }
+
+  /* ---------- Visor de páginas (pvw del diseño) ---------- */
+  .on-doc { position: fixed; inset: 0; z-index: 200; background: rgba(27, 21, 21, .92); display: flex; flex-direction: column; font-family: var(--font-inter), system-ui, sans-serif; }
+  .on-doc-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; background: #fff; border-bottom: 1px solid #E7E2D8; }
+  .on-doc-bar strong { font-size: 16px; color: #1B1515; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .on-doc-bar button { flex: 0 0 auto; min-height: 44px; padding: 0 22px; border: 1px solid #C5AB78; background: #fff; color: #7E6637; font-weight: 600; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .on-doc-bar button:hover { background: #F7F5F0; }
+  .on-doc-bar button:focus-visible { outline: 2px solid #C5AB78; outline-offset: 3px; }
+  .on-doc-pages { flex: 1; overflow-y: auto; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .on-doc-pages:focus-visible { outline: 2px solid #DCCBA0; outline-offset: -4px; }
+  .on-doc-pages figure { margin: 0; width: 100%; max-width: 820px; }
+  .on-doc-pages img { display: block; width: 100%; height: auto; background: #fff; }
+  .on-doc-pages figcaption { text-align: center; color: #EADCB8; font-size: 12px; padding-top: 6px; }
+  @media (max-width: 680px) {
+    .on-doc-bar { padding: 8px 16px; }
+  }
+}
