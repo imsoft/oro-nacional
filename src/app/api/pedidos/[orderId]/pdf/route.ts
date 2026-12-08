@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getBankDetails, loadBroquelOrder } from '@/lib/orders/broquel';
 import { buildBroquelOrderPdf } from '@/lib/orders/broquel-pdf';
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
 
 // PDF del pedido (resumen con fotos, totales e instrucciones de pago).
 // Solo con el token secreto del pedido.
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!order) return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 });
 
     const bank = order.payment_method === 'Transferencia' ? await getBankDetails(admin) : null;
-    const bytes = await buildBroquelOrderPdf(order, bank, order.payment_link_url ?? null);
+    const bytes = await buildBroquelOrderPdf(order, bank, order.payment_link_url ?? null, await getCachedSiteContact());
     const fileName = `Pedido_${order.order_number}_Oro_Nacional.pdf`.replace(/[^A-Za-z0-9_.-]/g, '_');
 
     return new NextResponse(Buffer.from(bytes), {

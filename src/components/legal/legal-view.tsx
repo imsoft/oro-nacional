@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
-import { SITE_CONTACT } from "@/lib/site-contact";
 import { getLegalCompany } from "@/lib/legal-info";
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
 
 export type LegalFocus = "privacy" | "terms";
 
@@ -14,22 +14,23 @@ export type LegalFocus = "privacy" | "terms";
  * cada ruta (y a /privacy#cookies), con la actual marcada.
  */
 export async function LegalView({ locale, focus }: { locale: string; focus: LegalFocus }) {
-  const [t, legal] = await Promise.all([
+  const [t, legal, contact] = await Promise.all([
     getTranslations({ locale, namespace: "legalPage" }),
     // Razón social, domicilio fiscal y RFC de Configuración (store_settings);
     // si faltan, los de SITE_LEGAL en site-contact.ts
     getLegalCompany(),
+    getCachedSiteContact(),
   ]);
   const companyLine = legal.rfc ? `${legal.companyName} · RFC ${legal.rfc}` : legal.companyName;
 
   const vars = {
     company: legal.companyName,
     address: legal.address,
-    website: SITE_CONTACT.website,
-    email: SITE_CONTACT.email,
+    website: contact.website,
+    email: contact.email,
   };
   const mail = (chunks: ReactNode) => (
-    <a className="lg-a" href={SITE_CONTACT.emailHref}>
+    <a className="lg-a" href={contact.emailHref}>
       {chunks}
     </a>
   );

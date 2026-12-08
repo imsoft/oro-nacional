@@ -4,8 +4,8 @@ import Navbar from "@/components/shared/navbar";
 import Footer from "@/components/shared/footer";
 import { JsonLd, getBreadcrumbSchema } from "@/components/seo/json-ld";
 import { ICONS, InfoCta, InfoHeader, InfoIcon, InfoSection } from "@/components/info/info-parts";
-import { SITE_CONTACT } from "@/lib/site-contact";
 import { buildPageMetadata, localizedUrl, toSiteLocale } from "@/lib/seo";
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
 
 type Params = Promise<{ locale: string }>;
 
@@ -22,6 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  */
 const ShippingPage = async ({ params }: { params: Params }) => {
   const locale = toSiteLocale((await params).locale);
+  const contact = await getCachedSiteContact();
   const t = await getTranslations({ locale, namespace: "shipping" });
   const tFaq = await getTranslations({ locale, namespace: "faq" });
   const tFooter = await getTranslations({ locale, namespace: "site.footer" });
@@ -86,8 +87,8 @@ const ShippingPage = async ({ params }: { params: Params }) => {
               <InfoIcon>{ICONS.map}</InfoIcon>
               <div>
                 <span className="eyebrow">{t("store.address")}</span>
-                <span className="in-v">{SITE_CONTACT.fullAddress}</span>
-                <a className="in-a" href={SITE_CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer">
+                <span className="in-v">{contact.fullAddress}</span>
+                <a className="in-a" href={contact.mapsUrl} target="_blank" rel="noopener noreferrer">
                   {t("store.maps")}
                 </a>
               </div>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
 import { getWhatsAppHref } from "@/lib/whatsapp";
 
 /**
@@ -149,7 +149,7 @@ export const ICONS = {
 };
 
 /** Llamado final con WhatsApp y Contacto. */
-export function InfoCta({
+export async function InfoCta({
   title,
   text,
   whatsappLabel,
@@ -160,7 +160,7 @@ export function InfoCta({
   whatsappLabel: string;
   contactLabel: string;
 }) {
-  const whatsapp = getWhatsAppHref(SITE_CONTACT.phone);
+  const whatsapp = getWhatsAppHref((await getCachedSiteContact()).phone);
   return (
     <section className="wrap" aria-labelledby="in-cta-t">
       <div className="in-cta">

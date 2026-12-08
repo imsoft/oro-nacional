@@ -69,14 +69,14 @@ src/
     payment-links/     enlaces de pago e intereses de meses (installments.ts)
     product-import/    plantilla Excel y lectura de la importación masiva
     email/resend.ts    envío de todos los correos
-    site-contact.ts    teléfono, correo, dirección y redes: fuente única
+    site-contact.ts    teléfono, correo, dirección y redes de respaldo (Configuración manda; ver site-contact-cache.ts)
     seo.ts, whatsapp.ts
   stores/      cart-store (persist v2, precios en MXN), favorites-store, auth-store
   contexts/currency-context.tsx  MXN/USD para mostrar precios
   types/       tipos por dominio
 messages/es.json, messages/en.json   todos los textos de la interfaz
 emails/        plantillas react-email; emails/components/email-layout.tsx es el diseño común
-supabase/migrations/       migraciones SQL numeradas (la última es 060)
+supabase/migrations/       migraciones SQL numeradas (la última es 066)
 supabase/email-templates/  plantillas HTML de Auth para pegar en el panel de Supabase
 docs/          guías antiguas de configuración (pueden estar desactualizadas)
 ```
@@ -98,7 +98,7 @@ docs/          guías antiguas de configuración (pueden estar desactualizadas)
 - **El checkout no confía en el navegador.** El cliente manda solo producto, talla y cantidad; `/api/checkout` resuelve precios y total en el servidor. El webhook de Stripe es quien marca un pedido como pagado (`finalizePaidOrder`).
 - **Meses con intereses.** Son enlaces de pago con plazo fijo de 3, 6 o 12 meses (mínimos $300, $600 y $1,200). El total se "infla" para cubrir la comisión de Stripe más IVA: `total = base / (1 − tasa × 1.16)`. La lógica vive en `src/lib/payment-links/installments.ts`. Stripe Checkout no permite fijar el plazo, por eso existe la página propia `/pago/[orderId]`, que confirma el PaymentIntent con `plan: { type: 'fixed_count', ... }`. Solo tarjetas de crédito mexicanas. En los textos siempre es "meses **con** intereses", nunca "sin intereses".
 - **Importación desde Excel** (`/admin/productos/importar`): una fila por talla, agrupadas por la columna Clave; fotos en un ZIP enlazadas por nombre de archivo; los precios vacíos se calculan con la calculadora. Si agregas un campo al producto, actualiza `src/lib/product-import/columns.ts`, `template.ts` y `parse.ts`.
-- **Contacto oficial.** Teléfono y WhatsApp 33 1608 3664. Cámbialo solo en `src/lib/site-contact.ts` (y en `store_settings` si aplica), nunca escrito a mano en componentes.
+- **Contacto oficial.** Teléfono y WhatsApp 33 1608 3664. Desde la migración 066 el teléfono, correo, dirección, redes y horario se editan en el panel (Configuración, `store_settings`) y `src/lib/site-contact.ts` es el respaldo. En el servidor léelos con `getCachedSiteContact()` y en el navegador con `useSiteContact()`; nunca escritos a mano en componentes.
 - **Correos.** Todos usan `EmailLayout` (tema claro, logo, pie con contacto). Los asuntos van en español y sin emojis. Hay correo por cada cambio de estado del pedido.
 
 ## Convenciones

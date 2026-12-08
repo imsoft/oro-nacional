@@ -85,7 +85,6 @@ export const PANEL_SECTIONS: PanelSection[] = [
       { label: "Categorías del blog", href: "/admin/blog/categorias" },
       { label: "Páginas y orden", href: "/admin/paginas" },
       { label: "Referencias", href: "/admin/referencias" },
-      { label: "Fotos de la portada", href: "/admin/hero" },
     ],
   },
   {

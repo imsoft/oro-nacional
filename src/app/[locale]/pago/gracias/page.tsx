@@ -8,7 +8,7 @@ import { CheckCircle2, Home, Mail, MessageCircle } from "lucide-react";
 import Navbar from "@/components/shared/navbar";
 import Footer from "@/components/shared/footer";
 import { Button } from "@/components/ui/button";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { useSiteContact } from "@/contexts/site-contact-context";
 
 /**
  * Página a la que Stripe Checkout regresa al cliente tras pagar un enlace de
@@ -16,6 +16,7 @@ import { SITE_CONTACT } from "@/lib/site-contact";
  */
 const ThanksContent = () => {
   const t = useTranslations("paymentLink");
+  const contact = useSiteContact();
   const searchParams = useSearchParams();
   // Solo se muestra el número de pedido (formato ORO-YYYYMMDD-XXXX)
   const rawOrder = searchParams.get("order") || "";
@@ -56,7 +57,7 @@ const ThanksContent = () => {
             </Button>
             <Button asChild variant="outline">
               <a
-                href={`https://wa.me/${SITE_CONTACT.phoneE164.replace(/\D/g, "")}`}
+                href={`https://wa.me/${contact.phoneE164.replace(/\D/g, "")}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >

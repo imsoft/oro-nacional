@@ -23,7 +23,7 @@ import {
   type PDFImage,
   type PDFPage,
 } from "pdf-lib";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { DEFAULT_SITE_CONTACT, type SiteContactInfo } from "@/lib/site-contact-settings";
 import { DEFAULT_PAIR_DISCOUNT_TIERS } from "./discounts";
 import type { BroquelCatalog, BroquelFamily, BroquelModel, BroquelPackage } from "./types";
 
@@ -52,6 +52,8 @@ export interface CatalogPdfData {
   families: Map<string, { name: string; nameEn: string | null; sort: number }>;
   /** Fecha de los precios */
   date: Date;
+  /** Contacto vigente (Configuración con site-contact.ts de respaldo) */
+  contact: SiteContactInfo;
 }
 
 /** Opción de la cotización por presupuesto: clave → pares. */
@@ -95,7 +97,9 @@ const CELL_W = CW / COLS;
 const YMAX = PH - 70;
 
 // ---------- Textos ----------
-const TX = {
+/** Textos con el contacto vigente (Configuración, migración 066). */
+function makeTexts(SITE_CONTACT: SiteContactInfo) {
+  return {
   es: {
     catalogTitle: "Catálogo digital",
     catalogLine: "MODELOS DISPONIBLES 2026",
@@ -226,7 +230,8 @@ const TX = {
     docTitle: { catalog: "Digital catalog 2026", upcoming: "Upcoming models 2026" },
   },
 };
-type Texts = (typeof TX)["es"];
+}
+type Texts = ReturnType<typeof makeTexts>["es"];
 
 // ---------- Utilidades ----------
 
@@ -333,6 +338,8 @@ class ImageCache {
 type Align = "left" | "center" | "right";
 
 class Kit {
+  /** Contacto vigente para pies y portada */
+  contact: SiteContactInfo = DEFAULT_SITE_CONTACT;
   page!: PDFPage;
   pages = 0;
   constructor(
@@ -469,7 +476,7 @@ function header(k: Kit, title: string, label: string): number {
 async function footer(k: Kit, t: Texts) {
   k.line(X0, 800, 461, C.rule);
   k.sparkle(473, 800, 4.5, C.title);
-  const contact = `${SITE_CONTACT.website.toUpperCase()}  ·  WHATSAPP ${SITE_CONTACT.phoneDisplay}`;
+  const contact = `${k.contact.website.toUpperCase()}  ·  WHATSAPP ${k.contact.phoneDisplay}`;
   k.text(contact, X0, 815, 6.2, k.f.sans, C.gold, "left", 1.4);
   k.text(t.page(k.pages), 461, 815, 6.2, k.f.sans, C.measure, "right", 1.2);
   await drawLogo(k, 500, 782, 34);
@@ -501,9 +508,9 @@ async function coverPage(k: Kit, script: string, line: string, pillText: string)
   k.text(pillText, mx, 281.6, 6.6, k.f.bold, C.script, "center", 2.6);
   // Franja inferior: se tapa la de la foto (traía otro teléfono) con los datos de site-contact
   k.rect(0, 791, PW, PH - 791, C.white);
-  k.text(SITE_CONTACT.instagramHandle.replace("@", "").toUpperCase(), 30, 815, 6.6, k.f.sans, C.cover, "left", 4.4);
-  k.text(`WHATSAPP ${SITE_CONTACT.phoneDisplay}`, 196, 815, 6.6, k.f.sans, C.cover, "left", 3.4);
-  k.text(SITE_CONTACT.website.toUpperCase(), 372, 815, 6.6, k.f.sans, C.cover, "left", 2.4);
+  k.text(k.contact.instagramHandle.replace("@", "").toUpperCase(), 30, 815, 6.6, k.f.sans, C.cover, "left", 4.4);
+  k.text(`WHATSAPP ${k.contact.phoneDisplay}`, 196, 815, 6.6, k.f.sans, C.cover, "left", 3.4);
+  k.text(k.contact.website.toUpperCase(), 372, 815, 6.6, k.f.sans, C.cover, "left", 2.4);
   await drawLogo(k, 526, 797, 32);
 }
 
@@ -780,8 +787,8 @@ async function howToBuyPage(k: Kit, data: CatalogPdfData, t: Texts, locale: PdfL
   });
   y += 6;
   const contact = [
-    `WhatsApp ${SITE_CONTACT.phoneIntlDisplay}  ·  ${SITE_CONTACT.email}  ·  ${SITE_CONTACT.website}`,
-    `${SITE_CONTACT.streetAddress}, ${SITE_CONTACT.city}, ${SITE_CONTACT.state}`,
+    `WhatsApp ${k.contact.phoneIntlDisplay}  ·  ${k.contact.email}  ·  ${k.contact.website}`,
+    `${k.contact.streetAddress}, ${k.contact.city}, ${k.contact.state}`,
   ];
   contact.forEach((l) => {
     k.text(l, X0, y, 8.4, k.f.bold, C.ink2);
@@ -800,8 +807,9 @@ async function howToBuyPage(k: Kit, data: CatalogPdfData, t: Texts, locale: PdfL
 
 /** Catálogo digital: portada, cómo comprar (descuentos, paquetes y contacto) y modelos disponibles por familia con su precio por par. */
 export async function buildDigitalCatalogPdf(data: CatalogPdfData, locale: PdfLocale): Promise<Uint8Array> {
-  const t = TX[locale];
+  const t = makeTexts(data.contact)[locale];
   const k = await Kit.create(t.docTitle.catalog);
+  k.contact = data.contact;
   const fams = [...data.catalog.families]
     .filter((f) => f.disponibles.length > 0)
     .sort((a, b) => a.sortDisponibles - b.sortDisponibles);
@@ -833,8 +841,9 @@ export async function buildDigitalCatalogPdf(data: CatalogPdfData, locale: PdfLo
 
 /** Próximos modelos: portada y modelos próximos por familia, sin precio. */
 export async function buildUpcomingPdf(data: CatalogPdfData, locale: PdfLocale): Promise<Uint8Array> {
-  const t = TX[locale];
+  const t = makeTexts(data.contact)[locale];
   const k = await Kit.create(t.docTitle.upcoming);
+  k.contact = data.contact;
   const fams = [...data.catalog.families]
     .filter((f) => f.proximos.length > 0)
     .sort((a, b) => (a.sortProximos ?? 9999) - (b.sortProximos ?? 9999) || a.sortDisponibles - b.sortDisponibles);
@@ -907,9 +916,10 @@ async function packageIntro(k: Kit, t: Texts, pkg: BroquelPackage, y: number, wi
 export async function buildPackagePdf(data: CatalogPdfData, locale: PdfLocale, pairs: number): Promise<Uint8Array | null> {
   const pkg = data.catalog.packages.find((p) => p.pairs === pairs);
   if (!pkg) return null;
-  const t = TX[locale];
+  const t = makeTexts(data.contact)[locale];
   const title = t.pkName(pkg.pairs);
   const k = await Kit.create(title);
+  k.contact = data.contact;
   const groups = groupContents(data, pkg.contents, locale, t, false);
   const modelsCount = groups.reduce((s, g) => s + g.cells.length, 0);
   await k.img.preload([
@@ -934,9 +944,10 @@ export async function buildBudgetQuotePdf(
   locale: PdfLocale,
   quote: { pairs: number; budget: number; discount: number; options: QuoteOption[] }
 ): Promise<Uint8Array> {
-  const t = TX[locale];
+  const t = makeTexts(data.contact)[locale];
   const title = t.quoteTitle(quote.pairs);
   const k = await Kit.create(`${title} - ${t.quoteLabel}`);
+  k.contact = data.contact;
   const pkg = data.catalog.packages.find((p) => p.pairs === quote.pairs) ?? null;
   const optionGroups = quote.options.map((o) => groupContents(data, o.contents, locale, t, true));
   await k.img.preload([

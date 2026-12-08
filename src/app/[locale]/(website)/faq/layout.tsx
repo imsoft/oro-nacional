@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { JsonLd, getFAQSchema, getBreadcrumbSchema } from "@/components/seo/json-ld";
 import { buildPageMetadata, localizedUrl, toSiteLocale } from "@/lib/seo";
 import { faqCategories, faqValues } from "./faq-data";
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
 
 type Params = Promise<{
   locale: string;
@@ -27,7 +28,8 @@ export default async function PreguntasFrecuentesLayout({
   // datos de contacto) que muestra la página.
   const t = await getTranslations({ locale, namespace: "faq" });
   const tFooter = await getTranslations({ locale, namespace: "site.footer" });
-  const values = faqValues(tFooter("hours"));
+  const contact = await getCachedSiteContact();
+  const values = faqValues(contact.hours[locale] || tFooter("hours"), contact);
   const allFaqs = faqCategories.flatMap((category) =>
     category.questions.map((key) => ({
       question: t(`questions.${key}.q`),

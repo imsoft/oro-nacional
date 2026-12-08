@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getBroquelCatalog } from "./server";
 import type { CatalogPdfData, PdfModel } from "./catalog-pdf";
 import type { BroquelCatalog } from "./types";
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
 
 if (typeof window !== "undefined") {
   throw new Error("broquel-catalog/pdf-data solo puede usarse en el servidor");
@@ -69,7 +70,7 @@ export async function catalogPdfData(catalog: BroquelCatalog): Promise<CatalogPd
     }
   }
 
-  return { catalog, models, families, date: new Date() };
+  return { catalog, models, families, date: new Date(), contact: await getCachedSiteContact() };
 }
 
 /** Catálogo del día listo para los PDF. */

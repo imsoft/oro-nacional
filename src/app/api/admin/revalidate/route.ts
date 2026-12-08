@@ -29,7 +29,8 @@ export async function POST(request: Request) {
   if (!paths) return NextResponse.json({ error: "Destino no válido" }, { status: 400 });
 
   revalidateLocalized(paths);
-  if (target === "catalog" || target === "pdfs") revalidateCatalogPdfs();
+  // Los PDF del catálogo también llevan teléfono, correo y dirección
+  if (target === "catalog" || target === "pdfs" || target === "contact") revalidateCatalogPdfs();
   if (target === "catalog") {
     // La escala de descuento se cita en textos de todo el sitio (barra de avisos, FAQ…)
     revalidateTag(DISCOUNT_TIERS_TAG, { expire: 0 });

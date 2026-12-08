@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getStripeClient } from "@/lib/stripe/client";
 import { getWhatsAppHref } from "@/lib/whatsapp";
-import { SITE_CONTACT } from "@/lib/site-contact";
+import { useSiteContact } from "@/contexts/site-contact-context";
 
 interface LinkInfo {
   orderNumber: string;
@@ -206,6 +206,7 @@ function PaymentForm({ orderId, info }: { orderId: string; info: LinkInfo }) {
 
 export default function PaymentLinkPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = use(params);
+  const contact = useSiteContact();
   const t = useTranslations("paymentLink.pay");
   const router = useRouter();
   const [info, setInfo] = useState<LinkInfo | null>(null);
@@ -251,7 +252,7 @@ export default function PaymentLinkPage({ params }: { params: Promise<{ orderId:
   }, [orderId, router]);
 
   const contactHref =
-    getWhatsAppHref(SITE_CONTACT.phone, info ? t("whatsappMessage", { order: info.orderNumber }) : undefined) ??
+    getWhatsAppHref(contact.phone, info ? t("whatsappMessage", { order: info.orderNumber }) : undefined) ??
     "/contact";
 
   const notice = (title: string, body: string) => (

@@ -6,7 +6,7 @@ import { readFile } from 'fs/promises';
 import path from 'path';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
 import type { BankDetails, BroquelOrder } from './broquel';
-import { SITE_CONTACT } from '@/lib/site-contact';
+import { DEFAULT_SITE_CONTACT, type SiteContactInfo } from '@/lib/site-contact-settings';
 
 const GOLD = rgb(0x7e / 255, 0x66 / 255, 0x37 / 255);
 const INK = rgb(0x1b / 255, 0x15 / 255, 0x15 / 255);
@@ -17,7 +17,9 @@ const PANEL = rgb(0xfb / 255, 0xf8 / 255, 0xee / 255);
 const A4: [number, number] = [595.28, 841.89];
 const M = 44; // margen
 
-const TX = {
+/** Textos con el contacto vigente (Configuración, migración 066). */
+function makeTexts(SITE_CONTACT: SiteContactInfo) {
+  return {
   es: {
     title: 'Resumen de pedido',
     order: 'Pedido',
@@ -99,6 +101,8 @@ const TX = {
     currency: 'Prices in Mexican pesos (MXN), VAT included.',
   },
 };
+}
+
 
 // Las fuentes estándar del PDF usan WinAnsi: se cambian los caracteres que no tiene
 const WINANSI_EXTRA = '–—‘’“”•€…';
@@ -160,10 +164,11 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
 export async function buildBroquelOrderPdf(
   order: BroquelOrder,
   bank: BankDetails | null,
-  payUrl: string | null
+  payUrl: string | null,
+  contact: SiteContactInfo = DEFAULT_SITE_CONTACT
 ): Promise<Uint8Array> {
   const locale = order.locale === 'en' ? 'en' : 'es';
-  const t = TX[locale];
+  const t = makeTexts(contact)[locale];
   const doc = await PDFDocument.create();
   doc.setTitle(safe(`${t.title} ${order.order_number} - Oro Nacional`));
   doc.setAuthor('Oro Nacional');
@@ -323,7 +328,7 @@ export async function buildBroquelOrderPdf(
   const pages = doc.getPages();
   pages.forEach((p, i) => {
     const footer = safe(
-      `Oro Nacional · ${SITE_CONTACT.streetAddress}, ${SITE_CONTACT.city}, ${SITE_CONTACT.state} · WhatsApp ${SITE_CONTACT.phoneIntlDisplay} · ${SITE_CONTACT.website}`
+      `Oro Nacional · ${contact.streetAddress}, ${contact.city}, ${contact.state} · WhatsApp ${contact.phoneIntlDisplay} · ${contact.website}`
     );
     const size = 7.5;
     const fw = font.widthOfTextAtSize(footer, size);

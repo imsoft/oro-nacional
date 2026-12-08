@@ -1,4 +1,5 @@
 import { SITE_CONTACT } from "@/lib/site-contact";
+import type { SiteContactInfo } from "@/lib/site-contact-settings";
 
 // Categorías y preguntas del FAQ (claves de traducción bajo el namespace `faq`).
 // Se comparte entre la página (contenido visible) y el layout (schema FAQPage)
@@ -40,13 +41,14 @@ export const faqCategories = [
 
 /**
  * Valores que se insertan en las respuestas. El contacto sale siempre de
- * src/lib/site-contact.ts; el horario, del texto del pie (site.footer.hours).
+ * Configuración (con src/lib/site-contact.ts de respaldo); el horario, de
+ * Configuración o del texto del pie (site.footer.hours).
  */
-export function faqValues(hours: string) {
+export function faqValues(hours: string, contact: Pick<SiteContactInfo, "fullAddress" | "phoneDisplay" | "email"> = SITE_CONTACT) {
   return {
-    address: SITE_CONTACT.fullAddress,
-    phone: SITE_CONTACT.phoneDisplay,
-    email: SITE_CONTACT.email,
+    address: contact.fullAddress,
+    phone: contact.phoneDisplay,
+    email: contact.email,
     hours,
   };
 }

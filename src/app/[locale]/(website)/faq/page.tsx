@@ -4,6 +4,7 @@ import Footer from "@/components/shared/footer";
 import { InfoCta, InfoHeader } from "@/components/info/info-parts";
 import { toSiteLocale } from "@/lib/seo";
 import { faqCategories, faqValues } from "./faq-data";
+import { getCachedSiteContact } from "@/lib/site-contact-cache";
 
 type Params = Promise<{ locale: string }>;
 
@@ -16,7 +17,8 @@ const FAQPage = async ({ params }: { params: Params }) => {
   const locale = toSiteLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "faq" });
   const tFooter = await getTranslations({ locale, namespace: "site.footer" });
-  const values = faqValues(tFooter("hours"));
+  const contact = await getCachedSiteContact();
+  const values = faqValues(contact.hours[locale] || tFooter("hours"), contact);
 
   return (
     <>

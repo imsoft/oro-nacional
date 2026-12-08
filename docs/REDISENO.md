@@ -130,9 +130,26 @@ Requiere `supabase/migrations/064_store_rules.sql`; sin ella todo usa los valore
 - **Pedidos con tarjeta sin pagar:** se cancelan (nunca se borran) después de los días elegidos.
 - **PDF del catálogo, próximos y paquetes:** `/api/catalogo/pdf/{es|en}/{catalogo-digital|proximos|paquete-N}`, generados con los modelos del día (pdf-lib), en caché una hora y regenerados al cambiar el catálogo o los paquetes; si fallan, redirigen a los PDF fijos de `public/rediseno/pdf`. En el panel, «3 opciones por presupuesto» arma cotizaciones con precios del servidor. Las fotos que no sean JPG o PNG se convierten al subirlas.
 
+## Fotos, enlaces y referencias (migración 065)
+
+Con la 063 y la 065, el modo edición también cambia fotos (subir, elegir, recorte vertical y texto alternativo) y enlaces de Inicio, Nosotros, Contacto y Blog (lugares registrados en `src/lib/site-content/media.ts`). Las referencias de Nosotros se administran en Contenido → «Referencias» (`site_references`). «Publicar cambios» publica textos, secciones, fotos y enlaces. La pestaña vieja «Fotos de la portada» (`hero_images`) se quitó: el inicio nuevo no la usa y `/admin/hero` lleva a «Páginas y orden».
+
+## Panel: lo que faltaba del diseño (migración 066)
+
+- **Contacto en Configuración:** teléfono, correo, dirección, Instagram, Facebook, TikTok y horario (es/en) salen de `store_settings`, con `site-contact.ts` de respaldo, en todo el sitio, los correos, el JSON-LD y los PDF (`getCachedSiteContact`, etiqueta `site-contact`).
+- **Descuento por pago en efectivo en mostrador**, **contraseña de Precios** verificada en el servidor (hash en `admin_private_settings`) y botón «Bloquear».
+- **Pedidos:** «Confirmar pago» para transferencias (mismo camino que pasar a Procesando: correo al cliente y existencias) y «Marcar enviado» con guía.
+- **Link de pago:** «Correo» (envía el link al cliente) y «Cancelar» (expira la sesión de Stripe).
+- **Clientes:** pantalla con Próximos modelos, Pedido realizado y Resolver preguntas, con búsqueda y exportación a Excel.
+- **Fuera de alcance (integraciones externas):** cotización y guías automáticas de DHL, facturación CFDI y sincronizar existencias con el sistema SIA.
+
+## Migraciones del rediseño
+
+Se corren en el SQL Editor de Supabase, en orden; todas se pueden correr más de una vez: 061 (prospectos), 062 (pago), 063 (textos y secciones), 064 (reglas de la tienda y paquetes), 065 (fotos, enlaces y referencias), 066 (contacto, efectivo, contraseña de Precios).
+
 ## Pendiente del cliente
 
-Todo se captura en el panel, en Configuración (migraciones 062 y 064); mientras tanto el sitio usa valores de respaldo.
+Todo se captura en el panel, en Configuración (migraciones 062, 064 y 066); mientras tanto el sitio usa valores de respaldo.
 
 - Datos bancarios para transferencia: banco, beneficiario y CLABE.
 - Costo de envío: fijo, gratis a partir de cierto monto, o vacío para "por confirmar".
