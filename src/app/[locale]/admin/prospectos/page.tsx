@@ -9,6 +9,7 @@ import { adminFetch, errorText } from "@/lib/admin/client";
 import { getWhatsAppHref } from "@/lib/whatsapp";
 import type { CatalogLead, LeadStatus } from "@/lib/admin/types";
 import { PanelError, PanelLoading, Pill, refreshPanelBadges, shortDate, type PillTone } from "@/components/admin/panel/ui";
+import { ConfirmDialog } from "@/components/admin/panel/kit";
 
 const STATUS: Record<LeadStatus, { label: string; tone: PillTone; desc: string; color: string; bg: string }> = {
   nuevo: { label: "Nuevos", tone: "org", desc: "Aún sin contactar", color: "#7E6637", bg: "#F1EBDB" },
@@ -64,6 +65,8 @@ export default function ProspectosAdmin() {
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CatalogLead | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(() => {
     adminFetch<{ leads: CatalogLead[] }>("/api/admin/leads")
@@ -110,6 +113,24 @@ export default function ProspectosAdmin() {
       toast.error("No se pudo guardar", { description: errorText(e) });
     } finally {
       setSaving(null);
+    }
+  };
+
+  const remove = async (lead: CatalogLead) => {
+    setDeleting(true);
+    try {
+      await adminFetch<{ success: boolean }>("/api/admin/leads", {
+        method: "DELETE",
+        body: JSON.stringify({ id: lead.id }),
+      });
+      setLeads((prev) => (prev ?? []).filter((l) => l.id !== lead.id));
+      setPendingDelete(null);
+      toast.success(`Prospecto ${lead.name} borrado`);
+      refreshPanelBadges();
+    } catch (e) {
+      toast.error("No se pudo borrar", { description: errorText(e) });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -173,8 +194,8 @@ export default function ProspectosAdmin() {
       </div>
 
       <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla de prospectos">
-        <div style={{ minWidth: 940 }}>
-          <div className="row h" style={{ gridTemplateColumns: "minmax(140px,1fr) 150px 70px 130px minmax(180px,1.3fr) 96px 120px" }}>
+        <div style={{ minWidth: 1010 }}>
+          <div className="row h" style={{ gridTemplateColumns: "minmax(140px,1fr) 150px 70px 130px minmax(180px,1.3fr) 96px 190px" }}>
             <span>Nombre</span>
             <span>WhatsApp</span>
             <span className="num">Veces</span>
@@ -197,7 +218,7 @@ export default function ProspectosAdmin() {
                 <div
                   key={lead.id}
                   className="row"
-                  style={{ gridTemplateColumns: "minmax(140px,1fr) 150px 70px 130px minmax(180px,1.3fr) 96px 120px" }}
+                  style={{ gridTemplateColumns: "minmax(140px,1fr) 150px 70px 130px minmax(180px,1.3fr) 96px 190px" }}
                 >
                   <span style={{ minWidth: 0 }}>
                     <strong>{lead.name}</strong>
@@ -266,6 +287,15 @@ export default function ProspectosAdmin() {
                         WhatsApp
                       </a>
                     )}
+                    <button
+                      type="button"
+                      className="btn btn-red btn-sm"
+                      aria-label={`Borrar prospecto ${lead.name}`}
+                      disabled={saving === lead.id || deleting}
+                      onClick={() => setPendingDelete(lead)}
+                    >
+                      Borrar
+                    </button>
                   </span>
                 </div>
               );
@@ -278,6 +308,23 @@ export default function ProspectosAdmin() {
         otra vez con el mismo número, se suma a «Veces». Al abrir WhatsApp de un prospecto nuevo se marca como
         contactado. <Pill tone="org">Nuevo</Pill> cuenta en el menú.
       </p>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && !deleting && setPendingDelete(null)}
+        title="Borrar prospecto"
+        confirmLabel="Borrar prospecto"
+        busy={deleting}
+        busyLabel="Borrando…"
+        onConfirm={() => pendingDelete && remove(pendingDelete)}
+      >
+        {pendingDelete && (
+          <p>
+            Se borrará a <strong>{pendingDelete.name}</strong> ({formatPhone(pendingDelete.phone)}) de la lista de
+            «Avísame». Esta acción no se puede deshacer.
+          </p>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

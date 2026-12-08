@@ -120,14 +120,13 @@ export async function updateUserRole(
  * Delete a user (admin only) — NOT SUPPORTED FROM THE CLIENT.
  *
  * Deleting a user requires removing the row in `auth.users`, which can only
- * be done with the service role key (`supabase.auth.admin.deleteUser`) from a
- * server-side route that verifies the caller is an admin. The previous
- * implementation only deleted the `profiles` row, leaving the auth user able
- * to sign in with a broken account, so it was removed on purpose.
+ * be done with the service role key. The panel uses the admin-protected route
+ * `DELETE /api/admin/users` (src/app/api/admin/users/route.ts), which checks
+ * the rules (not yourself, never the last admin), keeps the orders unlinked
+ * and calls `auth.admin.deleteUser`. Role changes go through
+ * `PATCH /api/admin/users` as well.
  *
- * This function has no callers. To support user deletion, add an
- * admin-protected API route that calls `auth.admin.deleteUser(userId)` and
- * let the foreign keys cascade to `profiles` and related data.
+ * This function has no callers and is kept so old imports fail loudly.
  */
 export async function deleteUser(
   userId: string

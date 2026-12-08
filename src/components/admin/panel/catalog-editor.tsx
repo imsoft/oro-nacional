@@ -17,6 +17,7 @@ export function CatalogEditor({
   onSave,
   onPhoto,
   onClose,
+  onDelete,
 }: {
   model: AdminCatalogModel;
   families: BroquelFamilyRow[];
@@ -25,6 +26,8 @@ export function CatalogEditor({
   onSave: (patch: CatalogModelPatch) => void;
   onPhoto: (changes: Partial<AdminCatalogModel>) => void;
   onClose: () => void;
+  /** Pide borrar el modelo (la pantalla confirma y llama a la API). */
+  onDelete?: () => void;
 }) {
   const [f, setF] = useState({
     name_es: model.name_es,
@@ -258,13 +261,24 @@ export function CatalogEditor({
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
         <button type="button" className="btn btn-pri" onClick={submit} disabled={busy}>
           {busy ? "Guardando…" : "Guardar modelo"}
         </button>
         <button type="button" className="btn btn-line" onClick={onClose}>
           Cerrar
         </button>
+        {onDelete && (
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={onDelete}
+            disabled={busy || !!uploading}
+            style={{ marginLeft: "auto" }}
+          >
+            Borrar modelo
+          </button>
+        )}
       </div>
     </div>
   );

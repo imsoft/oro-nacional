@@ -141,3 +141,111 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 
   return NextResponse.json({ success: true, model: data });
 }
+
+/** Bucket de las fotos que se suben desde el panel (ver ./photo/route.ts). */
+const PHOTO_BUCKET = "product-images";
+const PHOTO_MARKER = `/storage/v1/object/public/${PHOTO_BUCKET}/`;
+
+/**
+ * Ruta dentro del bucket de una foto subida desde el panel. Las fotos de la
+ * siembra (/rediseno/...) son archivos estáticos del sitio y no se tocan.
+ */
+function storagePath(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const at = url.indexOf(PHOTO_MARKER);
+  if (at < 0) return null;
+  const path = decodeURIComponent(url.slice(at + PHOTO_MARKER.length).split("?")[0]);
+  return path.startsWith("broqueles/") ? path : null;
+}
+
+/**
+ * Borra un modelo del catálogo. Solo administradores.
+ *
+ * Solo se permite si el modelo no aparece en ningún pedido (líneas de modelo
+ * o de paquete personalizado: order_items.model_code) ni en el contenido de un
+ * paquete listo (broquel_packages.contents, del que también se descuenta el
+ * inventario de los pedidos de paquete). Si aparece, responde 409 y sugiere
+ * ocultarlo (descontinuado).
+ *
+ * Se borra la ficha de broquel_catalog y sus fotos subidas al Storage. La
+ * subcategoría interna con sus costos se conserva: vuelve a la lista de
+ * «Agregar modelo» por si se quiere dar de alta otra vez.
+ */
+export async function DELETE(request: Request, { params }: { params: Promise<{ code: string }> }) {
+  const guard = await guardAdmin(request);
+  if (!guard.ok) return guard.response;
+  const { admin } = guard;
+  const modelCode = decodeURIComponent((await params).code);
+
+  const { data: model, error: readError } = await admin
+    .from("broquel_catalog")
+    .select("id, code, photo_path, photo_full_path, face_photo_path")
+    .eq("code", modelCode)
+    .maybeSingle();
+  if (readError) {
+    console.error("[admin/catalog] borrar (lectura):", readError);
+    return NextResponse.json({ error: "No se pudo leer el modelo" }, { status: 500 });
+  }
+  if (!model) return NextResponse.json({ error: "El modelo no existe" }, { status: 404 });
+
+  // ¿Aparece en algún pedido? (también product_sku, que guarda la clave en las líneas de modelo)
+  const [byCode, bySku, packagesRes] = await Promise.all([
+    admin.from("order_items").select("order_id", { count: "exact", head: true }).eq("model_code", modelCode),
+    admin
+      .from("order_items")
+      .select("order_id", { count: "exact", head: true })
+      .eq("line_kind", "modelo")
+      .eq("product_sku", modelCode),
+    admin.from("broquel_packages").select("pairs, contents"),
+  ]);
+  if (byCode.error || bySku.error) {
+    console.error("[admin/catalog] borrar (pedidos):", byCode.error ?? bySku.error);
+    return NextResponse.json({ error: "No se pudo comprobar si el modelo está en pedidos" }, { status: 500 });
+  }
+  // Sin la migración 064 la tabla de paquetes no existe (42P01): no hay paquetes que revisar
+  if (packagesRes.error && packagesRes.error.code !== "42P01") {
+    console.error("[admin/catalog] borrar (paquetes):", packagesRes.error);
+    return NextResponse.json({ error: "No se pudo comprobar los paquetes" }, { status: 500 });
+  }
+
+  const inOrders = Math.max(byCode.count ?? 0, bySku.count ?? 0);
+  if (inOrders > 0) {
+    return NextResponse.json(
+      {
+        error: `${modelCode} aparece en ${inOrders === 1 ? "1 línea de pedido" : `${inOrders} líneas de pedido`} y no se puede borrar. Márcalo como «Oculto» (descontinuado) para quitarlo del catálogo sin perder el historial.`,
+      },
+      { status: 409 }
+    );
+  }
+  const packages = ((packagesRes.data ?? []) as { pairs: number; contents: Record<string, unknown> | null }[])
+    .filter((p) => p.contents && Object.prototype.hasOwnProperty.call(p.contents, modelCode))
+    .map((p) => p.pairs)
+    .sort((a, b) => a - b);
+  if (packages.length > 0) {
+    return NextResponse.json(
+      {
+        error: `${modelCode} forma parte del paquete de ${packages.join(", ")} pares (los pedidos de paquete lo usan para descontar inventario) y no se puede borrar. Quítalo del paquete o márcalo como «Oculto» (descontinuado).`,
+      },
+      { status: 409 }
+    );
+  }
+
+  const { error } = await admin.from("broquel_catalog").delete().eq("id", model.id);
+  if (error) {
+    console.error("[admin/catalog] borrar:", error);
+    return NextResponse.json({ error: "No se pudo borrar el modelo" }, { status: 500 });
+  }
+
+  // Fotos del Storage (si falla, el modelo ya se borró: solo queda el archivo huérfano)
+  const paths = Array.from(
+    new Set([model.photo_path, model.photo_full_path, model.face_photo_path].map(storagePath).filter((p): p is string => !!p))
+  );
+  if (paths.length > 0) {
+    const { error: storageError } = await admin.storage.from(PHOTO_BUCKET).remove(paths);
+    if (storageError) console.error("[admin/catalog] borrar fotos:", storageError, paths);
+  }
+
+  revalidateLocalized(CATALOG_PATHS);
+  revalidateCatalogPdfs();
+  return NextResponse.json({ success: true, code: modelCode });
+}

@@ -62,3 +62,23 @@ export async function PATCH(request: Request) {
   }
   return NextResponse.json({ success: true, lead: data as CatalogLead });
 }
+
+/** Borra un prospecto (un duplicado o alguien que pidió no ser contactado). */
+export async function DELETE(request: Request) {
+  const guard = await guardAdmin(request);
+  if (!guard.ok) return guard.response;
+
+  const body = await request.json().catch(() => null);
+  const id = typeof body?.id === "string" ? body.id : "";
+  if (!id) return NextResponse.json({ error: "Datos no válidos" }, { status: 400 });
+
+  const { data, error } = await guard.admin.from("catalog_leads").delete().eq("id", id).select("id");
+  if (error) {
+    console.error("[admin/leads] borrar:", error);
+    return NextResponse.json({ error: "No se pudo borrar el prospecto" }, { status: 500 });
+  }
+  if (!data || data.length === 0) {
+    return NextResponse.json({ error: "El prospecto ya no existe" }, { status: 404 });
+  }
+  return NextResponse.json({ success: true });
+}

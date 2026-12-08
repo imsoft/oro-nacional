@@ -11,6 +11,7 @@ import type { AdminCatalogModel, AdminCatalogResponse, CatalogModelPatch } from 
 import type { BroquelStatus } from "@/lib/broquel-catalog/types";
 import { PanelError, PanelLoading, Pill, Switch, money, refreshPanelBadges } from "@/components/admin/panel/ui";
 import { CatalogEditor } from "@/components/admin/panel/catalog-editor";
+import { ConfirmDialog } from "@/components/admin/panel/kit";
 import { AddModelCard } from "@/components/admin/panel/add-model-card";
 import { stockState } from "@/components/admin/panel/stock";
 import { PdfTab } from "@/components/admin/panel/pdf-tab";
@@ -52,6 +53,9 @@ export default function CatalogoAdmin() {
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AdminCatalogModel | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   // «Desactivar solo los modelos que se agoten» (migración 064)
   const [rules, setRules] = useState<{ has064: boolean; autoHideSoldOut: boolean } | null>(null);
   const [savingRule, setSavingRule] = useState(false);
@@ -141,6 +145,29 @@ export default function CatalogoAdmin() {
       prev ? { ...prev, models: prev.models.map((m) => (m.code === code ? { ...m, ...changes } : m)) } : prev
     );
   }, []);
+
+  const askDelete = (m: AdminCatalogModel) => {
+    setDeleteError(null);
+    setPendingDelete(m);
+  };
+
+  /** Borra el modelo; si está en pedidos o paquetes, el servidor responde 409 con qué hacer. */
+  const deleteModel = async (m: AdminCatalogModel) => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await adminFetch<{ success: boolean }>(`/api/admin/catalog/${encodeURIComponent(m.code)}`, { method: "DELETE" });
+      setPendingDelete(null);
+      setEditing((cur) => (cur === m.code ? null : cur));
+      toast.success(`${m.code} borrado del catálogo`);
+      refreshPanelBadges();
+      load();
+    } catch (e) {
+      setDeleteError(errorText(e));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   if (error) return <PanelError message={error} onRetry={load} />;
   if (!data) return <PanelLoading text="Cargando catálogo…" />;
@@ -278,8 +305,37 @@ export default function CatalogoAdmin() {
               }}
               onPhoto={(changes) => replaceModel(editModel.code, changes)}
               onClose={() => setEditing(null)}
+              onDelete={() => askDelete(editModel)}
             />
           )}
+
+          <ConfirmDialog
+            open={pendingDelete !== null}
+            onOpenChange={(open) => !open && !deleting && setPendingDelete(null)}
+            title={pendingDelete ? `Borrar ${pendingDelete.code}` : "Borrar modelo"}
+            confirmLabel="Borrar modelo"
+            busy={deleting}
+            busyLabel="Borrando…"
+            onConfirm={() => pendingDelete && deleteModel(pendingDelete)}
+          >
+            {pendingDelete && (
+              <>
+                <p>
+                  Se borrará <strong>{pendingDelete.code} · {pendingDelete.name_es}</strong> del catálogo, junto con
+                  sus fotos. Sus costos se conservan en la calculadora y puedes volver a agregarlo después.
+                </p>
+                <p className="pn-muted" style={{ fontSize: 12.5, marginTop: 8 }}>
+                  Solo se puede borrar si no aparece en ningún pedido ni paquete. Si ya se vendió, márcalo como
+                  «Oculto» (descontinuado).
+                </p>
+                {deleteError && (
+                  <div className="pn-alert bad" role="alert" style={{ marginTop: 10 }}>
+                    {deleteError}
+                  </div>
+                )}
+              </>
+            )}
+          </ConfirmDialog>
 
           <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla del catálogo">
             <div style={{ minWidth: 1000 }}>

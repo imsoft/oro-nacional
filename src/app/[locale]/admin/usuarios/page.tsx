@@ -1,13 +1,22 @@
 "use client";
 
 // Usuarios con cuenta en la tienda, con el lenguaje del panel (Panel.dc.html).
-import { useState, useEffect } from "react";
+// Lectura por RPC (get_users_with_stats); cambio de rol y borrado de cuenta por
+// /api/admin/users, que verifica el rol y las reglas en el servidor.
+import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Search, Shield, User as UserIcon } from "lucide-react";
 import { getUsersWithStats, getUserCountByRole } from "@/lib/supabase/user-management";
-import type { UserWithStats, UserCountByRole } from "@/types/user-management";
+import type { UserWithStats, UserCountByRole, UserRole } from "@/types/user-management";
+import { adminFetch, errorText } from "@/lib/admin/client";
+import { useAuthStore } from "@/stores/auth-store";
 import { PanelLoading, Pill } from "@/components/admin/panel/ui";
-import { EmptyState, PanelHead, StatTile } from "@/components/admin/panel/kit";
+import { ConfirmDialog, EmptyState, PanelHead, StatTile } from "@/components/admin/panel/kit";
+
+type PendingAction =
+  | { kind: "role"; user: UserWithStats; role: UserRole }
+  | { kind: "delete"; user: UserWithStats };
 
 export default function UsersAdmin() {
   const t = useTranslations('admin.users');
@@ -20,21 +29,70 @@ export default function UsersAdmin() {
     user_count: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
+  const currentUserId = useAuthStore((s) => s.user?.id ?? null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const [working, setWorking] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // Recarga lista y conteos; la carga inicial muestra el estado de carga (isLoading empieza en true)
+  const loadData = useCallback(
+    () =>
+      Promise.all([getUsersWithStats(), getUserCountByRole()]).then(([usersData, countsData]) => {
+        setUsers(usersData);
+        setUserCounts(countsData);
+        setIsLoading(false);
+      }),
+    []
+  );
 
   useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
-      const [usersData, countsData] = await Promise.all([
-        getUsersWithStats(),
-        getUserCountByRole(),
-      ]);
-      setUsers(usersData);
-      setUserCounts(countsData);
-      setIsLoading(false);
-    };
-
     loadData();
-  }, []);
+  }, [loadData]);
+
+  const adminCount = users.filter((u) => u.role === "admin").length;
+
+  const ask = (action: PendingAction) => {
+    setActionError(null);
+    setPending(action);
+  };
+
+  /** Ejecuta la acción confirmada; si el servidor la rechaza, el motivo queda en el diálogo. */
+  const runPending = async () => {
+    if (!pending) return;
+    const { user } = pending;
+    setWorking(true);
+    setActionError(null);
+    try {
+      if (pending.kind === "role") {
+        await adminFetch<{ success: boolean }>("/api/admin/users", {
+          method: "PATCH",
+          body: JSON.stringify({ userId: user.id, role: pending.role }),
+        });
+        toast.success(
+          pending.role === "admin"
+            ? `${user.email} ahora es administrador`
+            : `${user.email} ya no es administrador`
+        );
+      } else {
+        const res = await adminFetch<{ success: boolean; unlinkedOrders: number }>("/api/admin/users", {
+          method: "DELETE",
+          body: JSON.stringify({ userId: user.id }),
+        });
+        toast.success(`Cuenta de ${user.email} borrada`, {
+          description:
+            res.unlinkedOrders > 0
+              ? `Sus ${res.unlinkedOrders} ${res.unlinkedOrders === 1 ? "pedido se conserva" : "pedidos se conservan"} sin cuenta vinculada.`
+              : undefined,
+        });
+      }
+      setPending(null);
+      await loadData();
+    } catch (e) {
+      setActionError(errorText(e));
+    } finally {
+      setWorking(false);
+    }
+  };
 
   const filteredUsers = users.filter((user) => {
     const userName = user.full_name || t('noName');
@@ -147,9 +205,51 @@ export default function UsersAdmin() {
                     -
                   </td>
                   <td className="pn-cardactions num">
-                    <button type="button" className="btn btn-line btn-sm">
-                      {t('viewDetails')}
-                    </button>
+                    {(() => {
+                      const isSelf = user.id === currentUserId;
+                      const lastAdmin = user.role === "admin" && adminCount <= 1;
+                      const blockedReason = isSelf
+                        ? "Es tu cuenta"
+                        : lastAdmin
+                          ? "Es el único administrador"
+                          : null;
+                      return (
+                        <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
+                          {user.role === "admin" ? (
+                            <button
+                              type="button"
+                              className="btn btn-line btn-sm"
+                              disabled={!!blockedReason || working}
+                              title={blockedReason ?? undefined}
+                              aria-label={`Quitar rol de administrador a ${user.email}`}
+                              onClick={() => ask({ kind: "role", user, role: "user" })}
+                            >
+                              Quitar admin
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-line btn-sm"
+                              disabled={working}
+                              aria-label={`Hacer administrador a ${user.email}`}
+                              onClick={() => ask({ kind: "role", user, role: "admin" })}
+                            >
+                              Hacer admin
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-red btn-sm"
+                            disabled={!!blockedReason || working}
+                            title={blockedReason ?? undefined}
+                            aria-label={`Borrar la cuenta de ${user.email}`}
+                            onClick={() => ask({ kind: "delete", user })}
+                          >
+                            Borrar
+                          </button>
+                        </span>
+                      );
+                    })()}
                   </td>
                 </tr>
               ))}
@@ -157,6 +257,59 @@ export default function UsersAdmin() {
           </table>
         )}
       </div>
+
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(open) => !open && !working && setPending(null)}
+        title={
+          pending?.kind === "delete"
+            ? "Borrar cuenta"
+            : pending?.role === "admin"
+              ? "Hacer administrador"
+              : "Quitar rol de administrador"
+        }
+        confirmLabel={
+          pending?.kind === "delete" ? "Borrar cuenta" : pending?.role === "admin" ? "Hacer administrador" : "Quitar admin"
+        }
+        tone={pending?.kind === "role" && pending.role === "admin" ? "primary" : "danger"}
+        busy={working}
+        busyLabel={pending?.kind === "delete" ? "Borrando…" : "Guardando…"}
+        onConfirm={runPending}
+      >
+        {pending && (
+          <>
+            {pending.kind === "delete" ? (
+              <>
+                <p>
+                  Se borrará la cuenta de <strong style={{ overflowWrap: "anywhere" }}>{pending.user.email}</strong>.
+                  Ya no podrá iniciar sesión y se borrarán sus direcciones guardadas.
+                </p>
+                <p className="pn-muted" style={{ fontSize: 12.5, marginTop: 8 }}>
+                  {pending.user.order_count > 0
+                    ? `Sus pedidos (${pending.user.order_count}) se conservan con el nombre y correo del cliente, sin cuenta vinculada.`
+                    : "Sus pedidos, si los hay, se conservan sin cuenta vinculada."}{" "}
+                  Esta acción no se puede deshacer.
+                </p>
+              </>
+            ) : pending.role === "admin" ? (
+              <p>
+                <strong style={{ overflowWrap: "anywhere" }}>{pending.user.email}</strong> tendrá acceso completo al
+                panel: pedidos, precios, catálogo, configuración y usuarios.
+              </p>
+            ) : (
+              <p>
+                <strong style={{ overflowWrap: "anywhere" }}>{pending.user.email}</strong> dejará de tener acceso al
+                panel y quedará como cliente.
+              </p>
+            )}
+            {actionError && (
+              <div className="pn-alert bad" role="alert" style={{ marginTop: 10 }}>
+                {actionError}
+              </div>
+            )}
+          </>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }
