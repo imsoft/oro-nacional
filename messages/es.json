@@ -2576,7 +2576,8 @@
       "priceChanged": "Los precios se actualizaron. Revisa el nuevo total y vuelve a confirmar.",
       "unavailable": "Algunos modelos o paquetes ya no están disponibles ({codes}). Los quitamos de tu carrito: revisa el resumen y vuelve a confirmar.",
       "plan": "El plazo elegido no está disponible para este monto.",
-      "shipping": "El envío exprés ya no está disponible. Revisa el total y vuelve a intentarlo."
+      "shipping": "El envío exprés ya no está disponible. Revisa el total y vuelve a intentarlo.",
+      "shippingChanged": "El costo de envío cambió. Lo recalculamos: revisa el total y vuelve a confirmar."
     },
     "done": {
       "eyebrow": "Pedido {number}",
@@ -2621,7 +2622,17 @@
       "details": "Detalle del pedido"
     },
     "shipPending": "Por confirmar",
-    "shipPendingNote": "El costo de envío se confirma contigo por WhatsApp antes de enviar tu pedido; no está incluido en el total."
+    "shipPendingNote": "El costo de envío se confirma contigo por WhatsApp antes de enviar tu pedido; no está incluido en el total.",
+    "shipQuote": {
+      "prompt": "Escribe tu código postal para calcular el envío.",
+      "loading": "Calculando el envío a tu código postal…",
+      "calculating": "Calculando…",
+      "toCalc": "Por calcular",
+      "badZip": "No encontramos ese código postal. Revísalo para calcular el envío.",
+      "fallback": "No pudimos cotizar con la paquetería en este momento: usamos la tarifa de envío de la tienda.",
+      "wait": "Espera un momento: estamos calculando el envío.",
+      "days": "{days, plural, =1 {entrega estimada en 1 día hábil} other {entrega estimada en # días hábiles}}"
+    }
   },
   "siteVideo": {
     "title": "Video de Oro Nacional",

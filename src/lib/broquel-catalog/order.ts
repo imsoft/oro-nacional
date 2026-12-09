@@ -281,6 +281,23 @@ export function quoteOrder(
   };
 }
 
+/**
+ * La cotización con el envío de Envia (modo envia): reemplaza el envío fijo
+ * por el precio cotizado. La usan la página de pago (con el precio que mandó
+ * /api/shipping/quote) y /api/pedidos (con el precio del quoteToken), así
+ * que el total coincide.
+ */
+export function withShippingPrice(quote: OrderQuote, price: number, method: ShippingMethod): OrderQuote {
+  const ship = Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : 0;
+  return {
+    ...quote,
+    shipping: ship,
+    shippingMethod: method === "express" ? "express" : "estandar",
+    shippingPending: false,
+    total: Math.round((quote.merchandise + ship) * 100) / 100,
+  };
+}
+
 /** Línea del pedido tal como se guarda en order_items (sin order_id). */
 export interface OrderLineRow {
   line_kind: "modelo" | "paquete" | "descuento" | "financiamiento";

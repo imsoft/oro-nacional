@@ -4,7 +4,7 @@
 // Supabase y correos simulados (scripts/test-broquel-order-server.mjs).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Order, OrderStatus } from '@/types/order';
-import { normalizeCarrier, normalizeTrackingNumber, trackingUrl } from '@/lib/orders/tracking';
+import { normalizeCarrier, normalizeTrackingNumber, safeTrackUrl, trackingUrl } from '@/lib/orders/tracking';
 
 export const ORDER_STATUSES: OrderStatus[] = ['Pendiente', 'Procesando', 'Enviado', 'Entregado', 'Cancelado'];
 
@@ -157,7 +157,10 @@ export async function changeOrderStatus(
         ? {
             number: (trackingNumber || order.tracking_number) as string,
             carrier: trackingNumber ? carrier : order.shipping_carrier || carrier,
-            url: trackingUrl(trackingNumber ? carrier : order.shipping_carrier, trackingNumber || order.tracking_number),
+            // Guía de Envia: su link de rastreo; capturada a mano: el de DHL
+            url:
+              safeTrackUrl(order.envia_track_url) ??
+              trackingUrl(trackingNumber ? carrier : order.shipping_carrier, trackingNumber || order.tracking_number),
           }
         : null;
     const sent = await deps.sendStatusEmail(order, finalStatus, locale, note || null, tracking);

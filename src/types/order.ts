@@ -99,6 +99,23 @@ export interface Order {
   shipping_carrier?: string | null;
   stock_applied_at?: string | null;
 
+  // Envíos con Envia.com (migración 074). Ausentes si no se ha corrido.
+  envia_carrier?: string | null;
+  envia_service?: string | null;
+  envia_quoted_cost?: number | null;
+  shipping_charged?: number | null;
+  envia_shipment_id?: string | null;
+  envia_label_url?: string | null;
+  envia_track_url?: string | null;
+  envia_label_cost?: number | null;
+  envia_label_created_at?: string | null;
+  envia_package?: { weightKg: number; lengthCm: number; widthCm: number; heightCm: number } | null;
+  pickup_confirmation?: string | null;
+  pickup_date?: string | null;
+  tracking_status?: string | null;
+  tracking_events?: Array<{ date: string | null; event: string; description: string | null; location: string | null }> | null;
+  tracking_updated_at?: string | null;
+
   // Timestamps
   created_at: string;
   updated_at: string;

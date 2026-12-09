@@ -21,8 +21,10 @@ import {
   type OrderQuote,
   type ShippingMethod,
   type ShippingSettings,
+  withShippingPrice,
 } from '@/lib/broquel-catalog/order';
-import { trackingUrl } from '@/lib/orders/tracking';
+import { orderTrackingUrl } from '@/lib/orders/tracking';
+import { resolveCheckoutShipping } from '@/lib/shipping/server';
 import { getFinancedTotal } from '@/lib/payment-links/installments';
 import { getOrderWithItems } from '@/lib/orders/server';
 import { INSTALLMENT_LINK_TTL_SECONDS } from '@/lib/payment-links/server';
@@ -40,6 +42,7 @@ export type BroquelOrderErrorCode =
   | 'price_changed'
   | 'plan_unavailable'
   | 'shipping_unavailable'
+  | 'shipping_changed'
   | 'not_payable'
   | 'server_error';
 
@@ -180,16 +183,40 @@ export async function createBroquelOrder(
     userId: string | null;
     /** Total que vio el cliente; si cambió, se avisa en lugar de cobrar otro monto */
     expectedTotal: number | null;
+    /**
+     * quoteToken de /api/shipping/quote (modo envia, migración 074). Sin él se
+     * cobra la tarifa fija; con él, el precio firmado si sigue siendo válido.
+     */
+    shippingQuote?: string | null;
   }
 ): Promise<{ order: BroquelOrder; quote: OrderQuote }> {
   const { cart, customer, method, locale, userId } = params;
   const plan: LinkPlan = method === 'link' ? params.plan : 1;
 
   const requestedShipping: ShippingMethod = params.shippingMethod === 'express' ? 'express' : 'estandar';
-  const { ctx, quote } = await quoteBroquelCart(admin, cart, locale, requestedShipping);
+  const quoted = await quoteBroquelCart(admin, cart, locale, requestedShipping);
+  const { ctx } = quoted;
+  let quote = quoted.quote;
 
-  // Exprés pedido pero ya no se ofrece (cambió la configuración): se avisa
-  if (requestedShipping === 'express' && quote.shippingMethod !== 'express') {
+  // Envío cotizado con Envia: el precio sale SOLO del quoteToken firmado
+  const envia = params.shippingQuote
+    ? await resolveCheckoutShipping(admin, {
+        token: params.shippingQuote,
+        zip: customer.zip,
+        method: requestedShipping,
+        pieces: quote.totalPairs,
+        merchandise: quote.merchandise,
+      })
+    : ({ kind: 'fijo' } as const);
+  if (envia.kind === 'changed') {
+    throw new BroquelOrderError('shipping_changed', 'El costo de envío cambió. Revisa el total y vuelve a confirmar.', {
+      reason: envia.reason,
+    });
+  }
+  if (envia.kind === 'envia') {
+    quote = withShippingPrice(quote, envia.payload.p, envia.payload.m);
+  } else if (requestedShipping === 'express' && quote.shippingMethod !== 'express') {
+    // Exprés pedido pero ya no se ofrece (cambió la configuración): se avisa
     throw new BroquelOrderError('shipping_unavailable', 'El envío exprés ya no está disponible. Revisa el total.');
   }
 
@@ -267,6 +294,15 @@ export async function createBroquelOrder(
         // Columna de la 064: solo se escribe con exprés, que solo se ofrece con
         // la 064 corrida (el valor por omisión de la columna es 'estandar')
         ...(quote.shippingMethod === 'express' ? { shipping_method: 'express' } : {}),
+        // Cotización de Envia (migración 074; solo existe en modo envia, que la requiere)
+        ...(envia.kind === 'envia'
+          ? {
+              envia_carrier: envia.payload.c,
+              envia_service: envia.payload.s,
+              envia_quoted_cost: envia.payload.k,
+              shipping_charged: envia.payload.p,
+            }
+          : {}),
       })
       .select()
       .single();
@@ -503,7 +539,7 @@ export function toPublicOrder(order: BroquelOrder, bank: BankDetails | null) {
       ? {
           number: order.tracking_number,
           carrier: order.shipping_carrier || 'DHL',
-          url: trackingUrl(order.shipping_carrier, order.tracking_number),
+          url: orderTrackingUrl(order),
         }
       : null,
     total,

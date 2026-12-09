@@ -2584,7 +2584,8 @@
       "priceChanged": "Prices were updated. Review the new total and confirm again.",
       "unavailable": "Some models or packages are no longer available ({codes}). We removed them from your cart: review the summary and confirm again.",
       "plan": "The selected term is not available for this amount.",
-      "shipping": "Express shipping is no longer available. Check the total and try again."
+      "shipping": "Express shipping is no longer available. Check the total and try again.",
+      "shippingChanged": "The shipping cost changed. We recalculated it: please review the total and confirm again."
     },
     "done": {
       "eyebrow": "Order {number}",
@@ -2629,7 +2630,17 @@
       "details": "Order details"
     },
     "shipPending": "To be confirmed",
-    "shipPendingNote": "We confirm the shipping cost with you by WhatsApp before shipping; it is not included in the total."
+    "shipPendingNote": "We confirm the shipping cost with you by WhatsApp before shipping; it is not included in the total.",
+    "shipQuote": {
+      "prompt": "Enter your ZIP code to calculate shipping.",
+      "loading": "Calculating shipping to your ZIP code…",
+      "calculating": "Calculating…",
+      "toCalc": "To be calculated",
+      "badZip": "We could not find that ZIP code. Please check it to calculate shipping.",
+      "fallback": "We could not get a carrier quote right now, so we are using the store shipping rate.",
+      "wait": "One moment: we are calculating shipping.",
+      "days": "{days, plural, =1 {estimated delivery in 1 business day} other {estimated delivery in # business days}}"
+    }
   },
   "siteVideo": {
     "title": "Oro Nacional video",

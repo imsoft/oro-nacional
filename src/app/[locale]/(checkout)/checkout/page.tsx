@@ -9,6 +9,7 @@ import { getBankDetails, getShippingSettings } from "@/lib/orders/broquel";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { supabase as anonClient } from "@/lib/supabase/client";
 import { isStripeConfigured } from "@/lib/stripe/config";
+import { getShippingMode } from "@/lib/shipping/server";
 import { toSiteLocale } from "@/lib/seo";
 
 // Precios al momento: el total que se ve aquí es el que cobra /api/pedidos
@@ -24,10 +25,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /** Pago del catálogo de broqueles (Pago.dc.html). */
 export default async function CheckoutPage() {
   const admin = createAdminClient();
-  const [catalog, shipping, bank] = await Promise.all([
+  const [catalog, shipping, bank, shippingMode] = await Promise.all([
     getBroquelCatalog(),
     getShippingSettings(admin ?? anonClient),
     admin ? getBankDetails(admin) : Promise.resolve(null),
+    // «envia» solo con la migración 074, el modo elegido en el panel y ENVIA_API_TOKEN
+    getShippingMode(admin),
   ]);
 
   return (
@@ -39,6 +42,7 @@ export default async function CheckoutPage() {
         shipping={shipping}
         bank={bank}
         cardEnabled={isStripeConfigured()}
+        shippingMode={shippingMode}
       />
       <Footer />
     </>

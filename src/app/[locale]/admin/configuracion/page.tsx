@@ -31,6 +31,7 @@ import { SITE_LEGAL } from "@/lib/site-contact";
 import { DEFAULT_SITE_CONTACT, STORE_SETTINGS_066_MARKER, socialUrl } from "@/lib/site-contact-settings";
 import { PanelError, PanelLoading, Pill } from "@/components/admin/panel/ui";
 import { PricingPasswordCard } from "@/components/admin/panel/pricing-password-card";
+import { ShippingSettingsCard } from "@/components/admin/panel/shipping-settings-card";
 
 type Form = {
   store_name: string;
@@ -633,11 +634,11 @@ export default function AdminSettings() {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "stretch" }}>
         <div className="card" style={{ flex: "1 1 300px" }}>
           <h2>Envío</h2>
-          <p className="sub">Deja vacío lo que aún no se define: el sitio lo mostrará «por confirmar».</p>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <strong>Paquetería DHL</strong>
-            <Pill tone="warn">Falta conectar</Pill>
-          </div>
+          <p className="sub">
+            Tarifa fija. Deja vacío lo que aún no se define: el sitio lo mostrará «por confirmar». Con la cotización en
+            vivo («Envíos con Envia», abajo) estas tarifas quedan de respaldo si Envia no responde; el envío gratis
+            aplica en los dos modos.
+          </p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <div className="fld" style={{ gridColumn: "span 2" }}>
               <label className="lbl" htmlFor="cf-gra">
@@ -794,6 +795,8 @@ export default function AdminSettings() {
           </p>
         </div>
       </div>
+
+      <ShippingSettingsCard />
 
       <PricingPasswordCard />
 

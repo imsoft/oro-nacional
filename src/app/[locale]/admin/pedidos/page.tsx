@@ -33,7 +33,8 @@ import {
 import { getAllOrders, getOrderById, deleteOrderPermanently } from "@/lib/supabase/orders";
 import { adminFetch, errorText } from "@/lib/admin/client";
 import { getWhatsAppHref } from "@/lib/whatsapp";
-import { DEFAULT_CARRIER, trackingUrl } from "@/lib/orders/tracking";
+import { DEFAULT_CARRIER, orderTrackingUrl } from "@/lib/orders/tracking";
+import { EnviaShipment } from "@/components/admin/panel/envia-shipment";
 import type { Order, OrderListItem } from "@/types/order";
 import { PanelLoading, Pill, money, refreshPanelBadges, shortDate } from "@/components/admin/panel/ui";
 import {
@@ -280,7 +281,7 @@ export default function OrdersAdmin() {
   const sel = detail?.order;
   const days = rules?.pendingOrderDays ?? 0;
   const stale = orders.filter((o) => isStale(o, days, now));
-  const selTracking = sel?.tracking_number ? trackingUrl(sel.shipping_carrier, sel.tracking_number) : null;
+  const selTracking = sel ? orderTrackingUrl(sel) : null;
 
   return (
     <div className="c-pedidos pn-stack">
@@ -629,6 +630,15 @@ export default function OrdersAdmin() {
                   </div>
                 )}
               </div>
+
+              <EnviaShipment
+                order={sel}
+                onChanged={() => {
+                  openDetail(sel.id);
+                  load();
+                  refreshPanelBadges();
+                }}
+              />
 
               <div>
                 <h4 className="mb-2 font-semibold">Productos ({sel.items?.length || 0})</h4>

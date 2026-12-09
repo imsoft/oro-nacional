@@ -61,6 +61,9 @@ src/
     email/               formulario de contacto (valida, limita e inserta con service role), reenvío de verificación
     settings/            tipo de cambio y cotización del oro (lectura pública)
     market/prices/       datos del ticker de mercado
+    shipping/quote/      cotización de envío del checkout con Envia (pública, con límite)
+    envia/webhook/       rastreo de Envia (firma HMAC obligatoria)
+    admin/shipping/      configuración, prueba de cotización, webhook y guías del pedido
   components/  por área (admin, catalog, product, checkout, shared, ui...)
   lib/
     supabase/       acceso a datos por dominio (products, orders, pricing, blog, settings...)
@@ -70,13 +73,14 @@ src/
     product-import/    plantilla Excel y lectura de la importación masiva
     email/resend.ts    envío de todos los correos
     site-contact.ts    teléfono, correo, dirección y redes de respaldo (Configuración manda; ver site-contact-cache.ts)
+    shipping/       Envia.com: cliente (envia.ts), configuración, cotización y quoteToken, guías y webhook
     seo.ts, whatsapp.ts
   stores/      cart-store (persist v2, precios en MXN), favorites-store, auth-store
   contexts/currency-context.tsx  MXN/USD para mostrar precios
   types/       tipos por dominio
 messages/es.json, messages/en.json   todos los textos de la interfaz
 emails/        plantillas react-email; emails/components/email-layout.tsx es el diseño común
-supabase/migrations/       migraciones SQL numeradas (la última es 073)
+supabase/migrations/       migraciones SQL numeradas (la última es 074)
 supabase/email-templates/  plantillas HTML de Auth para pegar en el panel de Supabase
 docs/          guías antiguas de configuración (pueden estar desactualizadas)
 ```
@@ -100,6 +104,7 @@ docs/          guías antiguas de configuración (pueden estar desactualizadas)
 - **Importación desde Excel** (`/admin/productos/importar`): una fila por talla, agrupadas por la columna Clave; fotos en un ZIP enlazadas por nombre de archivo; los precios vacíos se calculan con la calculadora. Si agregas un campo al producto, actualiza `src/lib/product-import/columns.ts`, `template.ts` y `parse.ts`.
 - **Contacto oficial.** Teléfono y WhatsApp 33 1608 3664. Desde la migración 066 el teléfono, correo, dirección, redes y horario se editan en el panel (Configuración, `store_settings`) y `src/lib/site-contact.ts` es el respaldo. En el servidor léelos con `getCachedSiteContact()` y en el navegador con `useSiteContact()`; nunca escritos a mano en componentes.
 - **Subidas y medios.** Ningún archivo pasa por una función de Vercel (corta los cuerpos en ~4.5 MB): el panel sube directo a Storage con URL firmada (`uploadMedia` en `src/lib/media/upload-client.ts`, que firma en `/api/admin/media/sign` y registra en `/api/admin/media`). Lo subido queda en la biblioteca (`media_assets`, migración 069, pantalla `/admin/medios`). Los videos de YouTube/Vimeo se insertan solo con `youtube-nocookie.com` y `player.vimeo.com`, los únicos orígenes en el `frame-src` de la CSP (`next.config.ts`); si agregas otro marco (p. ej. un mapa), agrégalo ahí.
+- **Envíos (Envia.com, migración 074).** Modo `fijo` (tarifas de `store_settings`, por omisión) o `envia` (cotización en vivo). **El precio del envío solo sale del servidor**: `/api/shipping/quote` firma un `quoteToken` y `/api/pedidos` cobra únicamente ese precio; si Envia falla se cobra la tarifa fija, nunca se bloquea la venta. Las guías se crean desde el pedido en el panel y cobran del saldo de Envia: con el token de producción no se prueban `/ship/generate/`, `/ship/cancel/`, `/ship/pickup/` ni `POST /webhooks` (usa mocks en `scripts/test-envia.mjs` o `ENVIA_ENV=test`). Detalle en «Envíos con Envia.com» de `docs/REDISENO.md`.
 - **Correos.** Todos usan `EmailLayout` (tema claro, logo, pie con contacto). Los asuntos van en español y sin emojis. Hay correo por cada cambio de estado del pedido.
 
 ## Convenciones
@@ -123,6 +128,7 @@ Ver `.env.example`. Las principales:
 - Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 - Stripe: `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
 - Resend: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_ADMIN_EMAIL`.
+- Envia (opcionales): `ENVIA_API_TOKEN`, `ENVIA_ENV` (`production` por omisión o `test`), `ENVIA_WEBHOOK_SECRET`, `SHIPPING_QUOTE_SECRET`.
 - Sitio y analítica: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`.
 - Modo edición (opcional): `EDIT_MODE_SECRET` firma la cookie `oro_edit_session` de «Editar en la página»; si falta, el secreto se deriva de `SUPABASE_SERVICE_ROLE_KEY`. Ver «Seguridad» en `docs/REDISENO.md`.
 - Seguridad (opcionales): `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` (límite compartido entre instancias), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` (Turnstile), `PRICING_UNLOCK_CODE` (código inicial de Precios).

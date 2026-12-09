@@ -9,7 +9,7 @@ import { AccountHead, AccountPage } from "@/components/account/account-parts";
 import { useAuthStore } from "@/stores/auth-store";
 import { getUserOrders } from "@/lib/supabase/orders";
 import { dateLocale } from "@/lib/seo";
-import { trackingUrl } from "@/lib/orders/tracking";
+import { orderTrackingUrl } from "@/lib/orders/tracking";
 import type { Order, OrderStatus } from "@/types/order";
 import {
   Dialog,
@@ -181,11 +181,11 @@ const MyOrdersPage = () => {
                         {order.tracking_number && (
                           <p className="text-sm text-foreground mt-2">
                             <strong>{tDone("tracking")}:</strong> {order.shipping_carrier || "DHL"} · {order.tracking_number}
-                            {trackingUrl(order.shipping_carrier, order.tracking_number) && (
+                            {orderTrackingUrl(order) && (
                               <>
                                 {" "}
                                 <a
-                                  href={trackingUrl(order.shipping_carrier, order.tracking_number) ?? undefined}
+                                  href={orderTrackingUrl(order) ?? undefined}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="font-semibold text-[#7E6637] underline"

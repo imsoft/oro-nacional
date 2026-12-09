@@ -14,6 +14,7 @@ import {
   isShippingPending,
   LINK_PLANS,
   SHIPPING_METHODS,
+  withShippingPrice,
   type CheckoutCatalog,
   type CheckoutMethod,
   type LinkPlan,
@@ -40,7 +41,27 @@ interface PayViewProps {
   shipping: ShippingSettings;
   bank: BankInfo | null;
   cardEnabled: boolean;
+  /** «envia»: el envío se cotiza en vivo con /api/shipping/quote (migración 074) */
+  shippingMode?: "fijo" | "envia";
 }
+
+/** Opción de envío cotizada con Envia (precio final del servidor y su quoteToken). */
+interface EnviaOption {
+  method: ShippingMethod;
+  price: number;
+  free: boolean;
+  carrier: string;
+  days: number | null;
+  estimate: string | null;
+  token: string;
+}
+
+type ShipQuoteState =
+  | { status: "idle" }
+  | { status: "loading"; key: string }
+  | { status: "ok"; key: string; options: EnviaOption[] }
+  | { status: "fallback"; key: string }
+  | { status: "badzip"; key: string };
 
 type Field = "name" | "phone" | "email" | "street" | "city" | "state" | "zip";
 const FIELDS: Field[] = ["name", "phone", "email", "street", "city", "state", "zip"];
@@ -72,7 +93,7 @@ function useCartHydrated(): boolean {
   );
 }
 
-export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled }: PayViewProps) {
+export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled, shippingMode = "fijo" }: PayViewProps) {
   const t = useTranslations("payPage");
   // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
   const contact = useSiteContact();
@@ -102,13 +123,61 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
     prune(new Set(ctx.models.keys()), new Set(ctx.variants.keys()), ctx.packSizes);
   }, [hydrated, pricesAvailable, prune, ctx]);
 
-  // Envío: el exprés solo aparece si la tienda le puso costo (lo decide el servidor)
-  const hasExpress = expressAvailable(shipping);
   const [shipMethod, setShipMethod] = useState<ShippingMethod>("estandar");
-  const quote = useMemo(
-    () => quoteOrder(cart, ctx, shipping, hasExpress ? shipMethod : "estandar"),
-    [cart, ctx, shipping, hasExpress, shipMethod]
-  );
+  const [zipValue, setZipValue] = useState("");
+
+  // Modo envia: cotización en vivo con el C. P. y el carrito. El precio sale
+  // del servidor con un quoteToken firmado; si Envia falla, tarifa fija.
+  const isEnvia = shippingMode === "envia";
+  const zipDigits = zipValue.replace(/\D/g, "");
+  const cartKey = JSON.stringify([cart.qty, cart.pack, cart.pkgs]);
+  const quoteKey = `${zipDigits}|${cartKey}`;
+  const [shipQuote, setShipQuote] = useState<ShipQuoteState>({ status: "idle" });
+  const [quoteNonce, setQuoteNonce] = useState(0);
+  const cartEmpty = Object.keys(cart.qty).length === 0 && Object.keys(cart.pkgs).length === 0;
+  useEffect(() => {
+    if (!isEnvia || !hydrated || cartEmpty || !/^\d{5}$/.test(zipDigits)) return;
+    let alive = true;
+    const timer = setTimeout(async () => {
+      setShipQuote({ status: "loading", key: quoteKey });
+      try {
+        const res = await fetch("/api/shipping/quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ zip: zipDigits, cart: { qty: cart.qty, pack: cart.pack, pkgs: cart.pkgs }, locale }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!alive) return;
+        if (data?.code === "unknown_zip" || data?.code === "invalid_zip") setShipQuote({ status: "badzip", key: quoteKey });
+        else if (res.ok && data?.ok && Array.isArray(data.options) && data.options.length > 0)
+          setShipQuote({ status: "ok", key: quoteKey, options: data.options as EnviaOption[] });
+        else setShipQuote({ status: "fallback", key: quoteKey });
+      } catch {
+        if (alive) setShipQuote({ status: "fallback", key: quoteKey });
+      }
+    }, 450);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+    // quoteKey resume el C. P. y el carrito; quoteNonce fuerza recotizar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEnvia, hydrated, cartEmpty, quoteKey, quoteNonce, locale]);
+
+  const shipState: ShipQuoteState["status"] =
+    !isEnvia ? "fallback" : shipQuote.status !== "idle" && shipQuote.key === quoteKey ? shipQuote.status : /^\d{5}$/.test(zipDigits) ? "loading" : "idle";
+  const enviaOptions = shipState === "ok" && shipQuote.status === "ok" ? shipQuote.options : null;
+  const enviaChosen = enviaOptions ? (enviaOptions.find((o) => o.method === shipMethod) ?? enviaOptions[0]) : null;
+  // Modo envia sin cotización todavía (sin C. P. o calculando): el envío no entra al total
+  const enviaPending = isEnvia && (shipState === "idle" || shipState === "loading" || shipState === "badzip");
+
+  // Envío fijo: el exprés solo aparece si la tienda le puso costo (lo decide el servidor)
+  const hasExpress = enviaOptions ? enviaOptions.length > 1 : !enviaPending && expressAvailable(shipping);
+  const quote = useMemo(() => {
+    if (enviaChosen) return withShippingPrice(quoteOrder(cart, ctx, shipping, "estandar"), enviaChosen.price, enviaChosen.method);
+    const base = quoteOrder(cart, ctx, shipping, hasExpress ? shipMethod : "estandar");
+    return enviaPending ? { ...withShippingPrice(base, 0, "estandar") } : base;
+  }, [cart, ctx, shipping, hasExpress, shipMethod, enviaChosen, enviaPending]);
   const { summary } = quote;
   const shipPrice = (m: ShippingMethod) =>
     isShippingPending(summary.total, shipping, m)
@@ -144,8 +213,10 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
   const financing = activePlan.months > 1 ? Math.round((activePlan.total - quote.total) * 100) / 100 : 0;
   const grand = activePlan.months > 1 ? activePlan.total : quote.total;
 
-  const set = (k: Field | "notes") => (e: { target: { value: string } }) =>
+  const set = (k: Field | "notes") => (e: { target: { value: string } }) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
+    if (k === "zip") setZipValue(e.target.value);
+  };
 
   const waText = whatsAppOrderMessage(summary, quote.pack, {
     greeting: tc("wa.greeting"),
@@ -178,6 +249,15 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
       showError(ts("captchaRequired"));
       return;
     }
+    if (isEnvia && shipState === "loading") {
+      showError(t("shipQuote.wait"));
+      return;
+    }
+    if (isEnvia && shipState === "badzip") {
+      showError(t("shipQuote.badZip"));
+      document.getElementById("p-zip")?.focus();
+      return;
+    }
 
     setSending(true);
     try {
@@ -201,6 +281,8 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
           customer: values,
           method,
           shipping: quote.shippingMethod,
+          // Modo envia: precio firmado por el servidor (sin token se cobra la tarifa fija)
+          ...(enviaChosen ? { shippingQuote: enviaChosen.token } : {}),
           plan: method === "link" ? activePlan.months : 1,
           locale,
           expectedTotal: quote.total,
@@ -214,6 +296,9 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
         if (data?.code === "price_changed") {
           router.refresh();
           showError(t("errors.priceChanged"));
+        } else if (data?.code === "shipping_changed") {
+          setQuoteNonce((n) => n + 1);
+          showError(t("errors.shippingChanged"));
         } else if (data?.code === "shipping_unavailable") {
           setShipMethod("estandar");
           router.refresh();
@@ -377,7 +462,50 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                     </label>
                     <textarea id="p-notes" rows={2} maxLength={1000} value={values.notes} onChange={set("notes")} />
                   </div>
-                  {hasExpress && (
+                  {isEnvia && shipState !== "ok" && (
+                    <p className="pnote" role="status" aria-live="polite">
+                      {shipState === "idle"
+                        ? t("shipQuote.prompt")
+                        : shipState === "loading"
+                          ? t("shipQuote.loading")
+                          : shipState === "badzip"
+                            ? t("shipQuote.badZip")
+                            : t("shipQuote.fallback")}
+                    </p>
+                  )}
+                  {enviaOptions && (
+                    <fieldset className="pships">
+                      <legend>{t("shipMethod")}</legend>
+                      {enviaOptions.map((o) => {
+                        const on = enviaChosen?.method === o.method;
+                        return (
+                          <label key={o.method} className={`pship${on ? " on" : ""}`}>
+                            <input
+                              type="radio"
+                              name="shipping"
+                              value={o.method}
+                              checked={on}
+                              onChange={() => setShipMethod(o.method)}
+                            />
+                            <span className="dot" aria-hidden="true" />
+                            <span style={{ flex: 1, minWidth: 0 }}>
+                              <b>{t(`shipOpt.${o.method}.label`)}</b>
+                              <span className="d">
+                                {o.carrier}
+                                {o.days != null
+                                  ? ` · ${t("shipQuote.days", { days: o.days })}`
+                                  : o.estimate
+                                    ? ` · ${o.estimate}`
+                                    : ""}
+                              </span>
+                            </span>
+                            <span className="pr">{o.price > 0 ? money(o.price) : t("shipFree")}</span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                  )}
+                  {!enviaOptions && !enviaPending && hasExpress && (
                     <fieldset className="pships">
                       <legend>{t("shipMethod")}</legend>
                       {SHIPPING_METHODS.map((m) => {
@@ -409,7 +537,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                   )}
                   <p className="pnote">
                     {t("shipNote")}
-                    {shipping.deliveryTime ? ` ${t("shipTime", { days: shipping.deliveryTime })}` : ""}
+                    {shipping.deliveryTime && !enviaOptions ? ` ${t("shipTime", { days: shipping.deliveryTime })}` : ""}
                   </p>
                 </div>
               </section>
@@ -614,7 +742,17 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                   )}
                   <div>
                     <span>{hasExpress ? (quote.shippingMethod === "express" ? t("shipExp") : t("shipStd")) : t("shipping")}</span>
-                    <span className="mu">{quote.shippingPending ? t("shipPending") : quote.shipping > 0 ? money(quote.shipping) : t("shipFree")}</span>
+                    <span className="mu">
+                      {enviaPending
+                        ? shipState === "loading"
+                          ? t("shipQuote.calculating")
+                          : t("shipQuote.toCalc")
+                        : quote.shippingPending
+                          ? t("shipPending")
+                          : quote.shipping > 0
+                            ? money(quote.shipping)
+                            : t("shipFree")}
+                    </span>
                   </div>
                   {financing > 0 && (
                     <div>
@@ -634,7 +772,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled 
                   {pairsWord(quote.totalPairs)} · {t("currency")}
                 </p>
                 {quote.shippingPending && <p className="smore">{t("shipPendingNote")}</p>}
-                {shipping.freeShippingFrom != null && shipping.freeShippingFrom > 0 && (shipping.standardCost == null || shipping.standardCost > 0) && (
+                {shipping.freeShippingFrom != null && shipping.freeShippingFrom > 0 && (isEnvia || shipping.standardCost == null || shipping.standardCost > 0) && (
                   <p className="smore">{t("freeFrom", { amount: formatMxn(shipping.freeShippingFrom) })}</p>
                 )}
               </div>

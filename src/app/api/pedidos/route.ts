@@ -21,7 +21,9 @@ import { verifyTurnstile } from '@/lib/security/turnstile';
 
 // Pedido del catálogo de broqueles (página /checkout).
 // El navegador manda SOLO cantidades, datos de envío y método de pago; los
-// precios, el descuento, el envío y el total se calculan en el servidor.
+// precios, el descuento, el envío y el total se calculan en el servidor. En modo
+// envia (migración 074) el envío llega como quoteToken firmado por
+// /api/shipping/quote; sin token se cobra la tarifa fija.
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const METHODS: CheckoutMethod[] = ['card', 'transfer', 'link'];
@@ -156,6 +158,8 @@ export async function POST(request: NextRequest) {
       locale,
       userId,
       expectedTotal: Number.isFinite(expected) && expected > 0 ? expected : null,
+      // Modo envia: precio firmado por /api/shipping/quote (nunca un monto del navegador)
+      shippingQuote: typeof body.shippingQuote === 'string' && body.shippingQuote ? body.shippingQuote.slice(0, 1200) : null,
     });
 
     // Transferencia y link: se avisa al cliente y al admin al recibir el pedido.
@@ -178,7 +182,9 @@ export async function POST(request: NextRequest) {
       const status =
         error.code === 'server_error'
           ? 500
-          : error.code === 'price_changed' || error.code === 'shipping_unavailable'
+          : error.code === 'price_changed' ||
+              error.code === 'shipping_unavailable' ||
+              error.code === 'shipping_changed'
             ? 409
             : error.code === 'prices_unavailable'
               ? 503
