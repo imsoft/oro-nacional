@@ -122,7 +122,7 @@ export function EarViewer({ model, shape, numbered }: EarViewerProps) {
     : `${model.measureApprox ? t("approx") + " " : ""}${mmText(mm, locale)}`;
 
   return (
-    <aside className="earc" aria-label={t("aria")}>
+    <aside className="earc" aria-label={t("aria")} data-no-zoom>
       <div className="earc-t">{t("title")}</div>
       <div className="ear-box">
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -515,8 +515,10 @@ export function HomeView({
                   }
                 >
                   {m.photo && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={m.photo} alt={name} loading="lazy" />
+                    <span className="pxim">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={m.photo} alt={name} loading="lazy" />
+                    </span>
                   )}
                   <div>
                     <strong>{name}</strong>

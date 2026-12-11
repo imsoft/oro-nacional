@@ -20,6 +20,7 @@ import { getCachedSiteContact } from "@/lib/site-contact-cache";
 import { SiteContactProvider } from "@/contexts/site-contact-context";
 import { getSiteNav } from "@/lib/site-content/nav-server";
 import { SiteNavProvider } from "@/components/shared/site-nav-context";
+import { HoverZoom } from "@/components/shared/hover-zoom";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -196,6 +197,7 @@ export default async function LocaleLayout({
             </SiteContactProvider>
           </NextIntlClientProvider>
           <Toaster />
+          <HoverZoom />
         </ThemeProvider>
         <Analytics />
       </body>
