@@ -106,6 +106,10 @@
   .on-panel .num { font-variant-numeric: tabular-nums; text-align: right; }
   .on-panel .p-bad-t { color: #7B2420; }
   .on-panel .pn-scroll { padding: 0; overflow-x: auto; }
+  /* Columna de acciones fija a la derecha cuando la tabla se desplaza a lo ancho */
+  .on-panel .pn-sticky-end .row > :last-child { position: sticky; right: 0; z-index: 1; background: #fff; padding-left: 8px; box-shadow: -8px 0 8px -8px rgba(60,45,15,.18); }
+  .on-panel .pn-sticky-end .row.h > :last-child { background: #F7F5F0; }
+  .on-panel .pn-sticky-end .row.sel > :last-child { background: #F7F1E3; }
 
   /* Chips, carga de archivos y pestañas */
   .on-panel .chipk { display: inline-flex; align-items: center; min-height: 32px; padding: 0 13px; border: 1px solid #E2D9C4; border-radius: 16px; background: #fff; font-weight: 600; font-size: 12.5px; color: #1B1515; }

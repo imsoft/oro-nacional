@@ -2,7 +2,7 @@
 
 // Pedidos (Panel.dc.html): filtros por situación, forma de pago y estado.
 // El cambio de estado va por /api/admin/orders/status, que además manda el
-// correo al cliente (al pasar a Enviado, con la guía de DHL si se captura).
+// correo al cliente (al pasar a Enviado, con la guía capturada o la de Envia).
 // Como en el diseño, cada fila lleva su acción: «Confirmar pago» en las
 // transferencias por confirmar (misma ruta, con confirmPayment: marca el
 // cobro como Pagado, descuenta existencias y avisa al cliente) y «Marcar
@@ -329,7 +329,7 @@ export default function OrdersAdmin() {
         />
       </div>
 
-      <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla de pedidos">
+      <div className="card pn-scroll pn-sticky-end" tabIndex={0} role="region" aria-label="Tabla de pedidos">
         <div style={{ minWidth: 1180 }}>
           <div className="row h" style={{ gridTemplateColumns: COLS }}>
             <span>Pedido</span>
@@ -444,7 +444,7 @@ export default function OrdersAdmin() {
       <p className="pn-note">
         Un pedido pendiente de pago es uno que se empezó y no se pagó (o una transferencia por confirmar: usa
         «Confirmar pago» cuando veas el depósito). Al cambiar
-        el estado se avisa al cliente por correo; al marcarlo enviado puedes capturar la guía de DHL. Los pagados con
+        el estado se avisa al cliente por correo; al marcarlo enviado puedes capturar la guía a mano o generarla con Envia desde «Ver». Los pagados con
         tarjeta se marcan solos cuando Stripe confirma el cobro. Los pedidos con tarjeta sin pagar se cancelan (no se
         borran) después de los días elegidos; los pagados y enviados quedan como registro.
       </p>
@@ -520,7 +520,7 @@ export default function OrdersAdmin() {
                 maxLength={40}
               />
             </div>
-            <p className="pn-note">DHL se conectará en vivo más adelante; por ahora la guía se escribe a mano.</p>
+            <p className="pn-note">Para generar la guía con Envia (cobra del saldo de Envia), abre el pedido con «Ver».</p>
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <button type="button" className="btn btn-line btn-sm" onClick={() => setShipping(null)}>
                 Cancelar

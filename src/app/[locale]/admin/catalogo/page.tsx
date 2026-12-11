@@ -339,7 +339,7 @@ export default function CatalogoAdmin() {
             )}
           </ConfirmDialog>
 
-          <div className="card pn-scroll" tabIndex={0} role="region" aria-label="Tabla del catálogo">
+          <div className="card pn-scroll pn-sticky-end" tabIndex={0} role="region" aria-label="Tabla del catálogo">
             <div style={{ minWidth: 1000 }}>
               <div className="row h" style={{ gridTemplateColumns: COLS }}>
                 <span />

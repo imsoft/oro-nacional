@@ -356,6 +356,8 @@ export function EnviaShipment({ order, onChanged }: { order: Order; onChanged: (
         </div>
       ) : order.status === "Cancelado" ? (
         <p className="text-muted-foreground">El pedido está cancelado.</p>
+      ) : order.status === "Entregado" ? (
+        <p className="text-muted-foreground">El pedido ya se entregó sin guía de Envia.</p>
       ) : order.payment_status !== "Pagado" ? (
         <p className="text-muted-foreground">La guía se crea cuando el pedido esté pagado.</p>
       ) : step === "idle" ? (

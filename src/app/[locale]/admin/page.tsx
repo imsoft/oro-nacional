@@ -124,7 +124,7 @@ export default function AdminDashboard() {
       t: "Descuento por efectivo en mostrador",
       state: !has066 ? "mig066" : settings?.cash_discount_percent != null && settings.cash_discount_percent !== "" ? "ok" : "pend",
     },
-    { t: "Conectar DHL (cotización en vivo)", state: "later" },
+    { t: "Cotización en vivo con Envia (Configuración)", state: "later" },
     { t: "Factura (CFDI)", state: "later" },
   ];
   const checkPill: Record<string, [PillTone, string]> = {
