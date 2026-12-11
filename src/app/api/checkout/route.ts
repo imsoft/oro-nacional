@@ -9,6 +9,7 @@ import {
 } from '@/lib/orders/server';
 import { getClientIp, rateLimit, retryAfterHeaders, type RateLimitResult } from '@/lib/security/rate-limit';
 import { verifyTurnstile } from '@/lib/security/turnstile';
+import { salesPausedResponse } from '@/lib/sales/status';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -50,6 +51,10 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
+
+    // Ventas en pausa (Configuración): solo los administradores pueden comprar
+    const paused = await salesPausedResponse(request, admin);
+    if (paused) return paused;
 
     const ip = getClientIp(request.headers);
     const byIp = await rateLimit([{ key: `checkout:ip:${ip}`, ...LIMIT_IP }]);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSalesPaused } from "@/contexts/sales-status-context";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/routing";
@@ -95,6 +96,9 @@ function useCartHydrated(): boolean {
 
 export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled, shippingMode = "fijo" }: PayViewProps) {
   const t = useTranslations("payPage");
+  const tSales = useTranslations("sales");
+  // Ventas en pausa (Configuración): no se puede enviar el pedido (el servidor también lo rechaza)
+  const salesPaused = useSalesPaused();
   // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
   const contact = useSiteContact();
   const tc = useTranslations("bcat");
@@ -235,7 +239,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (sending) return;
+    if (sending || salesPaused) return;
     setTouched(true);
     setFormError(null);
     const errs = validate(values);
@@ -668,9 +672,14 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
                   {t("noPrices")}
                 </div>
               )}
+              {salesPaused && (
+                <div className="palert" role="alert">
+                  {tSales("checkout")}
+                </div>
+              )}
 
               <TurnstileWidget {...captcha.widgetProps} />
-              <button type="submit" id="p-pagar" className="pay" disabled={sending || !pricesAvailable}>
+              <button type="submit" id="p-pagar" className="pay" disabled={sending || !pricesAvailable || salesPaused}>
                 {sending ? t("pay.sending") : t(`pay.${method}`)}
               </button>
               <p className="plegal">

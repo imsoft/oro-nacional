@@ -18,6 +18,7 @@ import { sendBroquelOrderEmails } from '@/lib/email/resend';
 import { normalizeWhatsAppNumber } from '@/lib/whatsapp';
 import { getClientIp, rateLimit, retryAfterHeaders, type RateLimitResult } from '@/lib/security/rate-limit';
 import { verifyTurnstile } from '@/lib/security/turnstile';
+import { salesPausedResponse } from '@/lib/sales/status';
 
 // Pedido del catálogo de broqueles (página /checkout).
 // El navegador manda SOLO cantidades, datos de envío y método de pago; los
@@ -53,6 +54,10 @@ export async function POST(request: NextRequest) {
       console.error('[Pedidos] Falta SUPABASE_SERVICE_ROLE_KEY');
       return NextResponse.json({ error: 'No se pueden recibir pedidos en este momento.' }, { status: 503 });
     }
+
+    // Ventas en pausa (Configuración): solo los administradores pueden comprar
+    const paused = await salesPausedResponse(request, admin);
+    if (paused) return paused;
 
     const ip = getClientIp(request.headers);
     const byIp = await rateLimit([{ key: `pedidos:ip:${ip}`, ...LIMIT_IP }]);

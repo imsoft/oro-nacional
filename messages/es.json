@@ -1719,6 +1719,12 @@
     "viewCatalog": "Ver catálogo",
     "helpTitle": "También te puede servir"
   },
+  "sales": {
+    "banner": "Por ahora no tenemos existencia para pedidos en línea · Escríbenos por WhatsApp",
+    "bannerAdmin": "Ventas en pausa: los clientes ven «Sin existencia». Tú sí puedes comprar para probar.",
+    "outOfStock": "Sin existencia",
+    "checkout": "Por ahora no tenemos existencia para pedidos en línea. Escríbenos por WhatsApp y con gusto te ayudamos."
+  },
   "site": {
     "announcement": "Más pares, menor precio por par · Desde [[desde]] pares, [[pct-desde]]% de descuento",
     "homeAria": "Oro Nacional, inicio",

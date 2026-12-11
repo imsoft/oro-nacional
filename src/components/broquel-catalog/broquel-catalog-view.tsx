@@ -19,6 +19,7 @@ import { getWhatsAppHref } from "@/lib/whatsapp";
 import { useSiteContact } from "@/contexts/site-contact-context";
 import { EarGradients, EarViewer } from "./ear-viewer";
 import { ZoomViewer, type ZoomPhoto } from "./zoom-viewer";
+import { useSalesPaused } from "@/contexts/sales-status-context";
 import { CartDrawer, CartTab } from "./cart-drawer";
 import { AvisameForm } from "./avisame-form";
 import { digitalCatalogPdfUrl, packagePdfUrl, upcomingPdfUrl } from "@/lib/broquel-catalog/pdfs";
@@ -121,6 +122,7 @@ function PairsInput({ code, value, label }: { code: string; value: number; label
 
 export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   const t = useTranslations("bcat");
+  const tSales = useTranslations("sales");
   const locale = useLocale();
   // Teléfono y dirección de Configuración (site-contact.ts de respaldo)
   const contact = useSiteContact();
@@ -138,6 +140,8 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
   const addPair = useBroquelCartStore((s) => s.addPair);
   const removePair = useBroquelCartStore((s) => s.removePair);
   const addPackage = useBroquelCartStore((s) => s.addPackage);
+  // Ventas en pausa (Configuración): «Sin existencia» en lugar de agregar
+  const salesPaused = useSalesPaused();
   const qty = useMemo(() => (hydrated ? storeQty : {}), [hydrated, storeQty]);
   const pack: CustomPackSize = hydrated ? storePack : 0;
   const pkgs = useMemo(() => (hydrated ? storePkgs : {}), [hydrated, storePkgs]);
@@ -364,9 +368,15 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
           <span className="pkpp">{t("packages.perPair", { price: formatMxn(p.price / p.pairs) })}</span>
           <span className="pkmeta">{t("packages.meta", { models: p.models, pairs: p.pairs })}</span>
           {p.withBox !== false && <span className="pkbox">{t("cart.withBox")}</span>}
-          <button type="button" className="pkbtn" onClick={() => addPackage(key)}>
-            {t("packages.add")}
-          </button>
+          {salesPaused ? (
+            <span className="pkbtn pkbtn-out" aria-disabled="true">
+              {tSales("outOfStock")}
+            </span>
+          ) : (
+            <button type="button" className="pkbtn" onClick={() => addPackage(key)}>
+              {t("packages.add")}
+            </button>
+          )}
           {cnt > 0 && <span className="pkin">{t("packages.inCart", { count: cnt })}</span>}
           <a className="pklink" href={packagePdfUrl(p.pairs, locale)} target="_blank" rel="noopener">
             {t("packages.pdf", { option: t("packages.basic") })}
@@ -428,15 +438,19 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
                 </>
               )}
             </div>
-            <div className="qty">
-              <button type="button" aria-label={t("card.minus")} className={n > 0 ? "" : "dim"} onClick={() => removePair(m.code)}>
-                −
-              </button>
-              <PairsInput code={m.code} value={n} label={t("card.pairs")} />
-              <button type="button" aria-label={t("card.plus")} className={plusOk ? "" : "dim"} onClick={() => addPair(m.code)}>
-                +
-              </button>
-            </div>
+            {salesPaused ? (
+              <span className="qty-out">{tSales("outOfStock")}</span>
+            ) : (
+              <div className="qty">
+                <button type="button" aria-label={t("card.minus")} className={n > 0 ? "" : "dim"} onClick={() => removePair(m.code)}>
+                  −
+                </button>
+                <PairsInput code={m.code} value={n} label={t("card.pairs")} />
+                <button type="button" aria-label={t("card.plus")} className={plusOk ? "" : "dim"} onClick={() => addPair(m.code)}>
+                  +
+                </button>
+              </div>
+            )}
           </>
         )}
       </article>

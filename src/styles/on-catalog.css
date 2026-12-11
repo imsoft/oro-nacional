@@ -59,6 +59,7 @@
   .on-cat .pkmeta { font-size: 12px; color: #5E564B; margin-top: 2px; }
   .on-cat .pkbox { margin-top: 6px; font-family: var(--on-font-alt); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #7E6637; border: 1px solid #D9BC67; padding: 3px 10px; }
   .on-cat .pkbtn { margin-top: 16px; min-height: 42px; width: 100%; border: 0; background: #EADCB8; color: #1B1515; font-family: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .on-cat .pkbtn.pkbtn-out { display: flex; align-items: center; justify-content: center; background: #F4F1EB; color: #6F675E; border: 1px dashed #D8CDB4; cursor: default; }
   .on-cat .pkbtn:hover { background: #E3D09A; }
   .on-cat .pkc.on .pkbtn { background: #DDBF6B; }
   .on-cat .pkin { font-size: 12px; font-weight: 600; color: #7E6637; margin-top: 8px; }
@@ -175,6 +176,7 @@
   .on-cat .pprice strong { font-size: 15px; font-weight: 600; color: #1B1515; }
   .on-cat .pprice em { font-style: normal; font-size: 12px; color: #6F675E; }
   .on-cat .qty { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; border: 1px solid #E7E0CF; background: #fff; }
+  .on-cat .qty-out { display: flex; align-items: center; justify-content: center; min-height: 38px; margin-top: 10px; border: 1px dashed #D8CDB4; background: #FAF7F0; color: #6F675E; font-size: 13px; font-weight: 600; }
   .on-cat .qty button { width: 34px; height: 32px; border: 0; background: #FBF8EE; color: #1B1515; font-size: 18px; line-height: 1; font-family: inherit; cursor: pointer; flex: 0 0 auto; }
   .on-cat .qty button:hover { background: #F7EBC4; }
   .on-cat .qty button.dim { opacity: .35; }

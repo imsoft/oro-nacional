@@ -1727,6 +1727,12 @@
     "viewCatalog": "View catalog",
     "helpTitle": "You might also need"
   },
+  "sales": {
+    "banner": "Online orders are temporarily out of stock · Message us on WhatsApp",
+    "bannerAdmin": "Sales paused: customers see “Out of stock”. You can still buy to test.",
+    "outOfStock": "Out of stock",
+    "checkout": "Online orders are temporarily out of stock. Message us on WhatsApp and we will gladly help you."
+  },
   "site": {
     "announcement": "More pairs, lower price per pair · From [[desde]] pairs, [[pct-desde]]% off",
     "homeAria": "Oro Nacional, home",

@@ -15,6 +15,7 @@ import {
 } from "./site-nav";
 import { SiteLocaleMenu } from "./site-locale-menu";
 import { SiteAccountMenu } from "./site-account-menu";
+import { useSalesPaused, useSalesPausedGlobal } from "@/contexts/sales-status-context";
 
 /**
  * Barra de avisos + encabezado del rediseño 2026 (Main.dc.html) y el
@@ -25,6 +26,9 @@ import { SiteAccountMenu } from "./site-account-menu";
  */
 const Navbar = () => {
   const t = useTranslations("site");
+  const tSales = useTranslations("sales");
+  const salesPaused = useSalesPaused();
+  const salesPausedGlobal = useSalesPausedGlobal();
   const pathname = usePathname();
   const cartCount = useCartCount();
   const headerRef = useRef<HTMLElement>(null);
@@ -60,7 +64,13 @@ const Navbar = () => {
   return (
     <>
       <div className="on-site">
-        <div className="ann">{t("announcement")}</div>
+        {salesPausedGlobal ? (
+          <div className="ann ann-paused" role="status">
+            {salesPaused ? tSales("banner") : tSales("bannerAdmin")}
+          </div>
+        ) : (
+          <div className="ann">{t("announcement")}</div>
+        )}
         <header ref={headerRef} className="wrap hdr">
           <Link href="/" aria-label={t("homeAria")} className="hdr-logo" onClick={goTop}>
             <Image

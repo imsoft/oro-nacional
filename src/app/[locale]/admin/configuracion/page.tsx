@@ -32,6 +32,7 @@ import { DEFAULT_SITE_CONTACT, STORE_SETTINGS_066_MARKER, socialUrl } from "@/li
 import { PanelError, PanelLoading, Pill } from "@/components/admin/panel/ui";
 import { PricingPasswordCard } from "@/components/admin/panel/pricing-password-card";
 import { ShippingSettingsCard } from "@/components/admin/panel/shipping-settings-card";
+import { SalesStatusCard } from "@/components/admin/panel/sales-status-card";
 
 type Form = {
   store_name: string;
@@ -333,6 +334,8 @@ export default function AdminSettings() {
           </span>
         </div>
       )}
+
+      <SalesStatusCard />
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
         <div className="card" style={{ flex: "2 1 460px" }}>

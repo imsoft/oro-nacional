@@ -10,6 +10,7 @@ import { digitalCatalogPdfUrl, packagePdfUrl, upcomingPdfUrl } from "@/lib/broqu
 import type { BroquelCatalog, BroquelModel } from "@/lib/broquel-catalog/types";
 import { AvisameForm } from "@/components/broquel-catalog/avisame-form";
 import { ZoomViewer, type ZoomPhoto } from "@/components/broquel-catalog/zoom-viewer";
+import { useSalesPaused } from "@/contexts/sales-status-context";
 import { OrderedSections } from "@/components/site-editor/ordered-sections";
 import { EditableImage, EditableLink, useSiteImageSrc } from "@/components/site-editor/site-media";
 import { defaultSections, toSlots, type SectionSlot } from "@/lib/site-content/sections";
@@ -69,6 +70,8 @@ export function HomeView({
   const tSite = useTranslations("site");
   const locale = useLocale();
   const addPackage = useBroquelCartStore((s) => s.addPackage);
+  const salesPaused = useSalesPaused();
+  const tSales = useTranslations("sales");
   const [zoom, setZoom] = useState<ZoomPhoto | null>(null);
   const closeZoom = useCallback(() => setZoom(null), []);
 
@@ -302,9 +305,13 @@ export function HomeView({
                     <span className="pk-meta">{t("packages.meta", { models: p.models, pairs: p.pairs })}</span>
                     <span className="pk-box">{t("packages.box")}</span>
                     <div className="pk-act">
-                      <Link className="btn btn-gold" href="/catalog#paquetes" onClick={() => addPackage(String(p.pairs))}>
-                        {t("packages.cta")}
-                      </Link>
+                      {salesPaused ? (
+                        <span className="btn pk-out" aria-disabled="true">{tSales("outOfStock")}</span>
+                      ) : (
+                        <Link className="btn btn-gold" href="/catalog#paquetes" onClick={() => addPackage(String(p.pairs))}>
+                          {t("packages.cta")}
+                        </Link>
+                      )}
                       <a className="pk-pdf" href={packagePdfUrl(p.pairs, locale)} target="_blank" rel="noopener">
                         {t("packages.pdf")}
                       </a>

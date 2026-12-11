@@ -21,6 +21,8 @@ import { SiteContactProvider } from "@/contexts/site-contact-context";
 import { getSiteNav } from "@/lib/site-content/nav-server";
 import { SiteNavProvider } from "@/components/shared/site-nav-context";
 import { HoverZoom } from "@/components/shared/hover-zoom";
+import { getCachedSalesPaused } from "@/lib/sales/status";
+import { SalesStatusProvider } from "@/contexts/sales-status-context";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -150,6 +152,7 @@ export default async function LocaleLayout({
   const media = await getSiteMedia();
   // Teléfono, correo, dirección, redes y horario de Configuración (migración 066)
   const siteContact = await getCachedSiteContact();
+  const salesPaused = await getCachedSalesPaused();
   // Menú principal y columnas del pie (migración 068; sin ella, los del código)
   const siteNav = await getSiteNav(locale);
 
@@ -189,7 +192,9 @@ export default async function LocaleLayout({
               <SiteMediaProvider media={media} editing={editing}>
                 <SiteNavProvider nav={siteNav}>
                   <CurrencyProvider>
-                    {children}
+                    <SalesStatusProvider paused={salesPaused}>
+                      {children}
+                    </SalesStatusProvider>
                   </CurrencyProvider>
                 </SiteNavProvider>
                 {editing && <SiteEditorLoader />}
