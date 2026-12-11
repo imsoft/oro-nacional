@@ -47,9 +47,9 @@ const IconClock = () => (<Svg><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3
 const IconShield = ({ size, sw }: { size?: number; sw?: number }) => (<Svg size={size} sw={sw}><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z" /><path d="m9 12 2 2 4-4" /></Svg>);
 const IconTruck = ({ size, sw }: { size?: number; sw?: number }) => (<Svg size={size} sw={sw}><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></Svg>);
 const IconStore = () => (<Svg><path d="M4 9h16l-1.2-4.2a1 1 0 0 0-1-.8H6.2a1 1 0 0 0-1 .8z" /><path d="M5 9v10h14V9" /><path d="M10 19v-5h4v5" /></Svg>);
-const IconBox = () => (<Svg size={24}><path d="M3 8.5 12 4l9 4.5v8L12 21l-9-4.5z" /><path d="M3 8.5 12 13l9-4.5M12 13v8" /></Svg>);
-const IconStar = () => (<Svg size={24}><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z" /></Svg>);
-const IconDoc = () => (<Svg size={24}><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 15.5h5" /></Svg>);
+const IconBox = () => (<Svg size={26} sw={1.7}><path d="M3 8.5 12 4l9 4.5v8L12 21l-9-4.5z" /><path d="M3 8.5 12 13l9-4.5M12 13v8" /></Svg>);
+const IconStar = () => (<Svg size={26} sw={1.7}><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z" transform="translate(0 .5)" /></Svg>);
+const IconDoc = () => (<Svg size={26} sw={1.7}><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 15.5h5" /></Svg>);
 const IconDownload = () => (<Svg><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M12 11v6m-3-3 3 3 3-3" /></Svg>);
 const IconMedal = () => (<Svg size={28} sw={1.5}><circle cx="12" cy="9" r="5" /><path d="m9 13.5-1.5 7L12 18l4.5 2.5-1.5-7" /></Svg>);
 const IconCard = () => (<Svg size={28} sw={1.5}><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></Svg>);

@@ -63,9 +63,10 @@
   .on-home .pkhead { margin-bottom: 32px; }
   .on-home .pkfeat { margin-bottom: 36px; background: linear-gradient(135deg, #FBF4DC 0%, #fff 75%); border: 1px solid #DDBF6B; border-top: 3px solid #C5AB78; padding: 26px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px 36px; box-shadow: 0 14px 30px -22px rgba(126, 102, 55, .5); }
   .on-home .pkfeat > div { display: flex; align-items: center; gap: 16px; min-width: 0; }
-  .on-home .pkfeat-i { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #DCCBA0 0%, #BDA46F 55%, #A38A56 100%); color: #1B1515; display: flex; align-items: center; justify-content: center; }
+  .on-home .pkfeat-i { flex: 0 0 52px; width: 52px; height: 52px; margin: 0; border-radius: 50%; background: linear-gradient(135deg, #DCCBA0 0%, #BDA46F 55%, #A38A56 100%); color: #1B1515; display: flex; align-items: center; justify-content: center; }
+  .on-home .pkfeat-i svg { display: block; flex: none; }
   .on-home .pkfeat strong { display: block; font-weight: 700; font-size: 17px; letter-spacing: -.01em; color: #1B1515; line-height: 1.25; }
-  .on-home .pkfeat span { display: block; font-size: 14px; color: #5E564B; line-height: 1.45; margin-top: 2px; }
+  .on-home .pkfeat > div > div > span { display: block; font-size: 14px; color: #5E564B; line-height: 1.45; margin-top: 2px; }
   .on-home .pkg5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
   .on-home .pk { background: #fff; border: 1px solid #E7E2D8; display: flex; flex-direction: column; transition: box-shadow .25s; }
   .on-home .pk:hover { box-shadow: 0 22px 44px -24px rgba(60, 48, 30, .35); }
