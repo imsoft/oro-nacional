@@ -196,6 +196,38 @@
   .on-panel .pn-pdfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
   .on-panel .pn-pdfcard { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
   .on-panel .pn-pdfa { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* PDFs del sitio (Productos) */
+  .on-panel .pn-pdfintro { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px 28px; padding: 16px 18px; background: #FBF8F1; }
+  .on-panel .pn-pdfintro h2 { margin: 0 0 6px; }
+  .on-panel .pn-pdfintro p { margin: 0; color: #4A433A; font-size: 13.5px; line-height: 1.55; }
+  .on-panel .pn-pdfintro-tips { margin: 0; list-style: disc; padding: 12px 14px 12px 30px; border-radius: 10px; background: #fff; border: 1px solid #EDE5D3; font-size: 12.5px; color: #4A433A; display: flex; flex-direction: column; gap: 6px; align-self: start; }
+  .on-panel .pn-pdfu-h { margin: 6px 0 -2px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #877247; font-weight: 700; }
+  .on-panel .pn-pdfu-where { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #FBF8F1; border: 1px dashed #E3D6B4; }
+  .on-panel .pn-pdfu-k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7E6637; font-weight: 700; }
+  .on-panel .pn-pdfu-where ul { margin: 0; list-style: disc; padding-left: 18px; font-size: 12.5px; color: #4A433A; display: flex; flex-direction: column; gap: 2px; }
+  .on-panel .pn-pdfu-demo { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #D4AF37; color: #1a1a1a; font-size: 12px; font-weight: 700; }
+  .on-panel .pn-pdfu-rows { display: flex; flex-direction: column; border: 1px solid #EDE5D3; border-radius: 10px; overflow: hidden; }
+  .on-panel .pn-pdfu-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; }
+  .on-panel .pn-pdfu-row + .pn-pdfu-row { border-top: 1px solid #EDE5D3; }
+  .on-panel .pn-pdfu-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; font-size: 12.5px; }
+  .on-panel .pn-pdfu-lang { font-weight: 700; font-size: 13px; }
+  .on-panel .pn-pdfu-file { display: flex; flex-direction: column; min-width: 0; }
+  .on-panel .pn-pdfu-file strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
+  /* Fotos en oreja (Productos) */
+  .on-panel .pn-eargrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .on-panel .pn-earcard { display: flex; flex-direction: column; gap: 10px; padding: 12px; transition: box-shadow .15s, border-color .15s; }
+  .on-panel .pn-earcard.over { border-color: #D4AF37; box-shadow: 0 0 0 3px rgba(212, 175, 55, .35); }
+  .on-panel .pn-earprev { position: relative; display: flex; justify-content: center; }
+  .on-panel .pn-earprev .earc { position: static; flex: none; width: 150px; }
+  .on-panel .pn-earprev .earc-t { font-family: var(--font-montserrat), sans-serif; }
+  .on-panel .pn-earnone { width: 150px; aspect-ratio: 600 / 880; margin-top: 22px; border-radius: 4px; background: #F4F1EB; border: 1px dashed #D9CDB0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; text-align: center; }
+  .on-panel .pn-earnone span { font-weight: 700; font-size: 13px; color: #5F4E2A; }
+  .on-panel .pn-earnone small { font-size: 11.5px; color: #6F675E; line-height: 1.4; }
+  .on-panel .pn-earbusy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(255, 255, 255, .78); font-size: 12.5px; font-weight: 600; }
+  .on-panel .pn-earmeta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .on-panel .pn-earname { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   .on-panel .pn-thumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .on-panel .pn-thumbs .pn-tile { border-radius: 8px; font-size: 10px; }
   .on-panel .pn-pkprev { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; background: #fff; border: 1px solid #E7E2D8; border-radius: 8px; }
@@ -259,6 +291,12 @@
   .on-panel .pn-navfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
   .on-panel .pn-navfoot-sp { flex: 1; }
   @media (max-width: 900px) {
+    .on-panel .pn-pdfintro { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .on-panel .pn-eargrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .on-panel .pn-earcard { padding: 10px; }
+    .on-panel .pn-earprev .earc, .on-panel .pn-earnone { width: 100%; }
     .on-panel .pn-navrow-f { grid-template-columns: 1fr 1fr; }
     .on-panel .pn-navrow-dest { grid-column: 1 / -1; }
   }

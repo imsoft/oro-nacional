@@ -9,10 +9,14 @@
 // (catálogo, próximos y los 5 paquetes del diseño); si no, responde 404.
 // Un paquete que no está a la venta (borrado, quitado de la tienda o sin
 // precio) responde 404.
+// Si el admin subió su propio PDF para ese documento e idioma (Productos ›
+// PDFs del sitio, migración 076), redirige a ese archivo en lugar de armarlo.
 import { NextResponse } from "next/server";
 import { buildDigitalCatalogPdf, buildPackagePdf, buildUpcomingPdf, type PdfLocale } from "@/lib/broquel-catalog/catalog-pdf";
 import { loadCatalogPdfData } from "@/lib/broquel-catalog/pdf-data";
 import { STATIC_CATALOG_PDFS, parseCatalogPdfDoc } from "@/lib/broquel-catalog/pdfs";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { supabase as anonClient } from "@/lib/supabase/client";
 
 export const revalidate = 3600;
 
@@ -32,6 +36,21 @@ function fileName(doc: string, locale: PdfLocale) {
   return `${base}_Oro_Nacional.pdf`;
 }
 
+/** URL del PDF propio subido en el panel, o null (también si falta la migración 076). */
+async function uploadedPdfUrl(doc: string, locale: PdfLocale): Promise<string | null> {
+  try {
+    const { data, error } = await (createAdminClient() ?? anonClient)
+      .from("catalog_pdf_uploads")
+      .select("url")
+      .eq("doc", doc)
+      .eq("locale", locale)
+      .maybeSingle();
+    return !error && typeof data?.url === "string" ? data.url : null;
+  } catch {
+    return null;
+  }
+}
+
 const notFound = () => NextResponse.json({ error: "PDF no encontrado" }, { status: 404 });
 
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string; doc: string }> }) {
@@ -39,6 +58,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loc
   const parsed = parseCatalogPdfDoc(doc);
   if ((rawLocale !== "es" && rawLocale !== "en") || !parsed) return notFound();
   const locale: PdfLocale = rawLocale;
+
+  const uploaded = await uploadedPdfUrl(doc, locale);
+  if (uploaded) return new Response(null, { status: 307, headers: { Location: uploaded } });
 
   let bytes: Uint8Array | null;
   try {

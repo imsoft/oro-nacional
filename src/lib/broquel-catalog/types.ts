@@ -39,6 +39,8 @@ export interface BroquelCatalogRow {
   face_photo_path: string | null;
   face_width: number | null;
   face_height: number | null;
+  /** Foto real del modelo en la oreja (migración 076); undefined si falta la migración */
+  ear_photo_path?: string | null;
   tags: string[] | null;
   sort_order: number;
   stock: number;
@@ -60,6 +62,8 @@ export interface BroquelModel {
   photo: string | null;
   photoFull: string | null;
   face: { photo: string | null; width: number; height: number } | null;
+  /** Foto real del modelo puesto en la oreja; si existe, el visor la muestra en lugar del dibujo */
+  earPhoto: string | null;
   tags: string[];
   sortOrder: number;
   /** Precio por par en MXN (redondeado), calculado en el servidor. null en próximos o sin costos. */

@@ -1900,6 +1900,7 @@
       "aria": "Oreja con la medida del modelo seleccionado",
       "title": "En la oreja",
       "photoAlt": "Oreja artificial de silicón sobre fondo negro para comparar medidas",
+      "realAlt": "Broquel {code} puesto en la oreja",
       "approx": "aprox."
     },
     "card": {

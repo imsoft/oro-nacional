@@ -459,7 +459,8 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
 
   const famSection = (f: BroquelFamily) => {
     const its = inRows(f);
-    const earItems = isDisp && f.viewerShape ? f.disponibles.filter((m) => m.measureMm != null) : [];
+    // En el visor: los que se pueden dibujar (forma de la familia y medida) y los que tienen foto real en la oreja
+    const earItems = isDisp ? f.disponibles.filter((m) => m.earPhoto || (f.viewerShape && m.measureMm != null)) : [];
     const hasEar = earItems.length > 0;
     const earOpen = hasEar && !earHidden[f.key];
     const defIdx = Math.max(0, earItems.findIndex((m) => m.code === f.viewerDefaultCode));
@@ -483,8 +484,8 @@ export function BroquelCatalogView({ catalog }: { catalog: BroquelCatalog }) {
           <span>{countTxt}</span>
         </div>
         <div className="fam">
-          {earOpen && f.viewerShape && (
-            <EarViewer model={earItems[earCur]} shape={f.viewerShape} numbered={f.measureUnit === "numero"} />
+          {earOpen && (
+            <EarViewer model={earItems[earCur]} shape={f.viewerShape ?? "bola"} numbered={f.measureUnit === "numero"} />
           )}
           <div className="g5">{its.map((m) => modelCard(m, f, earItems, earCur, earOpen))}</div>
         </div>

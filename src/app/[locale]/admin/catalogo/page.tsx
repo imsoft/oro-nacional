@@ -1,7 +1,7 @@
 "use client";
 
 // Productos del panel (Panel.dc.html): catálogo de broqueles por modelo,
-// inventario y PDFs y paquetes. Lee y escribe por /api/admin/catalog, que verifica el rol en el
+// inventario, fotos en oreja, PDFs del sitio y paquetes y cotización. Lee y escribe por /api/admin/catalog, que verifica el rol en el
 // servidor y regenera /catalog y el inicio cuando cambia algo visible.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -16,8 +16,10 @@ import { AddModelCard } from "@/components/admin/panel/add-model-card";
 import { stockState } from "@/components/admin/panel/stock";
 import { PdfTab } from "@/components/admin/panel/pdf-tab";
 import { PackageEditor } from "@/components/admin/panel/package-editor";
+import { EarPhotosTab } from "@/components/admin/panel/ear-photos-tab";
+import { PdfUploadsTab } from "@/components/admin/panel/pdf-uploads-tab";
 
-type Tab = "cat" | "inv" | "pdf";
+type Tab = "cat" | "inv" | "oreja" | "pdfs" | "pdf";
 type Filter = "todos" | "disponible" | "temporada" | "proximo" | "oculto";
 
 const FILTERS: [Filter, string][] = [
@@ -210,7 +212,9 @@ export default function CatalogoAdmin() {
           [
             ["cat", "Catálogo"],
             ["inv", "Inventario"],
-            ["pdf", "PDFs y paquetes"],
+            ["oreja", "Fotos en oreja"],
+            ["pdfs", "PDFs del sitio"],
+            ["pdf", "Paquetes y cotización"],
           ] as [Tab, string][]
         ).map(([k, label]) => (
           <button
@@ -456,6 +460,10 @@ export default function CatalogoAdmin() {
           <PdfTab models={models} families={data.families} version={packagesVersion} />
         </>
       )}
+
+      {tab === "oreja" && <EarPhotosTab models={models} families={data.families} onChanged={load} />}
+
+      {tab === "pdfs" && <PdfUploadsTab version={packagesVersion} />}
 
       {tab === "inv" && (
         <div className="pn-stack">

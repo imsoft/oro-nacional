@@ -1,6 +1,6 @@
 "use client";
 
-// Pestaña «PDFs y paquetes» de Productos (Panel.dc.html): los PDF que se arman
+// Pestaña «Paquetes y cotización» de Productos (Panel.dc.html): los PDF que se arman
 // solos con el catálogo del día (catálogo digital, próximos y un PDF por
 // paquete) y las «3 opciones por presupuesto» con cotización en PDF.
 // Precios, descuentos y opciones se calculan en el servidor (/api/admin/catalog/opciones).
@@ -212,7 +212,8 @@ export function PdfTab({
       <div className="pn-bar">
         <p style={{ margin: 0, color: "#4A433A", maxWidth: 640 }}>
           Los PDF se arman solos con la clasificación de cada modelo, sus fotos y los precios del día. Se actualizan al
-          guardar un cambio en el catálogo y, por los precios del oro, cada hora.
+          guardar un cambio en el catálogo y, por los precios del oro, cada hora. Para usar un PDF diseñado por ustedes,
+          súbelo en la pestaña «PDFs del sitio».
         </p>
         <button type="button" className="btn btn-line btn-sm" onClick={regenerate} disabled={busy === "regen"}>
           {busy === "regen" ? "Actualizando…" : "Actualizar PDFs ahora"}

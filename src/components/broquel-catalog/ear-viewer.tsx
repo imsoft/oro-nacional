@@ -117,32 +117,45 @@ export function EarViewer({ model, shape, numbered }: EarViewerProps) {
   const t = useTranslations("bcat.ear");
   const locale = useLocale();
   const mm = model.measureMm ?? 0;
-  const label = numbered
-    ? `#${mm} · ≈ ${mmText(mm, locale)}`
-    : `${model.measureApprox ? t("approx") + " " : ""}${mmText(mm, locale)}`;
+  // Sin medida (solo pasa con foto real) la etiqueta lleva solo la clave
+  const label =
+    model.measureMm == null
+      ? null
+      : numbered
+        ? `#${mm} · ≈ ${mmText(mm, locale)}`
+        : `${model.measureApprox ? t("approx") + " " : ""}${mmText(mm, locale)}`;
 
   return (
-    <aside className="earc" aria-label={t("aria")} data-no-zoom>
+    <aside className="earc" aria-label={t("aria")} data-no-zoom={model.earPhoto ? undefined : true}>
       <div className="earc-t">{t("title")}</div>
-      <div className="ear-box">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={EAR_PHOTO} alt={t("photoAlt")} data-nozoom="1" />
-        <div className="stud" style={studStyle(model, shape, mm)}>
-          {shape === "foto" ? (
-            model.face?.photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={model.face.photo} alt="" />
-            ) : null
-          ) : (
-            <StudShape shape={shape} />
-          )}
-        </div>
-        <div className="ear-cm" aria-hidden="true">
-          <span>1 cm</span>
-          <i />
-        </div>
+      <div className={`ear-box${model.earPhoto ? " ear-real" : ""}`}>
+        {model.earPhoto ? (
+          // Foto real del modelo en la oreja (Productos › Fotos en oreja)
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={model.earPhoto} alt={t("realAlt", { code: model.code })} />
+        ) : (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={EAR_PHOTO} alt={t("photoAlt")} data-nozoom="1" />
+            <div className="stud" style={studStyle(model, shape, mm)}>
+              {shape === "foto" ? (
+                model.face?.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={model.face.photo} alt="" />
+                ) : null
+              ) : (
+                <StudShape shape={shape} />
+              )}
+            </div>
+            <div className="ear-cm" aria-hidden="true">
+              <span>1 cm</span>
+              <i />
+            </div>
+          </>
+        )}
         <div className="ear-lab">
-          <span>{model.code}</span> · {label}
+          <span>{model.code}</span>
+          {label && ` · ${label}`}
         </div>
       </div>
     </aside>

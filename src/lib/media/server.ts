@@ -355,6 +355,12 @@ export async function findUsages(admin: SupabaseClient, url: string, path: strin
       for (const r of (data ?? []) as { code: string }[]) usages.push({ where: "Catálogo (modelo)", detail: r.code });
     }),
     safe(async () => {
+      // Foto en oreja (migración 076); sin la columna la consulta falla y se ignora
+      const { data, error } = await admin.from("broquel_catalog").select("code").eq("ear_photo_path", url).limit(20);
+      if (error) return;
+      for (const r of (data ?? []) as { code: string }[]) usages.push({ where: "Foto en oreja", detail: r.code });
+    }),
+    safe(async () => {
       const { data, error } = await admin.from("broquel_packages").select("pairs").eq("photo_path", url).limit(20);
       if (error) return;
       for (const r of (data ?? []) as { pairs: number }[]) usages.push({ where: "Paquete", detail: `${r.pairs} pares` });
