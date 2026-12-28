@@ -64,6 +64,11 @@ const nextConfig: NextConfig = {
       "./public/rediseno/inicio/portada-catalogo.jpg",
       "./public/rediseno/logo-oro-nacional-10k.png",
     ],
+    "/api/admin/cotizador/pdf": [
+      "./public/rediseno/modelos/*.jpg",
+      "./public/rediseno/paquetes/*.jpg",
+      "./public/rediseno/logo-oro-nacional-10k.png",
+    ],
     "/api/admin/catalog/opciones/pdf": [
       "./public/rediseno/modelos/*.jpg",
       "./public/rediseno/paquetes/*.jpg",

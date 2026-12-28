@@ -6,6 +6,7 @@ import { readFile } from 'fs/promises';
 import path from 'path';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
 import type { BankDetails, BroquelOrder } from './broquel';
+import { INSTALLMENT_PLANS, getFinancedTotal } from '@/lib/payment-links/installments';
 import { DEFAULT_SITE_CONTACT, type SiteContactInfo } from '@/lib/site-contact-settings';
 
 const GOLD = rgb(0x7e / 255, 0x66 / 255, 0x37 / 255);
@@ -59,6 +60,11 @@ function makeTexts(SITE_CONTACT: SiteContactInfo) {
     months: (m: number, v: string) => `${m} pagos mensuales de ${v} (meses con intereses, tarjeta de crédito participante).`,
     linkNote: 'Un asesor te contactará por WhatsApp para confirmar tu pedido.',
     currency: 'Precios en pesos mexicanos (MXN), IVA incluido.',
+    quoteTitle: 'Cotización',
+    quoteInfo: 'Condiciones',
+    quoteDaily: 'Precios del día: pueden cambiar con la cotización del oro y las tarifas de la paquetería.',
+    quoteShipping: 'El envío se confirma al hacer el pedido, según el código postal de entrega.',
+    quoteMonths: (m: number, v: string, total: string) => `${m} meses con intereses: ${m} pagos de ${v} (total ${total}).`,
   },
   en: {
     title: 'Order summary',
@@ -99,6 +105,11 @@ function makeTexts(SITE_CONTACT: SiteContactInfo) {
     months: (m: number, v: string) => `${m} monthly payments of ${v} (installments with interest, participating credit card).`,
     linkNote: 'An advisor will contact you by WhatsApp to confirm your order.',
     currency: 'Prices in Mexican pesos (MXN), VAT included.',
+    quoteTitle: 'Quote',
+    quoteInfo: 'Terms',
+    quoteDaily: "Today's prices: they may change with the gold price and carrier rates.",
+    quoteShipping: 'Shipping is confirmed when you place the order, based on the delivery ZIP code.',
+    quoteMonths: (m: number, v: string, total: string) => `${m} monthly payments of ${v}, with interest (total ${total}).`,
   },
 };
 }
@@ -165,12 +176,15 @@ export async function buildBroquelOrderPdf(
   order: BroquelOrder,
   bank: BankDetails | null,
   payUrl: string | null,
-  contact: SiteContactInfo = DEFAULT_SITE_CONTACT
+  contact: SiteContactInfo = DEFAULT_SITE_CONTACT,
+  /** quote: cotización del panel (sin número de pedido ni instrucciones de pago) */
+  opts: { quote?: boolean } = {}
 ): Promise<Uint8Array> {
   const locale = order.locale === 'en' ? 'en' : 'es';
   const t = makeTexts(contact)[locale];
   const doc = await PDFDocument.create();
-  doc.setTitle(safe(`${t.title} ${order.order_number} - Oro Nacional`));
+  const isQuote = opts.quote === true;
+  doc.setTitle(safe(isQuote ? `${t.quoteTitle} - Oro Nacional` : `${t.title} ${order.order_number} - Oro Nacional`));
   doc.setAuthor('Oro Nacional');
   doc.setCreator('oronacional.com');
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -203,8 +217,8 @@ export async function buildBroquelOrderPdf(
   } else {
     text('Oro Nacional', M, y - 24, 20, bold, GOLD);
   }
-  rightText(t.title, A4[0] - M, y - 16, 16, bold);
-  rightText(`${t.order} ${order.order_number}`, A4[0] - M, y - 34, 11, bold, GOLD);
+  rightText(isQuote ? t.quoteTitle : t.title, A4[0] - M, y - 16, 16, bold);
+  if (!isQuote) rightText(`${t.order} ${order.order_number}`, A4[0] - M, y - 34, 11, bold, GOLD);
   const date = new Date(order.created_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', {
     day: 'numeric',
     month: 'long',
@@ -218,11 +232,19 @@ export async function buildBroquelOrderPdf(
 
   // ---------- Cliente y envío ----------
   const colW = width / 2 - 10;
-  text(t.customer.toUpperCase(), M, y, 8, bold, GOLD);
+  if (!isQuote || order.customer_name) text(t.customer.toUpperCase(), M, y, 8, bold, GOLD);
   text(t.shipTo.toUpperCase(), M + width / 2 + 10, y, 8, bold, GOLD);
   y -= 14;
   const left = [order.customer_name, order.customer_email, order.customer_phone];
-  const right = [
+  const right = isQuote
+    ? order.shipping_zip_code
+      ? [
+          ...(order.shipping_address ? wrap(order.shipping_address, font, 10, colW) : []),
+          `C. P. ${order.shipping_zip_code}`,
+          `${order.shipping_method === 'express' ? t.shippingExp : t.shippingStd}${order.shipping_carrier ? ` · ${order.shipping_carrier}` : ''}`,
+        ]
+      : [t.shipPending]
+    : [
     ...wrap(order.shipping_address, font, 10, colW),
     `${order.shipping_city}, ${order.shipping_state}`,
     `C. P. ${order.shipping_zip_code}`,
@@ -289,9 +311,23 @@ export async function buildBroquelOrderPdf(
   // ---------- Pago ----------
   const paid = order.payment_status === 'Pagado';
   const info: string[] = [];
-  info.push(`${t.method}: ${t.methods[order.payment_method] ?? order.payment_method}`);
-  info.push(`${t.status}: ${paid ? t.paid : t.pending}`);
-  if (!paid) {
+  if (isQuote) {
+    if (order.shipping_pending) {
+      info.push(t.quoteShipping);
+    } else {
+      for (const plan of INSTALLMENT_PLANS) {
+        const f = getFinancedTotal(total, plan.months);
+        if (f?.meetsMinimum) info.push(t.quoteMonths(plan.months, money(f.monthly), money(f.total)));
+      }
+    }
+    info.push(t.quoteDaily);
+  } else {
+    info.push(`${t.method}: ${t.methods[order.payment_method] ?? order.payment_method}`);
+    info.push(`${t.status}: ${paid ? t.paid : t.pending}`);
+  }
+  if (isQuote) {
+    // Sin instrucciones de pago: todavía no hay pedido
+  } else if (!paid) {
     if (order.payment_method === 'Transferencia') {
       if (bank) {
         if (bank.bankName) info.push(`${t.bank}: ${bank.bankName}`);
@@ -317,7 +353,7 @@ export async function buildBroquelOrderPdf(
   const boxH = 30 + infoLines.length * 14;
   newPageIfNeeded(boxH + 10);
   page.drawRectangle({ x: M, y: y - boxH + 12, width, height: boxH, color: PANEL, borderColor: rgb(0xe3 / 255, 0xd6 / 255, 0xb2 / 255), borderWidth: 1 });
-  text(t.howToPay.toUpperCase(), M + 16, y - 6, 8, bold, GOLD);
+  text((isQuote ? t.quoteInfo : t.howToPay).toUpperCase(), M + 16, y - 6, 8, bold, GOLD);
   let yy = y - 24;
   for (const l of infoLines) {
     text(l, M + 16, yy, 10);

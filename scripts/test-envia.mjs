@@ -720,4 +720,52 @@ const DEST = { name: "Ana Prueba", phone: "3312345678", email: "ana@example.com"
   ok("firma: timestamp en milisegundos o segundos");
 }
 
+// ===========================================================================
+// Cotizador del panel: mismo total que la tienda, sin crear pedidos ni guías
+// ===========================================================================
+{
+  const adminQuote = await import("../src/lib/orders/admin-quote.ts");
+  const mk = (code, price) => ({ code, name: `Modelo ${code}`, nameEn: `Model ${code}`, photo: null, pricePerPair: price, status: "disponible" });
+  globalThis.__catalog = {
+    pricesAvailable: true,
+    families: [{ key: "f", disponibles: [mk("BB-1", 100), mk("BB-2", 200)], proximos: [] }],
+    packages: [{ pairs: 15, price: 1500, discount: 15, list: "Lista 5", photo: null, contents: { "BB-1": 15 } }],
+    discountTiers: [{ minPairs: 10, percent: 15 }],
+  };
+  server.__resetShippingCaches();
+  const m = mockEnvia();
+  const admin = fakeAdmin({ shipping: shippingRow({ margin_fixed: 10 }), storeSettings: { free_shipping_from: null, standard_shipping_cost: 150, delivery_time: "3-5" } });
+  const cart = { qty: { "BB-1": 6, "BB-2": 4 }, pkgs: { 15: 1 }, pack: 0 };
+  // 1500 del paquete + (600 + 800) con 15 % = 2690
+  const q = await adminQuote.buildAdminQuote(admin, { cart, zip: "06600" }, m.opts);
+  assert.equal(q.merchandise, 2690);
+  assert.equal(q.totalPairs, 25);
+  assert.equal(q.shipping.source, "envia");
+  const std = q.shipping.options[0];
+  assert.equal(std.price, 166);
+  assert.equal(std.cost, 155.5);
+  assert.ok(m.calls.every((c) => c.url.endsWith("/ship/rate/") || c.url.includes("geocodes")), "solo consulta tarifas y C. P.");
+  assert.equal(admin.db.orders.length, 0);
+  ok("cotizador: paquete + modelos con descuento + envío; solo consulta tarifas y no crea pedidos");
+
+  const pdf = { cart, zip: "06600", place: "Ciudad de México", carrier: "FedEx", method: "estandar", token: std.token, expectedTotal: 2856, customerName: "", locale: "en" };
+  const { order } = await adminQuote.adminQuoteForPdf(admin, pdf);
+  assert.equal(order.total, 2856);
+  assert.equal(order.items.reduce((a, l) => a + l.subtotal, 0) + order.shipping_cost, 2856);
+  await assert.rejects(adminQuote.adminQuoteForPdf(admin, { ...pdf, token: `${std.token}x` }), { code: "shipping_changed" });
+  await assert.rejects(adminQuote.adminQuoteForPdf(admin, { ...pdf, expectedTotal: 2700 }), { code: "price_changed" });
+  const noZip = await adminQuote.adminQuoteForPdf(admin, { ...pdf, zip: null, token: null, expectedTotal: 2690 });
+  assert.equal(noZip.order.shipping_pending, true);
+  assert.equal(noZip.order.total, 2690);
+  ok("cotizador: el PDF suma igual que la pantalla y rechaza token alterado o total distinto; sin C. P. sale «por confirmar»");
+
+  server.__resetShippingCaches();
+  const down = await adminQuote.buildAdminQuote(admin, { cart, zip: "06600" }, mockEnvia({ rates: {} }).opts);
+  assert.equal(down.shipping.source, "respaldo");
+  assert.equal(down.shipping.options[0].price, 150);
+  const badZip = await adminQuote.buildAdminQuote(admin, { cart, zip: "00000" }, m.opts);
+  assert.equal(badZip.shipping.source, "cp_desconocido");
+  ok("cotizador: si Envia no responde muestra la tarifa fija; C. P. inexistente → aviso");
+}
+
 console.log(`\n${n} pruebas correctas`);

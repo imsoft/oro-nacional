@@ -88,6 +88,8 @@ export interface CheckoutShippingOption {
   method: QuoteMethod;
   /** Precio al cliente (MXN). 0 = gratis */
   price: number;
+  /** Costo que cobra Envia (MXN): solo para el panel, no se manda al cliente */
+  cost: number;
   free: boolean;
   carrier: string;
   carrierName: string;
@@ -217,6 +219,7 @@ export async function quoteCheckoutShipping(
     options.push({
       method,
       price,
+      cost: rate.totalPrice,
       free: isFree,
       carrier: rate.carrier,
       carrierName: rate.carrierName,

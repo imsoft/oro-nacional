@@ -5,6 +5,7 @@ export type PanelSectionKey =
   | "resumen"
   | "productos"
   | "precios"
+  | "cotizador"
   | "pedidos"
   | "link"
   | "clientes"
@@ -48,6 +49,13 @@ export const PANEL_SECTIONS: PanelSection[] = [
       { label: "Broqueles", href: "/admin/calculadora-precios/broquel" },
       { label: "Por gramo", href: "/admin/calculadora-precios/gramo" },
     ],
+  },
+  {
+    key: "cotizador",
+    label: "Cotizador",
+    href: "/admin/cotizador",
+    match: ["/admin/cotizador"],
+    icon: "M6 3h12v18H6zM9 7h6M9 11.5h.01M12 11.5h.01M15 11.5h.01M9 15h.01M12 15h.01M15 15v2.5",
   },
   {
     key: "pedidos",

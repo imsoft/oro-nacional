@@ -30,7 +30,7 @@
   .on-panel .pn-ui textarea { font-family: inherit; font-size: 14px; color: #1B1515; }
   .on-panel button { cursor: pointer; }
 
-  .on-panel .c-resumen, .on-panel .c-productos, .on-panel .c-precios, .on-panel .c-pedidos,
+  .on-panel .c-resumen, .on-panel .c-cotizador, .on-panel .c-productos, .on-panel .c-precios, .on-panel .c-pedidos,
   .on-panel .c-link, .on-panel .c-clientes, .on-panel .c-contenido, .on-panel .c-config { --c: #7E6637; --t: #F1EBDB; }
 
   /* ---------- Estructura: menú lateral, barra superior y cuerpo ---------- */
@@ -196,6 +196,48 @@
   .on-panel .pn-pdfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
   .on-panel .pn-pdfcard { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
   .on-panel .pn-pdfa { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* Cotizador */
+  .on-panel .pn-cz-intro { margin: 0 0 14px; max-width: 720px; color: #4A433A; }
+  .on-panel .pn-cz { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; align-items: start; }
+  .on-panel .pn-cz-card { display: flex; flex-direction: column; gap: 12px; }
+  .on-panel .pn-cz-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 8px; }
+  .on-panel .pn-cz-models { max-height: 620px; overflow-y: auto; }
+  .on-panel .pn-cz-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #E7E2D8; border-radius: 12px; min-width: 0; }
+  .on-panel .pn-cz-item.on { border-color: #A38A56; background: #F7F1E3; }
+  .on-panel .pn-cz-item .pn-tile { flex: 0 0 auto; background: #fff; }
+  .on-panel .pn-cz-list:not(.pn-cz-models) .pn-tile img { object-fit: contain; }
+  .on-panel .pn-cz-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 12px; color: #6F675E; }
+  .on-panel .pn-cz-txt strong { font-size: 13px; color: #1B1515; }
+  .on-panel .pn-cz-item .pn-cz-txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .on-panel .pn-cz-step { display: inline-flex; flex: 0 0 auto; border: 1px solid #E2D9C4; border-radius: 9px; overflow: hidden; background: #fff; }
+  .on-panel .pn-cz-step button { width: 32px; height: 36px; padding: 0; border: 0; background: transparent; font-weight: 700; }
+  .on-panel .pn-cz-step button[disabled] { opacity: .35; cursor: default; }
+  .on-panel .pn-cz-step input { width: 34px; padding: 0; border: 0; background: transparent; text-align: center; font-weight: 700; }
+  .on-panel .pn-cz-sum { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
+  .on-panel .pn-cz-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13px; }
+  .on-panel .pn-cz-line b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .on-panel .pn-cz-line small { color: #6F675E; }
+  .on-panel .pn-cz-disc { color: #3F5A48; }
+  .on-panel .pn-cz-sub { margin-top: 4px; padding-top: 9px; border-top: 1px solid #E7E2D8; font-weight: 600; }
+  .on-panel .pn-cz-det { font-size: 12px; color: #6F675E; }
+  .on-panel .pn-cz-det summary { cursor: pointer; font-weight: 600; color: #7A6232; padding: 2px 0; }
+  .on-panel .pn-cz-load { display: flex; align-items: center; gap: 8px; }
+  .on-panel .pn-cz-opts { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .on-panel .pn-cz-opts legend { padding: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .on-panel .pn-cz-opts label { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #E2D9C4; border-radius: 10px; cursor: pointer; }
+  .on-panel .pn-cz-opts label.on { border-color: #A38A56; background: #F7F1E3; }
+  .on-panel .pn-cz-opts input { accent-color: #7E6637; }
+  .on-panel .pn-cz-total { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: #F1EBDB; }
+  .on-panel .pn-cz-total span { font-size: 12.5px; font-weight: 600; color: #5E564B; }
+  .on-panel .pn-cz-total b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .on-panel .pn-cz-total small { font-size: 12px; color: #5E564B; }
+  .on-panel .pn-cz-pdf { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; align-items: end; }
+  @media (max-width: 1100px) {
+    .on-panel .pn-cz { grid-template-columns: minmax(0, 1fr); }
+    .on-panel .pn-cz-sum { position: static; max-height: none; }
+    .on-panel .pn-cz-models { max-height: 420px; }
+  }
+
   /* PDFs del sitio (Productos) */
   .on-panel .pn-pdfintro { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px 28px; padding: 16px 18px; background: #FBF8F1; }
   .on-panel .pn-pdfintro h2 { margin: 0 0 6px; }
