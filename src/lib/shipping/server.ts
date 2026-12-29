@@ -15,6 +15,7 @@ import {
 import {
   chargedPrice,
   freeShippingApplies,
+  insuredRates,
   pickOptions,
   quoteSecret,
   signQuoteToken,
@@ -90,6 +91,8 @@ export interface CheckoutShippingOption {
   price: number;
   /** Costo que cobra Envia (MXN): solo para el panel, no se manda al cliente */
   cost: number;
+  /** Parte de price que es el seguro (MXN); 0 = sin seguro o envío gratis */
+  insurance: number;
   free: boolean;
   carrier: string;
   carrierName: string;
@@ -144,7 +147,7 @@ export function quoteDestination(zip: ZipInfo) {
  */
 export async function quoteCheckoutShipping(
   admin: SupabaseClient,
-  params: { zip: string; merchandise: number; pieces: number; freeShippingFrom: number | null },
+  params: { zip: string; merchandise: number; pieces: number; freeShippingFrom: number | null; /** Con o sin seguro (cotizador); por omisión, lo de Configuración */ insure?: boolean },
   opts: EnviaClientOptions = {}
 ): Promise<CheckoutShippingQuote> {
   const { config, has074 } = await getShippingConfig(admin);
@@ -165,7 +168,7 @@ export async function quoteCheckoutShipping(
   if (!zip) return { mode: "envia", ok: false, reason: "zip" };
 
   const weight = packageWeight(config.pkg, params.pieces);
-  const insured = config.insure ? Math.round(params.merchandise) : null;
+  const insured = (params.insure ?? config.insure) ? Math.round(params.merchandise) : null;
   const cacheKey = [params.zip, weight, insured ?? 0, config.carriers.join(","), config.origin.postalCode].join("|");
   let rates: EnviaRate[];
   const hit = rateCache.get(cacheKey);
@@ -195,7 +198,7 @@ export async function quoteCheckoutShipping(
     if (rates.length > 0) rateCache.set(cacheKey, { at: Date.now(), rates });
   }
 
-  const picked = pickOptions(rates, config);
+  const picked = pickOptions(insured ? insuredRates(rates) : rates, config);
   if (!picked.estandar) return { mode: "envia", ok: false, reason: "unavailable" };
 
   const free = freeShippingApplies(params.merchandise, params.freeShippingFrom);
@@ -205,6 +208,7 @@ export async function quoteCheckoutShipping(
     if (!rate) continue;
     const isFree = method === "estandar" && free;
     const price = isFree ? 0 : chargedPrice(rate.totalPrice, config);
+    const insurance = isFree || !(rate.insuranceCost > 0) ? 0 : price - chargedPrice(rate.totalPrice - rate.insuranceCost, config);
     const payload: Omit<QuoteTokenPayload, "v" | "x"> = {
       z: params.zip,
       m: method,
@@ -212,6 +216,7 @@ export async function quoteCheckoutShipping(
       s: rate.service,
       k: rate.totalPrice,
       p: price,
+      ...(insurance > 0 ? { i: insurance } : {}),
       w: weight,
       f: isFree ? (params.freeShippingFrom ?? 0) : 0,
       d: rate.days,
@@ -220,6 +225,7 @@ export async function quoteCheckoutShipping(
       method,
       price,
       cost: rate.totalPrice,
+      insurance,
       free: isFree,
       carrier: rate.carrier,
       carrierName: rate.carrierName,

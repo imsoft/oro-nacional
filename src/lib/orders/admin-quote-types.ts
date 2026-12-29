@@ -10,6 +10,8 @@ export interface AdminQuoteShippingOption {
   pending: boolean;
   /** Lo que cobra Envia por la guía (MXN); null con tarifa fija */
   cost: number | null;
+  /** Parte de price que es el seguro (MXN) */
+  insurance: number;
   carrier: string | null;
   estimate: string | null;
   /** Precio firmado para el PDF; null con tarifa fija */
@@ -36,4 +38,6 @@ export interface AdminQuoteCatalog {
   pricesAvailable: boolean;
   catalog: CheckoutCatalog;
   contents: Record<number, Record<string, number>>;
+  /** ¿La tienda cobra el envío con seguro? (Configuración › Envíos con Envia) */
+  storeInsures: boolean;
 }

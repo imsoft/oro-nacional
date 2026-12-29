@@ -759,6 +759,21 @@ const DEST = { name: "Ana Prueba", phone: "3312345678", email: "ana@example.com"
   assert.equal(noZip.order.total, 2690);
   ok("cotizador: el PDF suma igual que la pantalla y rechaza token alterado o total distinto; sin C. P. sale «por confirmar»");
 
+  // Seguro: 1 % + IVA en additionalServices; dhl express no lo incluye y no se elige
+  server.__resetShippingCaches();
+  const ins = (r) => ({ ...r, totalPrice: Number(r.totalPrice) + 31.2, additionalServices: 26.9, taxes: ((Number(r.totalPrice) + 31.2) * 0.16) / 1.16 });
+  const mi = mockEnvia({ rates: { estafeta: [ins(rate("estafeta", "express", 200, 1))], fedex: [ins(rate("fedex", "ground", 155.5, 4))], dhl: [rate("dhl", "express", 150, 1)] } });
+  const qi = await adminQuote.buildAdminQuote(admin, { cart, zip: "06600", insure: true }, mi.opts);
+  const [si, ei] = qi.shipping.options;
+  assert.equal(mi.calls.find((c) => c.url.endsWith("/ship/rate/")).body.packages[0].additionalServices[0].data.amount, "2690.00");
+  assert.equal(si.price, 197);
+  assert.equal(si.insurance, 31);
+  assert.equal(ei.carrier, "ESTAFETA", "no elige el servicio sin seguro aunque sea más barato");
+  const pi = await adminQuote.adminQuoteForPdf(admin, { ...pdf, token: si.token, expectedTotal: 2690 + 197 });
+  assert.equal(pi.insurance, 31);
+  assert.equal(std.insurance, 0);
+  ok("cotizador: seguro por el valor de la mercancía, desglosado en pantalla y PDF; descarta servicios que no aseguran");
+
   server.__resetShippingCaches();
   const down = await adminQuote.buildAdminQuote(admin, { cart, zip: "06600" }, mockEnvia({ rates: {} }).opts);
   assert.equal(down.shipping.source, "respaldo");

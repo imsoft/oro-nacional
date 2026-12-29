@@ -4,6 +4,7 @@ import { getBroquelCatalog } from "@/lib/broquel-catalog/server";
 import { parseCheckoutCart, toCheckoutCatalog } from "@/lib/broquel-catalog/order";
 import { BroquelOrderError } from "@/lib/orders/broquel";
 import { buildAdminQuote } from "@/lib/orders/admin-quote";
+import { getShippingConfig } from "@/lib/shipping/server";
 import type { AdminQuoteCatalog } from "@/lib/orders/admin-quote-types";
 
 export const dynamic = "force-dynamic";
@@ -13,16 +14,17 @@ export const maxDuration = 30;
 export async function GET(request: Request) {
   const guard = await guardAdmin(request);
   if (!guard.ok) return guard.response;
-  const catalog = await getBroquelCatalog();
+  const [catalog, { config }] = await Promise.all([getBroquelCatalog(), getShippingConfig(guard.admin)]);
   return NextResponse.json({
     pricesAvailable: catalog.pricesAvailable,
     catalog: toCheckoutCatalog(catalog),
     contents: Object.fromEntries(catalog.packages.map((p) => [p.pairs, p.contents])),
+    storeInsures: config.insure,
   } satisfies AdminQuoteCatalog);
 }
 
 /**
- * Cotiza un carrito con envío. Body: { cart: { qty, pkgs, pack }, zip? }.
+ * Cotiza un carrito con envío. Body: { cart: { qty, pkgs, pack }, zip?, insure? }.
  * No crea pedidos ni guías: a Envia solo se le consultan tarifas.
  */
 export async function POST(request: Request) {
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "El código postal tiene 5 dígitos." }, { status: 400 });
   }
   try {
-    return NextResponse.json(await buildAdminQuote(guard.admin, { cart: parsed.cart, zip: zip || null }));
+    return NextResponse.json(await buildAdminQuote(guard.admin, { cart: parsed.cart, zip: zip || null, insure: typeof body?.insure === "boolean" ? body.insure : undefined }));
   } catch (error) {
     if (error instanceof BroquelOrderError) return NextResponse.json({ error: error.message }, { status: 503 });
     console.error("[admin/cotizador] cotizar:", error);

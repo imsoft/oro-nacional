@@ -215,6 +215,8 @@ export interface EnviaRate {
   serviceName: string;
   /** Precio total de Envia (MXN, con IVA) */
   totalPrice: number;
+  /** Parte de totalPrice que es el seguro (MXN, con IVA). 0 = sin seguro o el servicio no lo ofrece */
+  insuranceCost: number;
   currency: string;
   deliveryEstimate: string | null;
   /** Días estimados (dateDifference) */
@@ -235,6 +237,17 @@ export function isBranchService(service: string): boolean {
   return /(_od|_do)$/i.test(service);
 }
 
+/**
+ * Seguro con IVA. Envia lo manda sin IVA en additionalServices (1 % del valor;
+ * es el único servicio adicional que pedimos) y el IVA junto en taxes.
+ */
+function insuranceWithTax(r: Record<string, unknown>, total: number): number {
+  const net = toAmount(r.additionalServices) ?? 0;
+  const tax = toAmount(r.taxes) ?? 0;
+  if (!(net > 0) || !(total > tax)) return 0;
+  return Math.round(net * (total / (total - tax)) * 100) / 100;
+}
+
 function parseRates(json: Record<string, unknown>, carrier: string): EnviaRate[] {
   const data = Array.isArray(json.data) ? (json.data as Record<string, unknown>[]) : [];
   const out: EnviaRate[] = [];
@@ -250,6 +263,7 @@ function parseRates(json: Record<string, unknown>, carrier: string): EnviaRate[]
       service,
       serviceName: typeof r.serviceDescription === "string" ? r.serviceDescription : service,
       totalPrice: price,
+      insuranceCost: insuranceWithTax(r, price),
       currency: typeof r.currency === "string" ? r.currency : "MXN",
       deliveryEstimate: typeof r.deliveryEstimate === "string" ? r.deliveryEstimate : null,
       days: days != null && Number.isFinite(days) ? days : null,

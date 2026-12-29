@@ -6,6 +6,7 @@
 // el total los confirma el servidor (/api/admin/cotizador). No crea pedidos.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Link } from "@/i18n/routing";
 import { adminFetch, adminFetchFile, errorText } from "@/lib/admin/client";
 import { summarizeCart, type CartInput } from "@/lib/broquel-catalog/cart";
 import {
@@ -16,7 +17,7 @@ import {
 } from "@/lib/broquel-catalog/order";
 import type { AdminQuoteCatalog, AdminQuoteResult, AdminQuoteShippingOption } from "@/lib/orders/admin-quote-types";
 import { INSTALLMENT_PLANS, getFinancedTotal } from "@/lib/payment-links/installments";
-import { PanelError, PanelLoading, money } from "@/components/admin/panel/ui";
+import { PanelError, PanelLoading, Switch, money } from "@/components/admin/panel/ui";
 import { Spinner } from "@/components/admin/panel/kit";
 
 const METHOD_LABEL: Record<ShippingMethod, string> = { estandar: "Envío estándar", express: "Envío exprés" };
@@ -77,6 +78,8 @@ export function Cotizador() {
   const [query, setQuery] = useState("");
   const [zip, setZip] = useState("");
   const [method, setMethod] = useState<ShippingMethod>("estandar");
+  // null = lo que cobra la tienda (Configuración)
+  const [insureChoice, setInsureChoice] = useState<boolean | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [locale, setLocale] = useState<"es" | "en">("es");
   // Resultado del servidor con la clave (carrito + C. P.) que lo pidió
@@ -103,14 +106,15 @@ export function Cotizador() {
   );
   const empty = !summary || summary.empty;
   const zipOk = /^\d{5}$/.test(zip);
-  const key = !empty && zipOk ? `${attempt}|${zip}|${JSON.stringify(cart)}` : null;
+  const insure = insureChoice ?? data?.storeInsures ?? false;
+  const key = !empty && zipOk ? `${attempt}|${insure}|${zip}|${JSON.stringify(cart)}` : null;
 
   // Cotiza el envío cuando cambia la cotización o el C. P. (con espera)
   useEffect(() => {
     if (!key) return;
     const id = ++request.current;
     const timer = setTimeout(() => {
-      adminFetch<AdminQuoteResult>("/api/admin/cotizador", { method: "POST", body: JSON.stringify({ cart, zip }) })
+      adminFetch<AdminQuoteResult>("/api/admin/cotizador", { method: "POST", body: JSON.stringify({ cart, zip, insure }) })
         .then((result) => {
           if (request.current === id) setQuoted({ key, result });
         })
@@ -119,7 +123,7 @@ export function Cotizador() {
         });
     }, 600);
     return () => clearTimeout(timer);
-    // key resume carrito, C. P. e intento
+    // key resume carrito, C. P., seguro e intento
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -155,6 +159,7 @@ export function Cotizador() {
     setPkgs({});
     setZip("");
     setMethod("estandar");
+    setInsureChoice(null);
     setCustomerName("");
   };
 
@@ -283,6 +288,26 @@ export function Cotizador() {
             />
           </div>
 
+          <div className="pn-cz-ins">
+            <span className="pn-cz-txt">
+              <strong>Asegurar el envío</strong>
+              <span>Cubre el valor de la mercancía (seguro de Envia)</span>
+            </span>
+            <Switch checked={insure} onChange={setInsureChoice} label="Asegurar el envío por el valor de la mercancía" />
+          </div>
+          {insure !== data.storeInsures && (
+            <p className="pn-note">
+              {data.storeInsures
+                ? "Ojo: la tienda sí cobra el envío con seguro. "
+                : "Ojo: la tienda hoy cobra el envío sin seguro. "}
+              Se cambia en{" "}
+              <Link href="/admin/configuracion" style={{ textDecoration: "underline" }}>
+                Configuración › Envíos con Envia
+              </Link>
+              .
+            </p>
+          )}
+
           {empty ? (
             <p className="pn-empty">Agrega paquetes o modelos para ver el desglose.</p>
           ) : (
@@ -360,7 +385,7 @@ export function Cotizador() {
                 {shipping?.source === "respaldo" && (
                   <div className="pn-alert" role="alert">
                     <span>
-                      Envia no dio tarifas para este envío. Se muestra la tarifa fija de Configuración, que es la que
+                      Envia no dio tarifas para este envío{insure ? " con seguro" : ""}. Se muestra la tarifa fija de Configuración, que es la que
                       cobraría la tienda ahora.
                     </span>
                     <button type="button" className="btn btn-line btn-sm" onClick={requote}>
@@ -385,6 +410,7 @@ export function Cotizador() {
                         <span className="pn-cz-txt">
                           <strong>{METHOD_LABEL[o.method]}</strong>
                           <span>{[o.carrier, o.estimate].filter(Boolean).join(" · ")}</span>
+                          {o.insurance > 0 && <span>Incluye {money(o.insurance)} de seguro</span>}
                           {o.cost != null && Math.abs(o.cost - o.price) >= 1 && (
                             <span>La guía te cuesta {money(o.cost)}</span>
                           )}
@@ -395,6 +421,21 @@ export function Cotizador() {
                   </fieldset>
                 )}
               </div>
+
+              {option && !option.pending && (
+                <div>
+                  <div className="pn-cz-line">
+                    <span>{METHOD_LABEL[option.method]}</span>
+                    <b>{option.free ? "Gratis" : money(option.price - option.insurance)}</b>
+                  </div>
+                  {option.insurance > 0 && (
+                    <div className="pn-cz-line">
+                      <span>Seguro por {money(Math.round(merchandise))}</span>
+                      <b>{money(option.insurance)}</b>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="pn-cz-total">
                 <span>{complete ? "Total final con envío" : "Total sin envío"}</span>

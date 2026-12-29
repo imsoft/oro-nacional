@@ -50,6 +50,14 @@ export function pickOptions(
   return { estandar, express };
 }
 
+/**
+ * Con seguro pedido, solo las tarifas que lo incluyen: algunos servicios (p. ej.
+ * DHL 10:30) lo ignoran y saldrían más baratos sin cubrir la mercancía.
+ */
+export function insuredRates(rates: EnviaRate[]): EnviaRate[] {
+  return rates.filter((r) => r.insuranceCost > 0);
+}
+
 /** Precio al cliente: tarifa + margen (% y fijo), redondeado hacia arriba al peso. */
 export function chargedPrice(cost: number, config: Pick<ShippingConfig, "marginFixed" | "marginPercent">): number {
   if (!(cost > 0)) return 0;
@@ -78,6 +86,8 @@ export interface QuoteTokenPayload {
   k: number;
   /** Precio cobrado al cliente (MXN) */
   p: number;
+  /** Parte del precio que es el seguro (MXN); falta si no lleva */
+  i?: number;
   /** Peso del paquete (kg) */
   w: number;
   /** Envío gratis: mercancía mínima con la que se dio (0 = no aplica) */

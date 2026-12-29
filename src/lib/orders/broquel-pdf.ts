@@ -60,6 +60,7 @@ function makeTexts(SITE_CONTACT: SiteContactInfo) {
     months: (m: number, v: string) => `${m} pagos mensuales de ${v} (meses con intereses, tarjeta de crédito participante).`,
     linkNote: 'Un asesor te contactará por WhatsApp para confirmar tu pedido.',
     currency: 'Precios en pesos mexicanos (MXN), IVA incluido.',
+    quoteInsurance: 'Seguro de envío',
     quoteTitle: 'Cotización',
     quoteInfo: 'Condiciones',
     quoteDaily: 'Precios del día: pueden cambiar con la cotización del oro y las tarifas de la paquetería.',
@@ -105,6 +106,7 @@ function makeTexts(SITE_CONTACT: SiteContactInfo) {
     months: (m: number, v: string) => `${m} monthly payments of ${v} (installments with interest, participating credit card).`,
     linkNote: 'An advisor will contact you by WhatsApp to confirm your order.',
     currency: 'Prices in Mexican pesos (MXN), VAT included.',
+    quoteInsurance: 'Shipping insurance',
     quoteTitle: 'Quote',
     quoteInfo: 'Terms',
     quoteDaily: "Today's prices: they may change with the gold price and carrier rates.",
@@ -178,7 +180,7 @@ export async function buildBroquelOrderPdf(
   payUrl: string | null,
   contact: SiteContactInfo = DEFAULT_SITE_CONTACT,
   /** quote: cotización del panel (sin número de pedido ni instrucciones de pago) */
-  opts: { quote?: boolean } = {}
+  opts: { quote?: boolean; /** Parte del envío que es el seguro (MXN) */ insurance?: number } = {}
 ): Promise<Uint8Array> {
   const locale = order.locale === 'en' ? 'en' : 'es';
   const t = makeTexts(contact)[locale];
@@ -297,8 +299,14 @@ export async function buildBroquelOrderPdf(
   y -= 8;
   if (order.total_pairs) text(t.totalPairs(order.total_pairs), M + 8, y, 10, font, MUTED);
   const shipping = Number(order.shipping_cost ?? 0);
+  const insurance = opts.insurance ?? 0;
   rightText(order.shipping_method === 'express' ? t.shippingExp : t.shippingStd, colQty + 50, y, 10, font, MUTED);
-  rightText(order.shipping_pending ? t.shipPending : shipping > 0 ? money(shipping) : t.free, colAmt - 8, y, 10);
+  rightText(order.shipping_pending ? t.shipPending : shipping > 0 ? money(shipping - insurance) : t.free, colAmt - 8, y, 10);
+  if (insurance > 0) {
+    y -= 15;
+    rightText(t.quoteInsurance, colQty + 50, y, 10, font, MUTED);
+    rightText(money(insurance), colAmt - 8, y, 10);
+  }
   y -= 22;
   const total = Number(order.total_charged ?? order.total);
   const totalText = `${money(total)} MXN`;

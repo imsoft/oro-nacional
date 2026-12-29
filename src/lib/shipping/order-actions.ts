@@ -22,7 +22,7 @@ import {
   type EnviaRate,
   type TrackingEvent,
 } from "./envia";
-import { eligibleRates, isExpressRate } from "./quote";
+import { eligibleRates, insuredRates, isExpressRate } from "./quote";
 import { getShippingConfig, getWebhookSecret, MISSING_074 } from "./server";
 import { carrierName, originComplete, packageWeight, stateCode, type ShippingConfig } from "./settings";
 
@@ -277,7 +277,7 @@ export async function rateOrderLabel(
       ctx.config.carriers,
       deps.envia
     );
-    const eligible = new Set(eligibleRates(result.rates, ctx.config));
+    const eligible = new Set(eligibleRates(ctx.config.insure ? insuredRates(result.rates) : result.rates, ctx.config));
     return {
       ok: true,
       data: {

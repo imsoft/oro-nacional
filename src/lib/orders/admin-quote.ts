@@ -34,6 +34,7 @@ function fixedOptions(merchandise: number, settings: ShippingSettings): AdminQuo
       pending,
       free: !pending && price === 0,
       cost: null,
+      insurance: 0,
       carrier: null,
       estimate: settings.deliveryTime && method === "estandar" ? `${settings.deliveryTime} días hábiles` : null,
       token: null,
@@ -54,7 +55,7 @@ function placeName(city: string, state: string): string | null {
  */
 export async function buildAdminQuote(
   admin: SupabaseClient,
-  params: { cart: CartInput; zip: string | null },
+  params: { cart: CartInput; zip: string | null; insure?: boolean },
   opts: EnviaClientOptions = {}
 ): Promise<AdminQuoteResult> {
   const { quote, shipping: settings } = await quoteBroquelCart(admin, params.cart, "es");
@@ -67,6 +68,7 @@ export async function buildAdminQuote(
         merchandise: quote.merchandise,
         pieces: quote.totalPairs,
         freeShippingFrom: settings.freeShippingFrom,
+        insure: params.insure,
       },
       opts
     );
@@ -81,6 +83,7 @@ export async function buildAdminQuote(
           pending: false,
           free: o.free,
           cost: o.cost,
+          insurance: o.insurance,
           carrier: o.carrierName,
           estimate: o.deliveryEstimate ?? (o.days ? `${o.days} ${o.days === 1 ? "día" : "días"}` : null),
           token: o.token,
@@ -123,9 +126,10 @@ export async function adminQuoteForPdf(
     customerName: string;
     locale: "es" | "en";
   }
-): Promise<{ order: BroquelOrder; quote: OrderQuote }> {
+): Promise<{ order: BroquelOrder; quote: OrderQuote; insurance: number }> {
   const base = await quoteBroquelCart(admin, params.cart, params.locale, params.method);
   let quote = base.quote;
+  let insurance = 0;
   if (quote.unavailable.length > 0 || quote.summary.empty) {
     throw new BroquelOrderError("unavailable", "Algunos modelos o paquetes ya no están disponibles. Revisa la cotización.");
   }
@@ -144,6 +148,7 @@ export async function adminQuoteForPdf(
       throw new BroquelOrderError("shipping_changed", "La tarifa de envío ya venció. Se volvió a cotizar: revisa el total.");
     }
     quote = withShippingPrice(quote, resolved.payload.p, resolved.payload.m);
+    insurance = resolved.payload.i ?? 0;
   }
   if (Math.abs(quote.total - params.expectedTotal) > 0.5) {
     throw new BroquelOrderError("price_changed", "Los precios se actualizaron. Se volvió a cotizar: revisa el total.");
@@ -174,5 +179,5 @@ export async function adminQuoteForPdf(
     locale: params.locale,
     items,
   } as unknown as BroquelOrder;
-  return { order, quote };
+  return { order, quote, insurance };
 }

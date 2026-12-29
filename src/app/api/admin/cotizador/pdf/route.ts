@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   }
   const locale: "es" | "en" = body?.locale === "en" ? "en" : "es";
   try {
-    const { order } = await adminQuoteForPdf(guard.admin, {
+    const { order, insurance } = await adminQuoteForPdf(guard.admin, {
       cart: parsed.cart,
       zip: zip || null,
       place: text(body?.place, 120) || null,
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
       customerName: text(body?.customerName, 80),
       locale,
     });
-    const bytes = await buildBroquelOrderPdf(order, null, null, await getCachedSiteContact(), { quote: true });
+    const bytes = await buildBroquelOrderPdf(order, null, null, await getCachedSiteContact(), { quote: true, insurance });
     const name = locale === "en" ? "Quote_Oro_Nacional.pdf" : "Cotizacion_Oro_Nacional.pdf";
     return new Response(Buffer.from(bytes), {
       headers: {

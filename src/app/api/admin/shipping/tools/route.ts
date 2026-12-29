@@ -7,7 +7,7 @@ import {
   lookupZip,
   rateAll,
 } from "@/lib/shipping/envia";
-import { chargedPrice, eligibleRates, isExpressRate, pickOptions } from "@/lib/shipping/quote";
+import { chargedPrice, eligibleRates, insuredRates, isExpressRate, pickOptions } from "@/lib/shipping/quote";
 import { enviaErrorText, getShippingConfig, MISSING_074, quoteDestination } from "@/lib/shipping/server";
 import { normalizeShippingConfig, originComplete, packageWeight } from "@/lib/shipping/settings";
 import { webhookUrl } from "@/lib/shipping/webhook-url";
@@ -63,8 +63,10 @@ export async function POST(request: Request) {
         },
         config.carriers
       );
-      const eligible = new Set(eligibleRates(rates, config));
-      const picked = pickOptions(rates, config);
+      // Con seguro, solo cuentan los servicios que lo incluyen (igual que el checkout)
+      const usable = config.insure ? insuredRates(rates) : rates;
+      const eligible = new Set(eligibleRates(usable, config));
+      const picked = pickOptions(usable, config);
       return NextResponse.json({
         destination: `${info.city}, ${info.stateName}`,
         weight,
