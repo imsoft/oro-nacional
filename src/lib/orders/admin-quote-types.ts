@@ -19,8 +19,8 @@ export interface AdminQuoteShippingOption {
 }
 
 export interface AdminQuoteShipping {
-  /** envia = cotización en vivo; fijo = modo tarifa fija; respaldo = Envia no respondió */
-  source: "envia" | "fijo" | "respaldo" | "cp_desconocido";
+  /** envia = cotización en vivo; fijo = modo tarifa fija; zonas = tarifa por zona; respaldo = Envia no respondió */
+  source: "envia" | "fijo" | "zonas" | "respaldo" | "cp_desconocido";
   zip: string;
   place: string | null;
   options: AdminQuoteShippingOption[];

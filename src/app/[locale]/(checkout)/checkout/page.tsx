@@ -5,7 +5,7 @@ import Footer from "@/components/shared/footer";
 import { PayView } from "@/components/pay/pay-view";
 import { getBroquelCatalog } from "@/lib/broquel-catalog/server";
 import { toCheckoutCatalog } from "@/lib/broquel-catalog/order";
-import { getBankDetails, getShippingSettings } from "@/lib/orders/broquel";
+import { getBankDetails, getShippingSettings, getStoreShipping } from "@/lib/orders/broquel";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { supabase as anonClient } from "@/lib/supabase/client";
 import { isStripeConfigured } from "@/lib/stripe/config";
@@ -27,7 +27,7 @@ export default async function CheckoutPage() {
   const admin = createAdminClient();
   const [catalog, shipping, bank, shippingMode] = await Promise.all([
     getBroquelCatalog(),
-    getShippingSettings(admin ?? anonClient),
+    admin ? getStoreShipping(admin) : getShippingSettings(anonClient),
     admin ? getBankDetails(admin) : Promise.resolve(null),
     // «envia» solo con la migración 074, el modo elegido en el panel y ENVIA_API_TOKEN
     getShippingMode(admin),

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin/server";
 import { enviaEnv, isEnviaConfigured } from "@/lib/shipping/envia";
-import { getShippingConfig, getWebhookSecret, MISSING_074 } from "@/lib/shipping/server";
-import { configToRow, normalizeShippingConfig, originComplete, type ShippingConfig } from "@/lib/shipping/settings";
+import { getShippingConfig, getWebhookSecret, MISSING_074, MISSING_077 } from "@/lib/shipping/server";
+import { configToRow, normalizeShippingConfig, originComplete, ZONE_PRICE_MAX, zonePricesValid, type ShippingConfig } from "@/lib/shipping/settings";
 import { webhookUrl } from "@/lib/shipping/webhook-url";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +28,7 @@ async function snapshot(admin: import("@supabase/supabase-js").SupabaseClient) {
   const secret = envSecret ? true : !!(await getWebhookSecret(admin));
   return {
     has074: state.has074,
+    has077: state.has077,
     config: state.config,
     originComplete: originComplete(state.config.origin),
     tokenConfigured: isEnviaConfigured(),
@@ -61,6 +62,15 @@ export async function PUT(request: Request) {
   if (!state.has074) return NextResponse.json({ error: MISSING_074 }, { status: 409 });
 
   const config = normalizeShippingConfig(body.config);
+  if (config.mode === "zonas") {
+    if (!state.has077) return NextResponse.json({ error: MISSING_077 }, { status: 409 });
+    if (!zonePricesValid(body.config?.zones)) {
+      return NextResponse.json(
+        { error: `Escribe las dos tarifas por zona: un monto mayor a 0 y de hasta $${ZONE_PRICE_MAX.toLocaleString("es-MX")}.` },
+        { status: 400 }
+      );
+    }
+  }
   if (config.mode === "envia") {
     if (!isEnviaConfigured()) {
       return NextResponse.json({ error: "Falta ENVIA_API_TOKEN en Vercel: sin él no se puede cotizar en vivo." }, { status: 409 });
@@ -75,7 +85,7 @@ export async function PUT(request: Request) {
 
   const { error } = await guard.admin
     .from("shipping_settings")
-    .upsert({ id: true, ...configToRow(config), updated_at: new Date().toISOString(), updated_by: guard.user.id });
+    .upsert({ id: true, ...configToRow(config, state.has077), updated_at: new Date().toISOString(), updated_by: guard.user.id });
   if (error) {
     console.error("[admin/shipping] guardar:", error.message);
     return NextResponse.json({ error: "No se pudo guardar" }, { status: 500 });

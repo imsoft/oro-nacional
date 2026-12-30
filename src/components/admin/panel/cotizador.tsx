@@ -397,7 +397,7 @@ export function Cotizador() {
                   <fieldset className="pn-cz-opts">
                     <legend>
                       Envío{shipping.place ? ` a ${shipping.place}` : ""}
-                      {shipping.source === "fijo" ? " (tarifa fija)" : ""}
+                      {shipping.source === "fijo" ? " (tarifa fija)" : shipping.source === "zonas" ? " (tarifa por zona, con seguro)" : ""}
                     </legend>
                     {shipping.options.map((o) => (
                       <label key={o.method} className={option?.method === o.method ? "on" : ""}>

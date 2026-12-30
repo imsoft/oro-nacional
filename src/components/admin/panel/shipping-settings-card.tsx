@@ -13,6 +13,7 @@ import { Pill, Switch, money } from "./ui";
 
 interface Snapshot {
   has074: boolean;
+  has077: boolean;
   config: ShippingConfig;
   originComplete: boolean;
   tokenConfigured: boolean;
@@ -42,7 +43,8 @@ interface TestRate {
 }
 
 /** Valores del formulario como texto (para poder escribir decimales). */
-type Form = Omit<ShippingConfig, "marginFixed" | "marginPercent" | "pkg"> & {
+type Form = Omit<ShippingConfig, "marginFixed" | "marginPercent" | "pkg" | "zones"> & {
+  zones: { nearPrice: string; farPrice: string; nearStates: string[] };
   marginFixed: string;
   marginPercent: string;
   pkg: Record<keyof ShippingConfig["pkg"], string>;
@@ -52,6 +54,7 @@ const toForm = (c: ShippingConfig): Form => ({
   ...c,
   marginFixed: String(c.marginFixed),
   marginPercent: String(c.marginPercent),
+  zones: { nearPrice: String(c.zones.nearPrice), farPrice: String(c.zones.farPrice), nearStates: c.zones.nearStates },
   pkg: {
     weightKg: String(c.pkg.weightKg),
     lengthCm: String(c.pkg.lengthCm),
@@ -66,6 +69,7 @@ const fromForm = (f: Form) => ({
   ...f,
   marginFixed: num(f.marginFixed) || 0,
   marginPercent: num(f.marginPercent) || 0,
+  zones: { nearPrice: num(f.zones.nearPrice), farPrice: num(f.zones.farPrice), nearStates: f.zones.nearStates },
   pkg: {
     weightKg: num(f.pkg.weightKg),
     lengthCm: num(f.pkg.lengthCm),
@@ -182,7 +186,12 @@ export function ShippingSettingsCard() {
       });
       apply(s);
       toast.success("Configuración de envíos guardada", {
-        description: s.config.mode === "envia" ? "El checkout cotiza en vivo con Envia." : "El checkout usa la tarifa fija.",
+        description: 
+          s.config.mode === "envia"
+            ? "El checkout cotiza en vivo con Envia."
+            : s.config.mode === "zonas"
+              ? "El checkout cobra la tarifa de la zona según el código postal."
+              : "El checkout usa la tarifa fija.",
       });
     } catch (e) {
       toast.error("No se guardó la configuración de envíos", { description: errorText(e) });
@@ -241,6 +250,8 @@ export function ShippingSettingsCard() {
           <Pill tone="warn">Falta correr la migración 074</Pill>
         ) : snap.config.mode === "envia" ? (
           <Pill tone="ok">Cotización en vivo</Pill>
+        ) : snap.config.mode === "zonas" ? (
+          <Pill tone="ok">Tarifa por zona</Pill>
         ) : (
           <Pill tone="mute">Tarifa fija</Pill>
         )}
@@ -270,6 +281,7 @@ export function ShippingSettingsCard() {
             {(
               [
                 ["fijo", "Tarifa fija (Configuración › Envío)"],
+                ["zonas", "Tarifa por zona (cerca y lejos)"],
                 ["envia", "Cotización en vivo con Envia"],
               ] as const
             ).map(([v, label]) => (
@@ -278,6 +290,7 @@ export function ShippingSettingsCard() {
                 type="button"
                 className="chipk"
                 aria-pressed={form.mode === v}
+                disabled={v === "zonas" && !snap.has077}
                 onClick={() => setForm({ ...form, mode: v })}
               >
                 {label}
@@ -289,7 +302,56 @@ export function ShippingSettingsCard() {
             Envia no responde, se cobra la tarifa fija. El envío gratis desde el monto de «Envío» también aplica (al
             estándar; la tienda absorbe el costo).
           </p>
+          {snap.has074 && !snap.has077 && (
+            <p className="pn-hint">
+              Para cobrar por zona, corre <strong>077_envio_por_zonas.sql</strong> en el SQL Editor de Supabase.
+            </p>
+          )}
         </div>
+
+        {form.mode === "zonas" && (
+          <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8, maxWidth: 420 }}>
+              <Field label="Zona cercana ($)" htmlFor="sh-zn" hint="Con seguro incluido">
+                <input id="sh-zn" className="in" inputMode="decimal" value={form.zones.nearPrice} onChange={(e) => setForm({ ...form, zones: { ...form.zones, nearPrice: e.target.value } })} />
+              </Field>
+              <Field label="Resto del país ($)" htmlFor="sh-zf" hint="Con seguro incluido">
+                <input id="sh-zf" className="in" inputMode="decimal" value={form.zones.farPrice} onChange={(e) => setForm({ ...form, zones: { ...form.zones, farPrice: e.target.value } })} />
+              </Field>
+            </div>
+            <div className="fld" role="group" aria-labelledby="sh-zs-l">
+              <span className="lbl" id="sh-zs-l">
+                Estados de la zona cercana ({form.zones.nearStates.length})
+              </span>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "6px 14px" }}>
+                {MX_STATES.map((s) => (
+                  <label key={s.code} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                    <input
+                      type="checkbox"
+                      checked={form.zones.nearStates.includes(s.code)}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          zones: {
+                            ...form.zones,
+                            nearStates: e.target.checked
+                              ? [...form.zones.nearStates, s.code]
+                              : form.zones.nearStates.filter((c) => c !== s.code),
+                          },
+                        })
+                      }
+                    />
+                    {s.name}
+                  </label>
+                ))}
+              </div>
+              <p className="pn-hint">
+                La zona se detecta sola con el código postal del cliente. Los estados sin marcar pagan la tarifa del
+                resto del país. No se ofrece exprés y las guías se cotizan y se compran siempre con seguro.
+              </p>
+            </div>
+          </div>
+        )}
 
         <div className="fld">
           <span className="lbl">Paqueterías</span>
@@ -322,8 +384,8 @@ export function ShippingSettingsCard() {
           <div className="fld" style={{ justifyContent: "flex-end" }}>
             <span className="lbl">Asegurar por el valor</span>
             <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 36 }}>
-              <Switch checked={form.insure} onChange={(v) => setForm({ ...form, insure: v })} label="Asegurar el envío por el valor del pedido" disabled={disabled} />
-              <span className="pn-note">Seguro de Envia (costo extra)</span>
+              <Switch checked={form.insure || form.mode === "zonas"} onChange={(v) => setForm({ ...form, insure: v })} label="Asegurar el envío por el valor del pedido" disabled={disabled || form.mode === "zonas"} />
+              <span className="pn-note">{form.mode === "zonas" ? "Siempre, con tarifa por zona" : "Seguro de Envia (costo extra)"}</span>
             </div>
           </div>
         </div>

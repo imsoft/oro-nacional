@@ -90,7 +90,7 @@ globalThis.__catalog = {
 
 // ---------- Supabase simulado ----------
 function fakeAdmin({ settings = { free_shipping_from: 3000, standard_shipping_cost: 150, delivery_time: "3-5" }, rpcs = {} } = {}) {
-  const db = { orders: [], order_items: [] };
+  const db = { orders: [], order_items: [], shipping_settings: [] };
   const log = [];
   let seq = 0;
   const admin = {

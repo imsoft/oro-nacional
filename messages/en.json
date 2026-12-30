@@ -2638,6 +2638,10 @@
     },
     "shipPending": "To be confirmed",
     "shipPendingNote": "We confirm the shipping cost with you by WhatsApp before shipping; it is not included in the total.",
+    "shipZone": {
+      "price": "Shipping to {state}: {price}, insurance included.",
+      "free": "Shipping to {state}: free, insurance included."
+    },
     "shipQuote": {
       "prompt": "Enter your ZIP code to calculate shipping.",
       "loading": "Calculating shipping to your ZIP code…",

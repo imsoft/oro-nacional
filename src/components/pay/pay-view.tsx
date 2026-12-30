@@ -15,6 +15,7 @@ import {
   isShippingPending,
   LINK_PLANS,
   SHIPPING_METHODS,
+  settingsForZip,
   withShippingPrice,
   type CheckoutCatalog,
   type CheckoutMethod,
@@ -22,6 +23,7 @@ import {
   type ShippingMethod,
   type ShippingSettings,
 } from "@/lib/broquel-catalog/order";
+import { zoneForZip } from "@/lib/shipping/settings";
 import { getFinancedTotal } from "@/lib/payment-links/installments";
 import { getWhatsAppHref } from "@/lib/whatsapp";
 import { useSiteContact } from "@/contexts/site-contact-context";
@@ -94,7 +96,7 @@ function useCartHydrated(): boolean {
   );
 }
 
-export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled, shippingMode = "fijo" }: PayViewProps) {
+export function PayView({ catalog, pricesAvailable, shipping: storeShipping, bank, cardEnabled, shippingMode = "fijo" }: PayViewProps) {
   const t = useTranslations("payPage");
   const tSales = useTranslations("sales");
   // Ventas en pausa (Configuración): no se puede enviar el pedido (el servidor también lo rechaza)
@@ -134,6 +136,11 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
   // del servidor con un quoteToken firmado; si Envia falla, tarifa fija.
   const isEnvia = shippingMode === "envia";
   const zipDigits = zipValue.replace(/\D/g, "");
+  // Modo zonas: la tarifa sale del estado del C. P.; /api/pedidos la vuelve a resolver
+  const zones = storeShipping.zones ?? null;
+  const zone = zones ? zoneForZip(zones, zipDigits) : null;
+  const shipping = settingsForZip(storeShipping, zipDigits);
+  const needsZip = isEnvia || !!zones;
   const cartKey = JSON.stringify([cart.qty, cart.pack, cart.pkgs]);
   const quoteKey = `${zipDigits}|${cartKey}`;
   const [shipQuote, setShipQuote] = useState<ShipQuoteState>({ status: "idle" });
@@ -169,19 +176,20 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
   }, [isEnvia, hydrated, cartEmpty, quoteKey, quoteNonce, locale]);
 
   const shipState: ShipQuoteState["status"] =
-    !isEnvia ? "fallback" : shipQuote.status !== "idle" && shipQuote.key === quoteKey ? shipQuote.status : /^\d{5}$/.test(zipDigits) ? "loading" : "idle";
+    zones ? (zone ? "ok" : /^\d{5}$/.test(zipDigits) ? "badzip" : "idle") : !isEnvia ? "fallback" : shipQuote.status !== "idle" && shipQuote.key === quoteKey ? shipQuote.status : /^\d{5}$/.test(zipDigits) ? "loading" : "idle";
   const enviaOptions = shipState === "ok" && shipQuote.status === "ok" ? shipQuote.options : null;
   const enviaChosen = enviaOptions ? (enviaOptions.find((o) => o.method === shipMethod) ?? enviaOptions[0]) : null;
-  // Modo envia sin cotización todavía (sin C. P. o calculando): el envío no entra al total
-  const enviaPending = isEnvia && (shipState === "idle" || shipState === "loading" || shipState === "badzip");
+  // Sin cotización todavía (sin C. P. o calculando): el envío no entra al total
+  const enviaPending = needsZip && (shipState === "idle" || shipState === "loading" || shipState === "badzip");
 
   // Envío fijo: el exprés solo aparece si la tienda le puso costo (lo decide el servidor)
   const hasExpress = enviaOptions ? enviaOptions.length > 1 : !enviaPending && expressAvailable(shipping);
-  const quote = useMemo(() => {
+  const resolveQuote = () => {
     if (enviaChosen) return withShippingPrice(quoteOrder(cart, ctx, shipping, "estandar"), enviaChosen.price, enviaChosen.method);
     const base = quoteOrder(cart, ctx, shipping, hasExpress ? shipMethod : "estandar");
     return enviaPending ? { ...withShippingPrice(base, 0, "estandar") } : base;
-  }, [cart, ctx, shipping, hasExpress, shipMethod, enviaChosen, enviaPending]);
+  };
+  const quote = resolveQuote();
   const { summary } = quote;
   const shipPrice = (m: ShippingMethod) =>
     isShippingPending(summary.total, shipping, m)
@@ -257,7 +265,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
       showError(t("shipQuote.wait"));
       return;
     }
-    if (isEnvia && shipState === "badzip") {
+    if (needsZip && shipState === "badzip") {
       showError(t("shipQuote.badZip"));
       document.getElementById("p-zip")?.focus();
       return;
@@ -303,6 +311,9 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
         } else if (data?.code === "shipping_changed") {
           setQuoteNonce((n) => n + 1);
           showError(t("errors.shippingChanged"));
+        } else if (data?.code === "unknown_zip") {
+          showError(t("shipQuote.badZip"));
+          document.getElementById("p-zip")?.focus();
         } else if (data?.code === "shipping_unavailable") {
           setShipMethod("estandar");
           router.refresh();
@@ -466,7 +477,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
                     </label>
                     <textarea id="p-notes" rows={2} maxLength={1000} value={values.notes} onChange={set("notes")} />
                   </div>
-                  {isEnvia && shipState !== "ok" && (
+                  {needsZip && shipState !== "ok" && (
                     <p className="pnote" role="status" aria-live="polite">
                       {shipState === "idle"
                         ? t("shipQuote.prompt")
@@ -475,6 +486,13 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
                           : shipState === "badzip"
                             ? t("shipQuote.badZip")
                             : t("shipQuote.fallback")}
+                    </p>
+                  )}
+                  {zone && (
+                    <p className="pnote" role="status" aria-live="polite">
+                      {quote.shipping > 0
+                        ? t("shipZone.price", { state: zone.stateName, price: money(quote.shipping) })
+                        : t("shipZone.free", { state: zone.stateName })}
                     </p>
                   )}
                   {enviaOptions && (
@@ -781,7 +799,7 @@ export function PayView({ catalog, pricesAvailable, shipping, bank, cardEnabled,
                   {pairsWord(quote.totalPairs)} · {t("currency")}
                 </p>
                 {quote.shippingPending && <p className="smore">{t("shipPendingNote")}</p>}
-                {shipping.freeShippingFrom != null && shipping.freeShippingFrom > 0 && (isEnvia || shipping.standardCost == null || shipping.standardCost > 0) && (
+                {shipping.freeShippingFrom != null && shipping.freeShippingFrom > 0 && (needsZip || shipping.standardCost == null || shipping.standardCost > 0) && (
                   <p className="smore">{t("freeFrom", { amount: formatMxn(shipping.freeShippingFrom) })}</p>
                 )}
               </div>

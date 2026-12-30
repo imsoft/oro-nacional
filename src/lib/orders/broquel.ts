@@ -16,6 +16,7 @@ import {
   buildCartContext,
   buildOrderLines,
   quoteOrder,
+  settingsForZip,
   type CheckoutMethod,
   type LinkPlan,
   type OrderQuote,
@@ -24,7 +25,8 @@ import {
   withShippingPrice,
 } from '@/lib/broquel-catalog/order';
 import { orderTrackingUrl } from '@/lib/orders/tracking';
-import { resolveCheckoutShipping } from '@/lib/shipping/server';
+import { getShippingConfig, resolveCheckoutShipping } from '@/lib/shipping/server';
+import { zoneForZip } from '@/lib/shipping/settings';
 import { getFinancedTotal } from '@/lib/payment-links/installments';
 import { getOrderWithItems } from '@/lib/orders/server';
 import { INSTALLMENT_LINK_TTL_SECONDS } from '@/lib/payment-links/server';
@@ -43,6 +45,7 @@ export type BroquelOrderErrorCode =
   | 'plan_unavailable'
   | 'shipping_unavailable'
   | 'shipping_changed'
+  | 'unknown_zip'
   | 'not_payable'
   | 'server_error';
 
@@ -141,14 +144,27 @@ export async function getBankDetails(admin: SupabaseClient): Promise<BankDetails
   return bank.clabe || bank.accountNumber ? bank : null;
 }
 
-/** Cotiza el carrito con el catálogo y el envío actuales. */
+/**
+ * Ajustes de envío que cobra la tienda: los de store_settings o, en modo
+ * «zonas» (migración 077), las dos tarifas por zona. Con zonas el costo queda
+ * sin resolver hasta aplicar settingsForZip con el C. P. de entrega.
+ */
+export async function getStoreShipping(admin: SupabaseClient): Promise<ShippingSettings> {
+  const [settings, { config, has077 }] = await Promise.all([getShippingSettings(admin), getShippingConfig(admin)]);
+  if (!has077 || config.mode !== 'zonas') return settings;
+  return { ...settings, standardCost: null, expressCost: null, zones: config.zones };
+}
+
+/** Cotiza el carrito con el catálogo y el envío actuales (el de la zona, si hay C. P.). */
 export async function quoteBroquelCart(
   admin: SupabaseClient,
   cart: CartInput,
   locale: 'es' | 'en',
-  shippingMethod: ShippingMethod = 'estandar'
+  shippingMethod: ShippingMethod = 'estandar',
+  zip: string | null = null
 ) {
-  const [catalog, shipping] = await Promise.all([getBroquelCatalog(), getShippingSettings(admin)]);
+  const [catalog, stored] = await Promise.all([getBroquelCatalog(), getStoreShipping(admin)]);
+  const shipping = zip ? settingsForZip(stored, zip) : stored;
   if (!catalog.pricesAvailable) {
     throw new BroquelOrderError('prices_unavailable', 'Los precios no están disponibles en este momento.');
   }
@@ -194,9 +210,14 @@ export async function createBroquelOrder(
   const plan: LinkPlan = method === 'link' ? params.plan : 1;
 
   const requestedShipping: ShippingMethod = params.shippingMethod === 'express' ? 'express' : 'estandar';
-  const quoted = await quoteBroquelCart(admin, cart, locale, requestedShipping);
+  const quoted = await quoteBroquelCart(admin, cart, locale, requestedShipping, customer.zip);
   const { ctx } = quoted;
   let quote = quoted.quote;
+
+  // Tarifa por zona con un C. P. que no es de ningún estado: no hay qué cobrar
+  if (quoted.shipping.zones && !zoneForZip(quoted.shipping.zones, customer.zip)) {
+    throw new BroquelOrderError('unknown_zip', 'No encontramos ese código postal. Revísalo para calcular el envío.');
+  }
 
   // Envío cotizado con Envia: el precio sale SOLO del quoteToken firmado
   const envia = params.shippingQuote

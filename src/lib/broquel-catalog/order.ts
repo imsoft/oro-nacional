@@ -6,6 +6,7 @@ import { summarizeCart, type CartInput, type CartModelInfo, type CartSummary, ty
 import { DEFAULT_PAIR_DISCOUNT_TIERS, type DiscountTier } from "./discounts";
 import { isValidPackagePairs } from "./packages";
 import type { BroquelCatalog } from "./types";
+import { zoneForZip, type ShippingZones } from "../shipping/settings";
 
 /**
  * Tamaños de paquete personalizado que ofrece la tienda: los de todos sus
@@ -49,6 +50,21 @@ export interface ShippingSettings {
   expressCost?: number | null;
   /** Tiempo de entrega en días hábiles, p. ej. '3-5'. */
   deliveryTime: string | null;
+  /**
+   * Tarifas por zona (modo «zonas», migración 077). Con ellas standardCost
+   * viene en null hasta que settingsForZip lo resuelve con el C. P.
+   */
+  zones?: ShippingZones | null;
+}
+
+/**
+ * Ajustes con la tarifa de la zona del C. P. Sin zonas no cambia nada; con un
+ * C. P. que no es de ningún estado el costo queda sin resolver (null). Las
+ * zonas son una sola tarifa por destino: no hay exprés.
+ */
+export function settingsForZip(settings: ShippingSettings, zip: string): ShippingSettings {
+  if (!settings.zones) return settings;
+  return { ...settings, standardCost: zoneForZip(settings.zones, zip)?.price ?? null, expressCost: null };
 }
 
 /** ¿Se ofrece el envío exprés? Solo con un costo mayor a 0 capturado. */

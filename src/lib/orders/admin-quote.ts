@@ -16,6 +16,7 @@ import {
 } from "@/lib/broquel-catalog/order";
 import { BroquelOrderError, quoteBroquelCart, type BroquelOrder } from "@/lib/orders/broquel";
 import { quoteCheckoutShipping, resolveCheckoutShipping } from "@/lib/shipping/server";
+import { zoneForZip } from "@/lib/shipping/settings";
 import type { EnviaClientOptions } from "@/lib/shipping/envia";
 import type { AdminQuoteResult, AdminQuoteShipping, AdminQuoteShippingOption } from "@/lib/orders/admin-quote-types";
 
@@ -58,9 +59,14 @@ export async function buildAdminQuote(
   params: { cart: CartInput; zip: string | null; insure?: boolean },
   opts: EnviaClientOptions = {}
 ): Promise<AdminQuoteResult> {
-  const { quote, shipping: settings } = await quoteBroquelCart(admin, params.cart, "es");
+  const { quote, shipping: settings } = await quoteBroquelCart(admin, params.cart, "es", "estandar", params.zip);
   let shipping: AdminQuoteShipping | null = null;
-  if (params.zip && quote.merchandise > 0) {
+  if (params.zip && quote.merchandise > 0 && settings.zones) {
+    const zone = zoneForZip(settings.zones, params.zip);
+    shipping = zone
+      ? { source: "zonas", zip: params.zip, place: zone.stateName, options: fixedOptions(quote.merchandise, settings) }
+      : { source: "cp_desconocido", zip: params.zip, place: null, options: [] };
+  } else if (params.zip && quote.merchandise > 0) {
     const result = await quoteCheckoutShipping(
       admin,
       {
@@ -127,7 +133,7 @@ export async function adminQuoteForPdf(
     locale: "es" | "en";
   }
 ): Promise<{ order: BroquelOrder; quote: OrderQuote; insurance: number }> {
-  const base = await quoteBroquelCart(admin, params.cart, params.locale, params.method);
+  const base = await quoteBroquelCart(admin, params.cart, params.locale, params.method, params.zip);
   let quote = base.quote;
   let insurance = 0;
   if (quote.unavailable.length > 0 || quote.summary.empty) {

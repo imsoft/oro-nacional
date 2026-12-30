@@ -2630,6 +2630,10 @@
     },
     "shipPending": "Por confirmar",
     "shipPendingNote": "El costo de envío se confirma contigo por WhatsApp antes de enviar tu pedido; no está incluido en el total.",
+    "shipZone": {
+      "price": "Envío a {state}: {price}, con seguro incluido.",
+      "free": "Envío a {state}: gratis, con seguro incluido."
+    },
     "shipQuote": {
       "prompt": "Escribe tu código postal para calcular el envío.",
       "loading": "Calculando el envío a tu código postal…",

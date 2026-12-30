@@ -24,7 +24,7 @@ import {
 } from "./envia";
 import { eligibleRates, insuredRates, isExpressRate } from "./quote";
 import { getShippingConfig, getWebhookSecret, MISSING_074 } from "./server";
-import { carrierName, originComplete, packageWeight, stateCode, type ShippingConfig } from "./settings";
+import { carrierName, insuresShipments, originComplete, packageWeight, stateCode, type ShippingConfig } from "./settings";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/shipping/order-actions solo puede usarse en el servidor");
@@ -272,12 +272,12 @@ export async function rateOrderLabel(
       {
         origin: ctx.config.origin,
         destination: rateDest,
-        pkg: { ...pkg, declaredValue: declared, insuredAmount: ctx.config.insure ? Math.round(declared) : null },
+        pkg: { ...pkg, declaredValue: declared, insuredAmount: insuresShipments(ctx.config) ? Math.round(declared) : null },
       },
       ctx.config.carriers,
       deps.envia
     );
-    const eligible = new Set(eligibleRates(ctx.config.insure ? insuredRates(result.rates) : result.rates, ctx.config));
+    const eligible = new Set(eligibleRates(insuresShipments(ctx.config) ? insuredRates(result.rates) : result.rates, ctx.config));
     return {
       ok: true,
       data: {
@@ -340,7 +340,7 @@ export async function createOrderLabel(
   const rateInput = {
     origin: ctx.config.origin,
     destination: toAddress(destination),
-    pkg: { ...pkg, declaredValue: declared, insuredAmount: ctx.config.insure ? Math.round(declared) : null },
+    pkg: { ...pkg, declaredValue: declared, insuredAmount: insuresShipments(ctx.config) ? Math.round(declared) : null },
   };
 
   // Se recotiza justo antes de cobrar: si el costo cambió, se avisa en lugar de cobrar otro monto

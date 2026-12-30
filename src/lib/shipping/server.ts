@@ -36,8 +36,13 @@ const missingTable = (error: { code?: string; message?: string } | null) =>
 export const MISSING_074 =
   "Falta correr la migración 074 (envíos con Envia) en el SQL Editor de Supabase. Mientras tanto el envío sigue con la tarifa fija.";
 
+export const MISSING_077 =
+  "Falta correr la migración 077 (envío por zonas) en el SQL Editor de Supabase. Mientras tanto el cobro del envío sigue como está.";
+
 export interface ShippingConfigState {
   has074: boolean;
+  /** ¿Existe la columna zones? (tarifas por zona) */
+  has077: boolean;
   config: ShippingConfig;
   webhookRegisteredAt: string | null;
   webhookUrl: string | null;
@@ -48,11 +53,12 @@ export async function getShippingConfig(admin: SupabaseClient): Promise<Shipping
   const { data, error } = await admin.from("shipping_settings").select("*").eq("id", true).maybeSingle();
   if (error) {
     if (!missingTable(error)) console.error("[Envíos] Configuración:", error.message);
-    return { has074: false, config: configFromRow(null), webhookRegisteredAt: null, webhookUrl: null };
+    return { has074: false, has077: false, config: configFromRow(null), webhookRegisteredAt: null, webhookUrl: null };
   }
   const row = (data ?? null) as Record<string, unknown> | null;
   return {
     has074: true,
+    has077: !!row && "zones" in row,
     config: configFromRow(row),
     webhookRegisteredAt: typeof row?.webhook_registered_at === "string" ? row.webhook_registered_at : null,
     webhookUrl: typeof row?.webhook_url === "string" ? row.webhook_url : null,

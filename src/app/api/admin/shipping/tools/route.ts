@@ -9,7 +9,7 @@ import {
 } from "@/lib/shipping/envia";
 import { chargedPrice, eligibleRates, insuredRates, isExpressRate, pickOptions } from "@/lib/shipping/quote";
 import { enviaErrorText, getShippingConfig, MISSING_074, quoteDestination } from "@/lib/shipping/server";
-import { normalizeShippingConfig, originComplete, packageWeight } from "@/lib/shipping/settings";
+import { insuresShipments, normalizeShippingConfig, originComplete, packageWeight } from "@/lib/shipping/settings";
 import { webhookUrl } from "@/lib/shipping/webhook-url";
 
 export const dynamic = "force-dynamic";
@@ -58,13 +58,13 @@ export async function POST(request: Request) {
             widthCm: config.pkg.widthCm,
             heightCm: config.pkg.heightCm,
             declaredValue: merchandise,
-            insuredAmount: config.insure ? Math.round(merchandise) : null,
+            insuredAmount: insuresShipments(config) ? Math.round(merchandise) : null,
           },
         },
         config.carriers
       );
       // Con seguro, solo cuentan los servicios que lo incluyen (igual que el checkout)
-      const usable = config.insure ? insuredRates(rates) : rates;
+      const usable = insuresShipments(config) ? insuredRates(rates) : rates;
       const eligible = new Set(eligibleRates(usable, config));
       const picked = pickOptions(usable, config);
       return NextResponse.json({

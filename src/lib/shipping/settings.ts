@@ -5,7 +5,7 @@
 // admin_private_settings.
 
 /** Cómo se cobra el envío en la tienda. */
-export type ShippingMode = "fijo" | "envia";
+export type ShippingMode = "fijo" | "envia" | "zonas";
 
 /** Paqueterías que Envia cotizó bien en México (prueba real, dic/2026). */
 export const ENVIA_CARRIERS: ReadonlyArray<{ id: string; name: string }> = [
@@ -64,6 +64,75 @@ export const MX_STATES: ReadonlyArray<{ code: string; name: string }> = [
   { code: "ZA", name: "Zacatecas" },
 ];
 
+/** Dos tarifas según el estado de entrega (modo «zonas», migración 077). */
+export interface ShippingZones {
+  /** Tarifa (MXN) de los estados de nearStates */
+  nearPrice: number;
+  /** Tarifa (MXN) del resto del país */
+  farPrice: number;
+  /** Códigos de 2 letras de la zona cercana; lo que no esté aquí es zona lejana */
+  nearStates: string[];
+}
+
+/** Mismos valores que la migración 077; se cambian en el panel. */
+export const DEFAULT_ZONES: ShippingZones = {
+  nearPrice: 600,
+  farPrice: 900,
+  nearStates: ["JA", "AG", "CL", "GT", "MI", "NA", "ZA"],
+};
+
+/** Tope de una tarifa por zona (evita un cero de más). */
+export const ZONE_PRICE_MAX = 5000;
+
+// Estado según los 2 primeros dígitos del C. P. (rangos de Correos de México)
+const ZIP_RANGES: ReadonlyArray<[number, number, string]> = [
+  [1, 16, "CX"], [20, 20, "AG"], [21, 22, "BC"], [23, 23, "BS"], [24, 24, "CM"], [25, 27, "CO"],
+  [28, 28, "CL"], [29, 30, "CS"], [31, 33, "CH"], [34, 35, "DG"], [36, 38, "GT"], [39, 41, "GR"],
+  [42, 43, "HG"], [44, 49, "JA"], [50, 57, "EM"], [58, 61, "MI"], [62, 62, "MO"], [63, 63, "NA"],
+  [64, 67, "NL"], [68, 71, "OA"], [72, 75, "PU"], [76, 76, "QT"], [77, 77, "QR"], [78, 79, "SL"],
+  [80, 82, "SI"], [83, 85, "SO"], [86, 86, "TB"], [87, 89, "TM"], [90, 90, "TL"], [91, 96, "VE"],
+  [97, 97, "YU"], [98, 99, "ZA"],
+];
+
+/** Estado de un C. P. de 5 dígitos; null si ningún estado usa ese prefijo. */
+export function stateFromZip(zip: string): { code: string; name: string } | null {
+  if (!/^\d{5}$/.test(zip)) return null;
+  const prefix = Number(zip.slice(0, 2));
+  const code = ZIP_RANGES.find(([from, to]) => prefix >= from && prefix <= to)?.[2];
+  return MX_STATES.find((s) => s.code === code) ?? null;
+}
+
+/** Zona y tarifa de un C. P.; null si el C. P. no es de ningún estado. */
+export function zoneForZip(
+  zones: ShippingZones,
+  zip: string
+): { zone: "cerca" | "lejos"; price: number; stateName: string } | null {
+  const state = stateFromZip(zip);
+  if (!state) return null;
+  const near = zones.nearStates.includes(state.code);
+  return { zone: near ? "cerca" : "lejos", price: near ? zones.nearPrice : zones.farPrice, stateName: state.name };
+}
+
+const validZonePrice = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= ZONE_PRICE_MAX;
+
+/** ¿Los montos del formulario sirven? El panel lo revisa antes de guardar. */
+export function zonePricesValid(raw: unknown): boolean {
+  const z = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return validZonePrice(z.nearPrice) && validZonePrice(z.farPrice);
+}
+
+export function normalizeZones(raw: unknown): ShippingZones {
+  const z = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const price = (v: unknown, fallback: number) => (validZonePrice(v) ? Math.round((v as number) * 100) / 100 : fallback);
+  return {
+    nearPrice: price(z.nearPrice, DEFAULT_ZONES.nearPrice),
+    farPrice: price(z.farPrice, DEFAULT_ZONES.farPrice),
+    nearStates: Array.isArray(z.nearStates)
+      ? MX_STATES.map((s) => s.code).filter((c) => (z.nearStates as unknown[]).includes(c))
+      : [...DEFAULT_ZONES.nearStates],
+  };
+}
+
 export interface ShippingOrigin {
   name: string;
   phone: string;
@@ -96,6 +165,8 @@ export interface ShippingConfig {
   marginPercent: number;
   /** Contratar el seguro de Envia (envia_insurance) por el valor del pedido */
   insure: boolean;
+  /** Tarifas por zona (solo cuentan en modo «zonas») */
+  zones: ShippingZones;
   origin: ShippingOrigin;
   pkg: ShippingPackage;
   /** Horario de recolección, "HH:MM" */
@@ -129,6 +200,7 @@ export const DEFAULT_SHIPPING_CONFIG: ShippingConfig = {
   marginFixed: 0,
   marginPercent: 0,
   insure: false,
+  zones: { ...DEFAULT_ZONES, nearStates: [...DEFAULT_ZONES.nearStates] },
   origin: { ...DEFAULT_ORIGIN },
   pkg: { ...DEFAULT_PACKAGE },
   pickupFrom: "09:00",
@@ -201,12 +273,13 @@ export function normalizeShippingConfig(raw: unknown): ShippingConfig {
   const pickupFrom = typeof r.pickupFrom === "string" && TIME_RE.test(r.pickupFrom) ? r.pickupFrom : "09:00";
   const pickupTo = typeof r.pickupTo === "string" && TIME_RE.test(r.pickupTo) ? r.pickupTo : "18:00";
   return {
-    mode: r.mode === "envia" ? "envia" : "fijo",
+    mode: r.mode === "envia" || r.mode === "zonas" ? r.mode : "fijo",
     carriers: carriers.length > 0 ? carriers : [...DEFAULT_CARRIERS],
     allowBranch: r.allowBranch === true,
     marginFixed: Math.round(num(r.marginFixed, 0, 5000, 0) * 100) / 100,
     marginPercent: Math.round(num(r.marginPercent, 0, 200, 0) * 100) / 100,
     insure: r.insure === true,
+    zones: normalizeZones(r.zones),
     origin: normalizeOrigin(r.origin),
     pkg: normalizePackage(r.pkg),
     pickupFrom: pickupFrom < pickupTo ? pickupFrom : "09:00",
@@ -224,6 +297,7 @@ export function configFromRow(row: Record<string, unknown> | null | undefined): 
     marginFixed: row.margin_fixed,
     marginPercent: row.margin_percent,
     insure: row.insure,
+    zones: row.zones,
     origin: row.origin,
     pkg: row.package,
     pickupFrom: row.pickup_from,
@@ -231,9 +305,15 @@ export function configFromRow(row: Record<string, unknown> | null | undefined): 
   });
 }
 
-/** Configuración → columnas de shipping_settings. */
-export function configToRow(config: ShippingConfig): Record<string, unknown> {
+/** ¿Las guías se compran con seguro? Las tarifas por zona siempre lo incluyen. */
+export function insuresShipments(config: Pick<ShippingConfig, "mode" | "insure">): boolean {
+  return config.insure || config.mode === "zonas";
+}
+
+/** Configuración → columnas de shipping_settings (zones solo existe con la 077). */
+export function configToRow(config: ShippingConfig, has077: boolean): Record<string, unknown> {
   return {
+    ...(has077 ? { zones: config.zones } : {}),
     mode: config.mode,
     carriers: config.carriers,
     allow_branch: config.allowBranch,

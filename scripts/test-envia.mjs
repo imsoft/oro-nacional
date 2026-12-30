@@ -486,6 +486,45 @@ const deps = (mock, now) => ({
   const { order: o4 } = await broquel.createBroquelOrder(fijo, params({ shippingQuote: std.token }));
   assert.equal(o4.shipping_cost, 150, "sin la 074 el token se ignora y se cobra la tarifa fija");
   ok("sin token (Envia falló en el navegador) o sin la 074: tarifa fija, la venta no se bloquea");
+
+  // Tarifa por zona (077): la decide el C. P., no lo que mande el navegador
+  const adminQuote = await import("../src/lib/orders/admin-quote.ts");
+  const settings = await import("../src/lib/shipping/settings.ts");
+  const zones = { nearPrice: 600, farPrice: 900, nearStates: ["JA", "CL"] };
+  const zonas = (over = {}) => fakeAdmin({
+    shipping: shippingRow({ mode: "zonas", zones, ...over }),
+    storeSettings: { free_shipping_from: null, standard_shipping_cost: 0, express_shipping_cost: 200, auto_hide_sold_out: false, delivery_time: "3-5" },
+  });
+  const at = (zip, over = {}) => params({ customer: { ...customer, zip }, ...over });
+  const near = await broquel.createBroquelOrder(zonas(), at("44100", { expectedTotal: merch + 600 }));
+  assert.equal(near.order.shipping_cost, 600);
+  assert.equal(near.order.total, merch + 600);
+  assert.equal(near.order.shipping_pending, false);
+  const far = await broquel.createBroquelOrder(zonas(), at("64000", { shippingQuote: std.token }));
+  assert.equal(far.order.shipping_cost, 900, "un token viejo de Envia no cambia la tarifa de la zona");
+  await assert.rejects(broquel.createBroquelOrder(zonas(), at("64000", { expectedTotal: merch + 600 })), { code: "price_changed" });
+  await assert.rejects(broquel.createBroquelOrder(zonas(), at("64000", { shippingMethod: "express" })), { code: "shipping_unavailable" });
+  await assert.rejects(broquel.createBroquelOrder(zonas(), at("17000")), { code: "unknown_zip" });
+  const sin077 = await broquel.createBroquelOrder(zonas({ zones: undefined, mode: "fijo" }), at("44100"));
+  assert.equal(sin077.order.shipping_cost, 0, "fuera del modo zonas se cobra lo de store_settings");
+  ok("zonas: cerca 600, lejos 900 según el C. P.; rechaza el total de otra zona, el exprés y un C. P. inexistente");
+
+  const before = m.calls.length;
+  const aq = await adminQuote.buildAdminQuote(zonas(), { cart, zip: "28000" }, m.opts);
+  assert.equal(aq.shipping.source, "zonas");
+  assert.equal(aq.shipping.place, "Colima");
+  assert.deepEqual(aq.shipping.options.map((o) => o.price), [600]);
+  assert.equal((await adminQuote.buildAdminQuote(zonas(), { cart, zip: "17000" }, m.opts)).shipping.source, "cp_desconocido");
+  assert.equal(m.calls.length, before, "las zonas no consultan a Envia");
+  const zpdf = await adminQuote.adminQuoteForPdf(zonas(), { cart, zip: "64000", place: "Nuevo León", carrier: null, method: "estandar", token: null, expectedTotal: merch + 900, customerName: "", locale: "es" });
+  assert.equal(zpdf.order.shipping_cost, 900);
+  ok("zonas: el cotizador y su PDF usan la misma tarifa, sin llamar a Envia");
+
+  const zipOf = { AG: "20000", BC: "22000", BS: "23000", CM: "24000", CS: "29000", CH: "31000", CX: "06600", CO: "25000", CL: "28000", DG: "34000", EM: "50000", GT: "37000", GR: "39000", HG: "42000", JA: "44100", MI: "58000", MO: "62000", NA: "63000", NL: "64000", OA: "68000", PU: "72000", QT: "76000", QR: "77500", SL: "78000", SI: "80000", SO: "83000", TB: "86000", TM: "87000", TL: "90000", VE: "91000", YU: "97000", ZA: "98000" };
+  for (const s of settings.MX_STATES) assert.equal(settings.stateFromZip(zipOf[s.code])?.code, s.code, s.name);
+  assert.equal(settings.insuresShipments({ mode: "zonas", insure: false }), true);
+  assert.equal("zones" in settings.configToRow(settings.DEFAULT_SHIPPING_CONFIG, false), false, "sin la 077 no se escribe la columna");
+  ok("zonas: los 32 estados se reconocen por C. P. y las guías siempre llevan seguro");
 }
 
 // ===========================================================================

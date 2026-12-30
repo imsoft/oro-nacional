@@ -5,6 +5,7 @@ import { parseCheckoutCart, toCheckoutCatalog } from "@/lib/broquel-catalog/orde
 import { BroquelOrderError } from "@/lib/orders/broquel";
 import { buildAdminQuote } from "@/lib/orders/admin-quote";
 import { getShippingConfig } from "@/lib/shipping/server";
+import { insuresShipments } from "@/lib/shipping/settings";
 import type { AdminQuoteCatalog } from "@/lib/orders/admin-quote-types";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
     pricesAvailable: catalog.pricesAvailable,
     catalog: toCheckoutCatalog(catalog),
     contents: Object.fromEntries(catalog.packages.map((p) => [p.pairs, p.contents])),
-    storeInsures: config.insure,
+    storeInsures: insuresShipments(config),
   } satisfies AdminQuoteCatalog);
 }
 
