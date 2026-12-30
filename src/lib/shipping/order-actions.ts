@@ -233,6 +233,8 @@ export async function rateOrderLabel(
     destination: DestinationForm;
     suburbs: string[];
     pkg: PackageForm;
+    /** Valor asegurado; null = sin seguro */
+    insuredAmount: number | null;
     rates: LabelRateOption[];
     errors: { carrier: string; message: string }[];
     proposed: { carrier: string; service: string } | null;
@@ -284,6 +286,7 @@ export async function rateOrderLabel(
         destination,
         suburbs,
         pkg,
+        insuredAmount: insuresShipments(ctx.config) ? Math.round(declared) : null,
         rates: result.rates.map((r) => ({ ...r, express: isExpressRate(r), eligible: eligible.has(r) })),
         errors: result.errors.map((e) => ({ carrier: e.carrier, message: e.message })),
         proposed: order.envia_carrier && order.envia_service ? { carrier: order.envia_carrier, service: order.envia_service } : null,

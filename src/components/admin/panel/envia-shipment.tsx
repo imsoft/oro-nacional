@@ -20,6 +20,8 @@ interface RateOption {
   service: string;
   serviceName: string;
   totalPrice: number;
+  /** Parte de totalPrice que es el seguro (con IVA); 0 = el servicio no lo incluye */
+  insuranceCost: number;
   days: number | null;
   deliveryEstimate: string | null;
   branch: boolean;
@@ -51,9 +53,18 @@ interface RatesResponse {
   destination: Destination;
   suburbs: string[];
   pkg: Pkg;
+  /** Valor asegurado; null = se cotizó sin seguro */
+  insuredAmount: number | null;
   rates: RateOption[];
   errors: { carrier: string; message: string }[];
   proposed: { carrier: string; service: string } | null;
+}
+
+/** «Envío $155.50 + seguro $31.20», o el aviso de que no lleva seguro. */
+function insuranceText(rate: RateOption, insuredAmount: number | null | undefined): string {
+  if (insuredAmount == null) return "Sin seguro";
+  if (!(rate.insuranceCost > 0)) return "Este servicio no incluye seguro";
+  return `Envío ${mxn(rate.totalPrice - rate.insuranceCost)} + seguro ${mxn(rate.insuranceCost)}`;
 }
 
 const mxn = (n: number | null | undefined) =>
@@ -471,6 +482,7 @@ export function EnviaShipment({ order, onChanged }: { order: Order; onChanged: (
                             {proposed ? " · cotizada en el checkout" : ""}
                             {!r.eligible ? " · excluida en Configuración" : ""}
                           </span>
+                          <span className="block text-xs text-muted-foreground">{insuranceText(r, data?.insuredAmount)}</span>
                         </span>
                         <strong>{mxn(r.totalPrice)}</strong>
                       </label>
@@ -487,6 +499,10 @@ export function EnviaShipment({ order, onChanged }: { order: Order; onChanged: (
               <div role="alertdialog" aria-labelledby={`cf-${order.id}`} className="rounded-md border border-[#D4AF37] bg-white p-3">
                 <p id={`cf-${order.id}`} className="font-semibold">
                   Se cobrarán {mxn(chosen.totalPrice)} del saldo de Envia
+                </p>
+                <p className="mt-1">
+                  {insuranceText(chosen, data?.insuredAmount)}
+                  {data?.insuredAmount != null && chosen.insuranceCost > 0 ? ` (cubre ${mxn(data.insuredAmount)})` : ""}
                 </p>
                 <p className="mt-1 text-muted-foreground">
                   {chosen.carrierName} · {chosen.serviceName}. Al crearla, el pedido pasa a «Enviado» y el cliente recibe el

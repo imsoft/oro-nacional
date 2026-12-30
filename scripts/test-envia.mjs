@@ -585,7 +585,27 @@ const DEST = { name: "Ana Prueba", phone: "3312345678", email: "ana@example.com"
   assert.equal(rates.data.destination.state, "CX");
   assert.equal(rates.data.pkg.weightKg, 0.55);
   assert.ok(rates.data.rates.find((r) => r.service === "ground_od" && !r.eligible));
+  assert.equal(rates.data.insuredAmount, null);
   ok("crear guía: propone la paquetería del checkout, destino y paquete del pedido, marca las excluidas");
+
+  // Con tarifa por zona se asegura el subtotal y cada tarifa trae el seguro aparte
+  {
+    const withIns = (r) => ({ ...r, totalPrice: Number(r.totalPrice) + 11.6, additionalServices: 10, taxes: ((Number(r.totalPrice) + 11.6) * 0.16) / 1.16 });
+    const mz = mockEnvia({ rates: { fedex: [withIns(rate("fedex", "ground", 155.5, 4))], dhl: [rate("dhl", "express", 150, 1)] } });
+    const az = fakeAdmin({ shipping: shippingRow({ mode: "zonas" }) });
+    az.db.orders.push(paidOrder());
+    const z = await actions.rateOrderLabel(az, id, {}, deps(mz));
+    const subtotal = Math.round(Number(paidOrder().subtotal));
+    assert.equal(z.data.insuredAmount, subtotal);
+    assert.equal(mz.calls.find((c) => c.url.endsWith("/ship/rate/")).body.packages[0].additionalServices[0].data.amount, subtotal.toFixed(2));
+    const fedex = z.data.rates.find((r) => r.carrier === "fedex");
+    assert.equal(fedex.totalPrice, 167.1);
+    assert.equal(fedex.insuranceCost, 11.6);
+    const dhl = z.data.rates.find((r) => r.carrier === "dhl");
+    assert.equal(dhl.insuranceCost, 0);
+    assert.equal(dhl.eligible, false, "sin seguro no se propone");
+    ok("crear guía por zona: asegura el subtotal y devuelve el seguro separado del envío");
+  }
 
   const changed = await actions.createOrderLabel(admin, id, { carrier: "fedex", service: "ground", destination: DEST, pkg: rates.data.pkg, expectedCost: 120 }, deps(m));
   assert.equal(changed.ok, false);

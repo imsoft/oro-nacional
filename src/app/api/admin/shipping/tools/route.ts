@@ -9,7 +9,7 @@ import {
 } from "@/lib/shipping/envia";
 import { chargedPrice, eligibleRates, insuredRates, isExpressRate, pickOptions } from "@/lib/shipping/quote";
 import { enviaErrorText, getShippingConfig, MISSING_074, quoteDestination } from "@/lib/shipping/server";
-import { insuresShipments, normalizeShippingConfig, originComplete, packageWeight } from "@/lib/shipping/settings";
+import { insuresShipments, normalizeShippingConfig, originComplete, packageWeight, zoneForZip } from "@/lib/shipping/settings";
 import { webhookUrl } from "@/lib/shipping/webhook-url";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +48,9 @@ export async function POST(request: Request) {
       const pieces = Math.min(500, Math.max(1, Math.round(Number(body.pieces) || 10)));
       const merchandise = Math.min(1_000_000, Math.max(1, Number(body.merchandise) || 2000));
       const weight = packageWeight(config.pkg, pieces);
+      const insuredAmount = insuresShipments(config) ? Math.round(merchandise) : null;
+      // Por zona el cliente paga su tarifa, no la de la paquetería
+      const zone = config.mode === "zonas" ? zoneForZip(config.zones, zip) : null;
       const { rates, errors } = await rateAll(
         {
           origin: config.origin,
@@ -58,7 +61,7 @@ export async function POST(request: Request) {
             widthCm: config.pkg.widthCm,
             heightCm: config.pkg.heightCm,
             declaredValue: merchandise,
-            insuredAmount: insuresShipments(config) ? Math.round(merchandise) : null,
+            insuredAmount,
           },
         },
         config.carriers
@@ -70,12 +73,16 @@ export async function POST(request: Request) {
       return NextResponse.json({
         destination: `${info.city}, ${info.stateName}`,
         weight,
+        merchandise,
+        insuredAmount,
+        zonePrice: zone?.price ?? null,
         rates: rates.map((r) => ({
           carrier: r.carrierName,
           service: r.service,
           serviceName: r.serviceName,
           cost: r.totalPrice,
-          price: chargedPrice(r.totalPrice, config),
+          insurance: r.insuranceCost,
+          price: zone ? zone.price : chargedPrice(r.totalPrice, config),
           days: r.days,
           estimate: r.deliveryEstimate,
           branch: r.branch,

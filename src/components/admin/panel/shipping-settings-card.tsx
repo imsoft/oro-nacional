@@ -33,6 +33,8 @@ interface TestRate {
   service: string;
   serviceName: string;
   cost: number;
+  /** Parte de cost que es el seguro (con IVA); 0 = el servicio no lo incluye */
+  insurance: number;
   price: number;
   days: number | null;
   estimate: string | null;
@@ -40,6 +42,18 @@ interface TestRate {
   express: boolean;
   eligible: boolean;
   picked: "estandar" | "express" | null;
+}
+
+interface TestResult {
+  destination: string;
+  weight: number;
+  merchandise: number;
+  /** Valor asegurado; null = se cotizó sin seguro */
+  insuredAmount: number | null;
+  /** Tarifa de la zona del destino (solo con tarifa por zona) */
+  zonePrice: number | null;
+  rates: TestRate[];
+  errors: string[];
 }
 
 /** Valores del formulario como texto (para poder escribir decimales). */
@@ -88,8 +102,9 @@ export function ShippingSettingsCard() {
   const [zipError, setZipError] = useState<string | null>(null);
   const [testZip, setTestZip] = useState("06600");
   const [testPieces, setTestPieces] = useState("10");
+  const [testValue, setTestValue] = useState("2000");
   const [testing, setTesting] = useState(false);
-  const [test, setTest] = useState<{ destination: string; weight: number; rates: TestRate[]; errors: string[] } | null>(null);
+  const [test, setTest] = useState<TestResult | null>(null);
   const [registering, setRegistering] = useState(false);
   const [secretOnce, setSecretOnce] = useState<string | null>(null);
 
@@ -201,14 +216,19 @@ export function ShippingSettingsCard() {
   };
 
   const runTest = async () => {
+    const merchandise = num(testValue.replace(/,/g, ""));
+    if (!(merchandise > 0 && merchandise <= 1_000_000)) {
+      toast.error("Escribe el valor del pedido", { description: "Un monto mayor a 0 y de hasta $1,000,000." });
+      return;
+    }
     setTesting(true);
     setTest(null);
     try {
-      const r = await adminFetch<{ destination: string; weight: number; rates: TestRate[]; errors: string[] }>(
+      const r = await adminFetch<TestResult>(
         "/api/admin/shipping/tools",
         {
           method: "POST",
-          body: JSON.stringify({ action: "test", zip: testZip, pieces: Number(testPieces) || 10, config: fromForm(form) }),
+          body: JSON.stringify({ action: "test", zip: testZip, pieces: Number(testPieces) || 10, merchandise, config: fromForm(form) }),
         }
       );
       setTest(r);
@@ -493,6 +513,9 @@ export function ShippingSettingsCard() {
           <Field label="Piezas" htmlFor="sh-tp">
             <input id="sh-tp" className="in" inputMode="numeric" value={testPieces} onChange={(e) => setTestPieces(e.target.value)} style={{ width: 80 }} />
           </Field>
+          <Field label="Valor del pedido ($)" htmlFor="sh-tv">
+            <input id="sh-tv" className="in" inputMode="decimal" value={testValue} onChange={(e) => setTestValue(e.target.value)} style={{ width: 130 }} />
+          </Field>
           <button type="button" className="btn btn-line" onClick={runTest} disabled={testing || !snap.tokenConfigured}>
             {testing && <Spinner />}
             {testing ? "Cotizando…" : "Probar cotización"}
@@ -501,7 +524,14 @@ export function ShippingSettingsCard() {
         {test && (
           <div style={{ marginTop: 10 }}>
             <p className="pn-note">
-              A {test.destination} · {test.weight} kg
+              A {test.destination} · {test.weight} kg · pedido de {money(test.merchandise)}
+              {test.insuredAmount != null ? ", asegurado por ese valor" : ", sin seguro"}
+              {test.zonePrice != null && (
+                <>
+                  . El cliente paga <strong>{money(test.zonePrice)}</strong> por su zona
+                </>
+              )}
+              .
             </p>
             <div className="pn-tablewrap">
               <table className="pn-table pn-tight">
@@ -510,12 +540,24 @@ export function ShippingSettingsCard() {
                     <th scope="col">Paquetería</th>
                     <th scope="col">Servicio</th>
                     <th scope="col">Días</th>
+                    {test.insuredAmount != null && (
+                      <>
+                        <th scope="col" className="num">
+                          Envío
+                        </th>
+                        <th scope="col" className="num">
+                          Seguro
+                        </th>
+                      </>
+                    )}
                     <th scope="col" className="num">
-                      Envia
+                      {test.insuredAmount != null ? "Total Envia" : "Envia"}
                     </th>
-                    <th scope="col" className="num">
-                      Cliente
-                    </th>
+                    {test.zonePrice == null && (
+                      <th scope="col" className="num">
+                        Cliente
+                      </th>
+                    )}
                     <th scope="col">Uso</th>
                   </tr>
                 </thead>
@@ -531,8 +573,14 @@ export function ShippingSettingsCard() {
                         </span>
                       </td>
                       <td>{r.days ?? r.estimate ?? "—"}</td>
+                      {test.insuredAmount != null && (
+                        <>
+                          <td className="num">{money(r.cost - r.insurance)}</td>
+                          <td className="num">{r.insurance > 0 ? money(r.insurance) : "No incluye"}</td>
+                        </>
+                      )}
                       <td className="num">{money(r.cost)}</td>
-                      <td className="num">{money(r.price)}</td>
+                      {test.zonePrice == null && <td className="num">{money(r.price)}</td>}
                       <td>
                         {r.picked === "estandar" ? (
                           <Pill tone="ok">Estándar</Pill>
